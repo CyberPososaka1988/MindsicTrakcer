@@ -36,8 +36,12 @@ internal fun MusicScreen(
     onOpenSettings: () -> Unit
 ) {
     val offset = pageOffset
-    val correlation = remember(moodMusicDays) {
-        moodMusicDays.mapNotNull { row -> row.averageMood?.let { row.eventCount.toDouble() to it } }.let(MusicCorrelation::pearson)
+    val correlations = remember(moodMusicDays) {
+        listOf(
+            "Настроение" to moodMusicDays.mapNotNull { row -> row.averageMood?.let { row.eventCount.toDouble() to it } }.let(MusicCorrelation::pearson),
+            "Энергия" to moodMusicDays.mapNotNull { row -> row.averageEnergy?.let { row.eventCount.toDouble() to it } }.let(MusicCorrelation::pearson),
+            "Стресс" to moodMusicDays.mapNotNull { row -> row.averageStress?.let { row.eventCount.toDouble() to it } }.let(MusicCorrelation::pearson)
+        )
     }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
@@ -98,19 +102,20 @@ internal fun MusicScreen(
             Text("Музыка и эмоциональные оценки", fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
             Card(shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
                 Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    if (correlation == null) {
-                        Text("Недостаточно совпадающих дат", fontWeight = FontWeight.Medium)
-                        Text("Нужны минимум три даты с музыкальной историей и оценкой настроения. Сопоставление выполняется по календарным дням; точное время прослушивания неизвестно.", fontSize = 12.sp)
-                    } else {
-                        Text("Корреляция Пирсона: " + String.format(Locale.US, "%.2f", correlation.first), fontWeight = FontWeight.Medium)
-                        Text("Совпадающих дат: " + correlation.second + ". Сопоставлены число музыкальных событий за день и средняя оценка настроения за тот же день. Это описательная ассоциация, не причинно-следственная связь.", fontSize = 12.sp)
+                    correlations.forEach { (metric, result) ->
+                        if (result == null) {
+                            Text("$metric: недостаточно совпадающих дат или нет вариации.", fontSize = 12.sp)
+                        } else {
+                            Text("$metric · r = " + String.format(Locale.US, "%.2f", result.first) + " · n = " + result.second, fontWeight = FontWeight.Medium, fontSize = 13.sp)
+                        }
                     }
+                    Text("Сопоставлены число музыкальных событий за календарный день и средняя оценка показателя за тот же день. Для каждого показателя требуется минимум три даты. Это описательные ассоциации, не причинно-следственные связи.", fontSize = 12.sp)
                 }
             }
             moodMusicDays.take(10).forEach { day ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text(day.day, fontSize = 12.sp)
-                    Text(day.eventCount.toString() + " событий · настроение " + (day.averageMood?.let { String.format(Locale.US, "%.2f", it) } ?: "—"), fontSize = 12.sp)
+                    Text(day.eventCount.toString() + " событий · Н " + (day.averageMood?.let { String.format(Locale.US, "%.1f", it) } ?: "—") + " · Э " + (day.averageEnergy?.let { String.format(Locale.US, "%.1f", it) } ?: "—") + " · С " + (day.averageStress?.let { String.format(Locale.US, "%.1f", it) } ?: "—"), fontSize = 11.sp)
                 }
             }
         }
