@@ -40,7 +40,7 @@ def selected_versions(text: str, group: str, artifacts: set[str]) -> set[str]:
     for artifact in artifacts:
         pattern = re.compile(
             rf"(?<![A-Za-z0-9_.-]){re.escape(group)}:{re.escape(artifact)}:"
-            rf"([0-9][A-Za-z0-9_.+-]*)(?:\\s+->\\s+([0-9][A-Za-z0-9_.+-]*))?"
+            rf"([0-9][A-Za-z0-9_.+-]*)(?:\s+->\s+([0-9][A-Za-z0-9_.+-]*))?"
         )
         for match in pattern.finditer(text):
             versions.add(match.group(2) or match.group(1))
@@ -58,7 +58,7 @@ def main() -> int:
         return 2
 
     graphs = [path.read_text(encoding="utf-8", errors="replace") for path in reports]
-    combined = "\\n".join(graphs)
+    combined = "\n".join(graphs)
     failures: list[str] = []
     print("AndroidX AAR metadata compatibility audit")
     print("Resolved coordinates from debugCompileClasspath + debugRuntimeClasspath:")
@@ -77,11 +77,11 @@ def main() -> int:
             print(f"  PASS     {group}:{artifact}:{expected}")
 
     bad_compose = re.findall(
-        r"(androidx\\.compose(?:\\.[A-Za-z0-9_.-]+)?:[A-Za-z0-9_.-]+:1\\.12\\.1)",
+        r"(androidx\.compose(?:\.[A-Za-z0-9_.-]+)?:[A-Za-z0-9_.-]+:1\.12\.1)",
         combined,
     )
     bad_lifecycle = re.findall(
-        r"(androidx\\.lifecycle:[A-Za-z0-9_.-]+:2\\.11\\.0)",
+        r"(androidx\.lifecycle:[A-Za-z0-9_.-]+:2\.11\.0)",
         combined,
     )
     if bad_compose:
@@ -90,12 +90,12 @@ def main() -> int:
         failures.append("Lifecycle 2.11.0 remains in the resolved app graph: " + ", ".join(sorted(set(bad_lifecycle))))
 
     if failures:
-        print("\\nAUDIT FAILED:")
+        print("\nAUDIT FAILED:")
         for failure in failures:
             print(" - " + failure)
         return 1
 
-    print("\\nPASS: all 13 affected AAR coordinates resolved to API-36-compatible versions.")
+    print("\nPASS: all 13 affected AAR coordinates resolved to API-36-compatible versions.")
     print("PASS: Compose 1.12.1 and Lifecycle 2.11.0 are absent.")
     return 0
 
