@@ -32,7 +32,7 @@ data class MoodEntryEntity(
     @ColumnInfo(name = "imported_at_epoch_ms") val importedAtEpochMs: Long
 )
 
-@Entity(tableName = "listening_events", indices = [Index(value = ["occurred_at_epoch_ms"]), Index(value = ["track_id"])])
+@Entity(tableName = "listening_events", indices = [Index(value = ["occurred_at_epoch_ms"]), Index(value = ["track_id"]), Index(value = ["deduplication_key"], unique = true)])
 data class ListeningEventEntity(
     @PrimaryKey val id: String,
     @ColumnInfo(name = "track_id") val trackId: String?,
