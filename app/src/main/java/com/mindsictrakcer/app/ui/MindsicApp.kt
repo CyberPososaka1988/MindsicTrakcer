@@ -443,6 +443,7 @@ private fun MoreScreen(
     onDisconnectYandex: () -> Unit
 ) {
     var tokenInput by rememberSaveable { mutableStateOf("") }
+    var replaceToken by rememberSaveable { mutableStateOf(false) }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(20.dp),
@@ -513,7 +514,7 @@ private fun MoreScreen(
                         is YandexConnectionState.Ready -> Text("Подключено: ${state.accountLabel ?: "аккаунт Яндекса"}", fontSize = 13.sp, color = MaterialTheme.colorScheme.primary)
                         is YandexConnectionState.Unavailable -> Text(state.reason, fontSize = 13.sp, color = MaterialTheme.colorScheme.error)
                     }
-                    if (yandexState !is YandexConnectionState.Ready) {
+                    if (yandexState !is YandexConnectionState.Ready || replaceToken) {
                         OutlinedTextField(
                             value = tokenInput,
                             onValueChange = { tokenInput = it },
@@ -523,7 +524,12 @@ private fun MoreScreen(
                             visualTransformation = PasswordVisualTransformation()
                         )
                         Button(
-                            onClick = { onConnectYandex(tokenInput) },
+                            onClick = {
+                                val candidate = tokenInput
+                                tokenInput = ""
+                                replaceToken = false
+                                onConnectYandex(candidate)
+                            },
                             enabled = tokenInput.isNotBlank() && !busy,
                             modifier = Modifier.fillMaxWidth()
                         ) { Text("Проверить и подключить") }
@@ -532,7 +538,14 @@ private fun MoreScreen(
                         Button(onClick = onSyncYandex, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
                             Text("Загрузить историю прослушиваний")
                         }
-                        OutlinedButton(onClick = onDisconnectYandex, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
+                        OutlinedButton(onClick = { replaceToken = true }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
+                            Text("Заменить токен")
+                        }
+                        OutlinedButton(onClick = {
+                            tokenInput = ""
+                            replaceToken = false
+                            onDisconnectYandex()
+                        }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
                             Text("Отключить и удалить токен")
                         }
                     }
