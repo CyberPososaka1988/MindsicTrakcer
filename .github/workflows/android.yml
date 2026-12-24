@@ -6,9 +6,11 @@ on:
     branches:
       - main
       - fix/androidx-api36-aar-metadata
+      - feature/yandex-music-history
   pull_request:
     branches:
       - main
+      - fix/androidx-api36-aar-metadata
 
 permissions:
   contents: read
