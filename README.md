@@ -1,6 +1,6 @@
 # Mindsic Trakcer — Android project
 
-**Version:** 0.1.0 (foundation / first implementation increment)  
+**Version:** 0.2.0 (Yandex Music integration increment)  
 **Application ID:** `com.mindsictrakcer.app`  
 **Platform:** Android 8.0+ (API 26+), compile/target SDK 36  
 **Language/UI:** Kotlin 2.2.21, Jetpack Compose, Material 3  
@@ -23,7 +23,11 @@ This repository is the beginning of the implementation described in the supplied
 - Descriptive summaries (count, mean, median, observed min/max and comparison of the latest seven records with the preceding seven).
 - Local database backup/restore ZIP with manifest and SHA-256 integrity verification, bounded archive extraction and rollback to the previous DB if restore fails.
 - AES-GCM token vault backed by Android Keystore (not yet connected to a live Yandex authorization flow).
-- Yandex Music source contract and an explicitly unverified adapter; no fake listening events are inserted.
+- Yandex Music read-only HTTP adapter for `/account/status` and `/music-history` using `Authorization: OAuth`.
+- Token entry, validation, encrypted local storage through the existing Android Keystore vault, status display and disconnect action.
+- Import of day-grouped Yandex Music history into the existing Room `listening_events` table.
+- Stable local deduplication keys for repeated syncs and a Room 1→2 migration adding a unique listening-event key.
+- Explicit `DAY_ONLY` precision: no invented per-track playback timestamps.
 - Sync interval value parser with WorkManager's 15-minute periodic minimum accounted for.
 - Unit tests for importer edge cases and descriptive analytics.
 
@@ -53,7 +57,7 @@ No scale endpoints are guessed. Observed min/max values shown in preview and ana
 
 Use **More → Create backup** to create a ZIP archive. Restore validates the manifest, SHA-256 hash and SQLite integrity before replacing the active DB. A previous DB file is retained during the swap and restored if opening the new DB fails. Yandex credentials are not included.
 
-The current backup format is version 1 and supports the current Room schema version 1. Password-based archive encryption and cross-version schema migration are not implemented yet.
+The current backup format is version 1 and supports the current Room schema version 2. Password-based archive encryption and cross-version schema migration are not implemented yet.
 
 ## Yandex Music status
 
@@ -71,11 +75,11 @@ The pure Kotlin CSV parser and sync interval parser were compiled with the local
 - Two timestamp groups contain multiple different ratings; all rows are retained.
 - `01:00:00` interval parses to 3,600,000 ms; intervals below 15 minutes are flagged as system-limited for periodic WorkManager scheduling.
 
-**Not validated here:** Android Gradle sync, KSP/Room code generation, complete Android compilation, runtime behavior on a physical phone, APK installation, Yandex account authentication, scheduled work, Android notifications and restore on a second device. This environment has no installed Gradle executable or Android SDK, and cannot download them. Do not treat this source archive as an installable APK.
+**Not yet validated:** live account authentication and real API response parsing against the user's account, runtime behavior on a physical phone, successful history import on a device, scheduled work, Android notifications and restore on a second device. GitHub Actions is required to validate Android compilation, KSP/Room code generation and APK packaging for this branch. This environment has no installed Gradle executable or Android SDK, and cannot download them. Do not treat this source archive as an installable APK.
 
 ## Next implementation increments
 
-1. Validate the Yandex Music authorization route and actual account responses; implement event-level paging/deduplication only if the fields genuinely exist.
+1. Test the new Yandex integration with a real token and verify response field mapping, date coverage and repeat-sync deduplication.
 2. Add manual CSV column mapping and a user-visible import report.
 3. Add DataStore-backed settings, WorkManager workers and notification scheduling.
 4. Implement paginated listening history and music statistics.
@@ -86,7 +90,7 @@ The pure Kotlin CSV parser and sync interval parser were compiled with the local
 
 ## Privacy notes
 
-There are no advertising, external analytics or AI SDKs in this project. The manifest has `allowBackup=false`; use the app's explicit ZIP backup/restore functions instead. The Yandex network permission is present for the future source integration, but this version does not make Yandex requests.
+There are no advertising, external analytics or AI SDKs in this project. The manifest has `allowBackup=false`; use the app's explicit ZIP backup/restore functions instead. The Yandex adapter sends the token only in the HTTPS Authorization header to `api.music.yandex.net`; it is never logged or placed in a URL. The API is unofficial and may change without notice.
 
 ## Build APK from a phone with GitHub Actions
 
