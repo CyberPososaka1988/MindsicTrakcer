@@ -211,6 +211,8 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
                     topArtists = topArtists, topTracks = topTracks, dailyActivity = dailyActivity,
                     moodMusicDays = moodMusicDays, latestSync = latestYandexSync,
                     connectionState = yandexState,
+                    pageOffset = musicPageOffset,
+                    onPage = { musicPageOffset = it },
                     onSync = {
                         scope.launch {
                             busy = true
