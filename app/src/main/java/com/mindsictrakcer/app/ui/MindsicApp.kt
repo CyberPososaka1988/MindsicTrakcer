@@ -30,6 +30,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Analytics
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.List
+import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -86,6 +87,7 @@ import java.util.Locale
 private data class NavItem(val title: String, val icon: androidx.compose.ui.graphics.vector.ImageVector)
 private val navItems = listOf(
     NavItem("Главная", Icons.Default.Home),
+    NavItem("Музыка", Icons.Default.MusicNote),
     NavItem("Записи", Icons.Default.List),
     NavItem("Аналитика", Icons.Default.Analytics),
     NavItem("Ещё", Icons.Default.Settings)
@@ -97,7 +99,16 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
     val database = remember { MindsicDatabase.get(context) }
     val entries by database.moodEntryDao().observeAll().collectAsState(initial = emptyList())
     val batches by database.importBatchDao().observeAll().collectAsState(initial = emptyList())
-    val listeningCount by database.listeningEventDao().observeCount().collectAsState(initial = 0)
+    val listeningDao = database.listeningEventDao()
+    val musicOverview by listeningDao.observeOverview().collectAsState(initial = com.mindsictrakcer.app.data.db.ListeningOverview(0, 0, 0))
+    val listeningCount by listeningDao.observeCount().collectAsState(initial = 0)
+    var musicPageOffset by rememberSaveable { mutableIntStateOf(0) }
+    val musicEvents by listeningDao.observePage(limit = 50, offset = musicPageOffset).collectAsState(initial = emptyList())
+    val topArtists by listeningDao.observeTopArtists(10).collectAsState(initial = emptyList())
+    val topTracks by listeningDao.observeTopTracks(10).collectAsState(initial = emptyList())
+    val dailyActivity by listeningDao.observeDailyActivity(30).collectAsState(initial = emptyList())
+    val moodMusicDays by listeningDao.observeMoodMusicDays().collectAsState(initial = emptyList())
+    val latestYandexSync by database.syncHistoryDao().observeLatestYandex().collectAsState(initial = null)
     val scope = rememberCoroutineScope()
     val tokenVault = remember { TokenVault(context) }
     val savedYandexToken = remember { runCatching { tokenVault.readYandexToken() }.getOrNull() }
@@ -130,7 +141,7 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
                     MindTrackerCsvImporter.parse(bytes, name)
                 }
                 preview = parsed
-                selectedTab = 3
+                selectedTab = 4
                 statusMessage = "Файл проверен. Данные ещё не сохранены."
             } catch (e: Exception) {
                 toast(context, "Ошибка импорта: ${e.message ?: "неизвестная ошибка"}")
@@ -194,9 +205,28 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
                 .padding(WindowInsets.navigationBars.asPaddingValues())
         ) {
             when (selectedTab) {
-                0 -> HomeScreen(entries, listeningCount, batches.firstOrNull()) { selectedTab = 3 }
-                1 -> RecordsScreen(entries)
-                2 -> AnalyticsScreen(entries)
+                0 -> HomeScreen(entries, listeningCount, batches.firstOrNull(), yandexState, latestYandexSync) { selectedTab = 4 }
+                1 -> MusicScreen(
+                    overview = musicOverview, events = musicEvents, totalCount = listeningCount,
+                    topArtists = topArtists, topTracks = topTracks, dailyActivity = dailyActivity,
+                    moodMusicDays = moodMusicDays, latestSync = latestYandexSync,
+                    connectionState = yandexState,
+                    onSync = {
+                        scope.launch {
+                            busy = true
+                            try {
+                                val result = withContext(Dispatchers.IO) { YandexSyncRepository(database).sync(yandexSource) }
+                                toast(context, "История получена: ${result.received}; добавлено: ${result.inserted}; дубликатов: ${result.duplicates}.")
+                            } catch (error: Exception) {
+                                if (error is com.mindsictrakcer.app.data.yandex.YandexApiException && error.httpStatus == 401) yandexState = YandexConnectionState.NeedsAuthorization
+                                toast(context, error.message ?: "Ошибка синхронизации.")
+                            } finally { busy = false }
+                        }
+                    },
+                    onOpenSettings = { selectedTab = 4 }
+                )
+                2 -> RecordsScreen(entries)
+                3 -> AnalyticsScreen(entries)
                 else -> MoreScreen(
                     entryCount = entries.size,
                     latestBatch = batches.firstOrNull(),
@@ -288,6 +318,8 @@ private fun HomeScreen(
     entries: List<MoodEntryEntity>,
     listeningCount: Int,
     latestBatch: com.mindsictrakcer.app.data.db.ImportBatchEntity?,
+    yandexState: YandexConnectionState,
+    latestYandexSync: com.mindsictrakcer.app.data.db.SyncHistoryEntity?,
     onImportClick: () -> Unit
 ) {
     val latest = entries.firstOrNull()
@@ -306,7 +338,7 @@ private fun HomeScreen(
                     Text(if (entries.isEmpty()) "Начнём с твоих данных" else "Данные уже на месте", fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
                     Text(
                         if (entries.isEmpty()) "Импортируй экспорт Mind Tracker. Сохраним только настроение, энергию и стресс."
-                        else "В локальной базе ${entries.size} записей Mind Tracker. Музыкальный источник пока не подключён.",
+                        else "В локальной базе ${entries.size} записей Mind Tracker.",
                         fontSize = 14.sp
                     )
                     if (entries.isEmpty()) Button(onClick = onImportClick) { Text("Импортировать Mind Tracker") }
@@ -345,9 +377,19 @@ private fun HomeScreen(
                     HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
                         Text("Яндекс Музыка")
-                        Text("Не подключена", color = MaterialTheme.colorScheme.tertiary, fontSize = 12.sp)
+                        val musicStatus = when (yandexState) {
+                            YandexConnectionState.NotConfigured -> if (latestYandexSync?.status == "SUCCESS") "Импортирована история" else "Не подключена"
+                            YandexConnectionState.NeedsAuthorization -> "Требуется авторизация"
+                            is YandexConnectionState.Ready -> "Подключена"
+                            is YandexConnectionState.Unavailable -> if (latestYandexSync?.status == "SUCCESS") "История импортирована" else "Проверка недоступна"
+                        }
+                        Text(musicStatus, color = if (yandexState is YandexConnectionState.Ready || latestYandexSync?.status == "SUCCESS") MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.tertiary, fontSize = 12.sp)
                     }
-                    Text("История API документирована по дням. Точность до отдельного времени воспроизведения пока не подтверждена.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.62f))
+                    if (latestYandexSync != null) {
+                        Text("Последняя синхронизация: " + java.time.Instant.ofEpochMilli(latestYandexSync.finishedAtEpochMs ?: latestYandexSync.startedAtEpochMs).atZone(java.time.ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm", Locale.forLanguageTag("ru"))), fontSize = 11.sp)
+                        Text("Новых: ${latestYandexSync.newRecords} · дубликатов: ${latestYandexSync.duplicateRecords}", fontSize = 11.sp)
+                    }
+                    Text("История API сгруппирована по дням. Точное время воспроизведения не предполагается.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.62f))
                 }
             }
         }
