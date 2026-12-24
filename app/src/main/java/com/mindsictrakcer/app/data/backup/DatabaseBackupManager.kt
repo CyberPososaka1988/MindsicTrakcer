@@ -1,0 +1,188 @@
+package com.mindsictrakcer.app.data.backup
+
+import android.content.Context
+import android.database.sqlite.SQLiteDatabase
+import android.net.Uri
+import com.mindsictrakcer.app.data.db.MindsicDatabase
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.security.MessageDigest
+import java.util.zip.ZipEntry
+import java.util.zip.ZipInputStream
+import java.util.zip.ZipOutputStream
+
+class BackupException(message: String) : Exception(message)
+
+data class BackupRestoreResult(val backupDatabaseVersion: Int, val restored: Boolean)
+
+/** A database-level archive includes every normalized table and stays independent of app UI. */
+object DatabaseBackupManager {
+    private const val FORMAT_VERSION = 1
+    private const val DATABASE_ENTRY = "mindsic.db"
+    private const val MANIFEST_ENTRY = "manifest.json"
+    private const val MAX_DATABASE_BYTES = 512L * 1024L * 1024L
+
+    suspend fun export(context: Context, database: MindsicDatabase, destination: Uri) = withContext(Dispatchers.IO) {
+        val resolver = context.contentResolver
+        val databaseFile = context.getDatabasePath(MindsicDatabase.DATABASE_NAME)
+        if (!databaseFile.isFile) throw BackupException("Файл локальной базы не найден.")
+
+        // Flush the WAL so the copied database file is self-contained.
+        database.openHelper.writableDatabase.query("PRAGMA wal_checkpoint(FULL)").use { cursor ->
+            if (cursor.moveToFirst() && cursor.getInt(0) != 0) {
+                throw BackupException("Не удалось полностью синхронизировать WAL перед резервным копированием.")
+            }
+        }
+        val bytes = databaseFile.readBytes()
+        val manifest = JSONObject()
+            .put("formatVersion", FORMAT_VERSION)
+            .put("databaseVersion", database.openHelper.readableDatabase.version)
+            .put("createdAtEpochMs", System.currentTimeMillis())
+            .put("databaseEntry", DATABASE_ENTRY)
+            .put("sha256", sha256(bytes))
+            .toString()
+
+        resolver.openOutputStream(destination, "w")?.use { raw ->
+            ZipOutputStream(raw).use { zip ->
+                zip.putNextEntry(ZipEntry(MANIFEST_ENTRY))
+                zip.write(manifest.toByteArray(Charsets.UTF_8))
+                zip.closeEntry()
+                zip.putNextEntry(ZipEntry(DATABASE_ENTRY))
+                zip.write(bytes)
+                zip.closeEntry()
+            }
+        } ?: throw BackupException("Не удалось открыть файл назначения для записи.")
+    }
+
+    suspend fun restore(context: Context, source: Uri): BackupRestoreResult = withContext(Dispatchers.IO) {
+        val manifestBytes = ByteArrayOutputStream()
+        val dbBytes = ByteArrayOutputStream()
+        var foundManifest = false
+        var foundDb = false
+
+        context.contentResolver.openInputStream(source)?.use { raw ->
+            ZipInputStream(raw).use { zip ->
+                while (true) {
+                    val entry = zip.nextEntry ?: break
+                    when (entry.name) {
+                        MANIFEST_ENTRY -> {
+                            if (foundManifest) throw BackupException("В архиве повторяется манифест.")
+                            copyBounded(zip, manifestBytes, 64 * 1024)
+                            foundManifest = true
+                        }
+                        DATABASE_ENTRY -> {
+                            if (foundDb) throw BackupException("В архиве повторяется файл базы.")
+                            copyBounded(zip, dbBytes, MAX_DATABASE_BYTES)
+                            foundDb = true
+                        }
+                        else -> throw BackupException("В архиве обнаружен неизвестный элемент: ${entry.name}.")
+                    }
+                    zip.closeEntry()
+                }
+            }
+        } ?: throw BackupException("Не удалось открыть резервную копию.")
+
+        if (!foundManifest || !foundDb) throw BackupException("В архиве отсутствуют обязательные файлы.")
+        val manifest = runCatching { JSONObject(manifestBytes.toByteArray().toString(Charsets.UTF_8)) }
+            .getOrElse { throw BackupException("Повреждён манифест резервной копии.") }
+        val formatVersion = manifest.optInt("formatVersion", -1)
+        if (formatVersion != FORMAT_VERSION) throw BackupException("Неподдерживаемая версия резервной копии: $formatVersion.")
+        val expectedHash = manifest.optString("sha256")
+        val bytes = dbBytes.toByteArray()
+        if (bytes.isEmpty() || bytes.size.toLong() > MAX_DATABASE_BYTES) throw BackupException("Недопустимый размер файла базы.")
+        if (!constantTimeEquals(expectedHash, sha256(bytes))) throw BackupException("Контрольная сумма базы не совпадает. Восстановление отменено.")
+
+        val dbDir = context.getDatabasePath(MindsicDatabase.DATABASE_NAME).parentFile
+            ?: throw BackupException("Не удалось определить каталог базы данных.")
+        if (!dbDir.exists() && !dbDir.mkdirs()) throw BackupException("Не удалось создать каталог базы данных.")
+        val tempFile = File(dbDir, "${MindsicDatabase.DATABASE_NAME}.restore.tmp")
+        val currentFile = context.getDatabasePath(MindsicDatabase.DATABASE_NAME)
+        val previousFile = File(dbDir, "${MindsicDatabase.DATABASE_NAME}.previous")
+        tempFile.writeBytes(bytes)
+        val databaseVersion = try {
+            validateSqlite(tempFile)
+        } catch (error: Exception) {
+            tempFile.delete()
+            throw error
+        }
+        if (databaseVersion != 1) {
+            tempFile.delete()
+            throw BackupException("Неподдерживаемая версия базы в резервной копии: DB $databaseVersion. Ожидается DB 1.")
+        }
+        val manifestDatabaseVersion = manifest.optInt("databaseVersion", -1)
+        if (manifestDatabaseVersion != databaseVersion) {
+            tempFile.delete()
+            throw BackupException("Версия базы не совпадает с манифестом резервной копии.")
+        }
+
+        MindsicDatabase.closeForRestore()
+        File(currentFile.path + "-wal").delete()
+        File(currentFile.path + "-shm").delete()
+        previousFile.delete()
+        if (currentFile.exists() && !currentFile.renameTo(previousFile)) {
+            tempFile.delete()
+            throw BackupException("Не удалось безопасно сохранить текущую базу перед восстановлением.")
+        }
+
+        if (!tempFile.renameTo(currentFile)) {
+            previousFile.renameTo(currentFile)
+            throw BackupException("Не удалось установить восстановленную базу.")
+        }
+
+        try {
+            val restoredDb = MindsicDatabase.get(context)
+            restoredDb.openHelper.readableDatabase.query("PRAGMA integrity_check").use { cursor ->
+                if (!cursor.moveToFirst() || cursor.getString(0) != "ok") {
+                    throw BackupException("Восстановленная база не прошла проверку целостности.")
+                }
+            }
+        } catch (error: Exception) {
+            MindsicDatabase.closeForRestore()
+            currentFile.delete()
+            previousFile.renameTo(currentFile)
+            MindsicDatabase.get(context)
+            throw BackupException("Восстановление отменено: ${error.message ?: "ошибка открытия базы"}.")
+        }
+        previousFile.delete()
+        BackupRestoreResult(databaseVersion, restored = true)
+    }
+
+    private fun validateSqlite(file: File): Int {
+        val database = try {
+            SQLiteDatabase.openDatabase(file.absolutePath, null, SQLiteDatabase.OPEN_READONLY)
+        } catch (_: Exception) {
+            throw BackupException("Файл в архиве не является читаемой SQLite-базой.")
+        }
+        database.use { db ->
+            db.rawQuery("PRAGMA integrity_check", null).use { cursor ->
+                if (!cursor.moveToFirst() || cursor.getString(0) != "ok") throw BackupException("База внутри архива повреждена.")
+            }
+            return db.version
+        }
+    }
+
+    private fun copyBounded(input: ZipInputStream, output: ByteArrayOutputStream, maxBytes: Long) {
+        val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+        var total = 0L
+        while (true) {
+            val read = input.read(buffer)
+            if (read < 0) break
+            total += read
+            if (total > maxBytes) throw BackupException("Размер элемента резервной копии превышает допустимый предел.")
+            output.write(buffer, 0, read)
+        }
+    }
+
+    private fun sha256(bytes: ByteArray): String = MessageDigest.getInstance("SHA-256")
+        .digest(bytes).joinToString("") { "%02x".format(it) }
+
+    private fun constantTimeEquals(a: String, b: String): Boolean {
+        if (a.length != b.length) return false
+        var result = 0
+        for (i in a.indices) result = result or (a[i].code xor b[i].code)
+        return result == 0
+    }
+}

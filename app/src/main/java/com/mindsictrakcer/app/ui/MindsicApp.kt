@@ -1,0 +1,551 @@
+package com.mindsictrakcer.app.ui
+
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
+import android.net.Uri
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Analytics
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.List
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.mindsictrakcer.app.data.backup.DatabaseBackupManager
+import com.mindsictrakcer.app.data.db.MindsicDatabase
+import com.mindsictrakcer.app.data.db.MoodEntryEntity
+import com.mindsictrakcer.app.data.importer.CsvImportPreview
+import com.mindsictrakcer.app.data.importer.MindTrackerCsvImporter
+import com.mindsictrakcer.app.data.importer.MoodImportRepository
+import com.mindsictrakcer.app.domain.analytics.DescriptiveAnalytics
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
+private data class NavItem(val title: String, val icon: androidx.compose.ui.graphics.vector.ImageVector)
+private val navItems = listOf(
+    NavItem("Главная", Icons.Default.Home),
+    NavItem("Записи", Icons.Default.List),
+    NavItem("Аналитика", Icons.Default.Analytics),
+    NavItem("Ещё", Icons.Default.Settings)
+)
+
+@Composable
+fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
+    val context = LocalContext.current
+    val database = remember { MindsicDatabase.get(context) }
+    val entries by database.moodEntryDao().observeAll().collectAsState(initial = emptyList())
+    val batches by database.importBatchDao().observeAll().collectAsState(initial = emptyList())
+    val listeningCount by database.listeningEventDao().observeCount().collectAsState(initial = 0)
+    val scope = rememberCoroutineScope()
+
+    var selectedTab by rememberSaveable { mutableIntStateOf(0) }
+    var preview by remember { mutableStateOf<CsvImportPreview?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    var statusMessage by remember { mutableStateOf<String?>(null) }
+
+    fun loadCsv(uri: Uri) {
+        scope.launch {
+            busy = true
+            statusMessage = null
+            try {
+                val parsed = withContext(Dispatchers.IO) {
+                    val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                        ?: error("Не удалось прочитать выбранный файл.")
+                    val name = queryDisplayName(context, uri) ?: uri.lastPathSegment?.substringAfterLast('/') ?: "mind-tracker.csv"
+                    MindTrackerCsvImporter.parse(bytes, name)
+                }
+                preview = parsed
+                selectedTab = 3
+                statusMessage = "Файл проверен. Данные ещё не сохранены."
+            } catch (e: Exception) {
+                toast(context, "Ошибка импорта: ${e.message ?: "неизвестная ошибка"}")
+            } finally {
+                busy = false
+            }
+        }
+    }
+
+    val importPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) loadCsv(uri)
+    }
+    val backupPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/zip")
+    ) { uri ->
+        if (uri != null) scope.launch {
+            busy = true
+            try {
+                withContext(Dispatchers.IO) { DatabaseBackupManager.export(context, database, uri) }
+                toast(context, "Резервная копия создана.")
+            } catch (e: Exception) {
+                toast(context, "Не удалось создать копию: ${e.message}")
+            } finally { busy = false }
+        }
+    }
+    val restorePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) scope.launch {
+            busy = true
+            try {
+                val result = DatabaseBackupManager.restore(context, uri)
+                toast(context, "База восстановлена. Приложение обновит данные.")
+                preview = null
+                context.findActivity()?.recreate()
+            } catch (e: Exception) {
+                toast(context, "Восстановление отменено: ${e.message}")
+            } finally { busy = false }
+        }
+    }
+
+    LaunchedEffect(initialSharedUri, importRequestId) {
+        if (initialSharedUri != null) loadCsv(initialSharedUri)
+    }
+
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        bottomBar = {
+            NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
+                navItems.forEachIndexed { index, item ->
+                    NavigationBarItem(
+                        selected = selectedTab == index,
+                        onClick = { selectedTab = index },
+                        icon = { androidx.compose.material3.Icon(item.icon, contentDescription = item.title) },
+                        label = { Text(item.title) }
+                    )
+                }
+            }
+        }
+    ) { innerPadding ->
+        Box(
+            Modifier.fillMaxSize().padding(innerPadding)
+                .padding(WindowInsets.navigationBars.asPaddingValues())
+        ) {
+            when (selectedTab) {
+                0 -> HomeScreen(entries, listeningCount, batches.firstOrNull()) { selectedTab = 3 }
+                1 -> RecordsScreen(entries)
+                2 -> AnalyticsScreen(entries)
+                else -> MoreScreen(
+                    entryCount = entries.size,
+                    latestBatch = batches.firstOrNull(),
+                    preview = preview,
+                    busy = busy,
+                    statusMessage = statusMessage,
+                    onChooseCsv = { importPicker.launch(arrayOf("text/*", "application/vnd.ms-excel", "application/octet-stream")) },
+                    onConfirmImport = {
+                        val selected = preview
+                        if (selected != null) scope.launch {
+                            busy = true
+                            try {
+                                val result = withContext(Dispatchers.IO) { MoodImportRepository(database).import(selected) }
+                                preview = null
+                                statusMessage = "Добавлено: ${result.inserted}; дубликаты: ${result.duplicates}; пропущено: ${result.skipped}."
+                                toast(context, statusMessage!!)
+                            } catch (e: Exception) {
+                                toast(context, "Ошибка сохранения: ${e.message}")
+                            } finally { busy = false }
+                        }
+                    },
+                    onCancelPreview = { preview = null; statusMessage = null },
+                    onCreateBackup = { backupPicker.launch("mindsic-backup.zip") },
+                    onRestoreBackup = { restorePicker.launch(arrayOf("application/zip", "application/octet-stream", "*/*")) }
+                )
+            }
+            if (busy) {
+                Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.18f)), contentAlignment = Alignment.Center) {
+                    Surface(shape = RoundedCornerShape(20.dp), shadowElevation = 6.dp, color = MaterialTheme.colorScheme.surface) {
+                        Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                            CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
+                            Text("Обработка…")
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomeScreen(
+    entries: List<MoodEntryEntity>,
+    listeningCount: Int,
+    latestBatch: com.mindsictrakcer.app.data.db.ImportBatchEntity?,
+    onImportClick: () -> Unit
+) {
+    val latest = entries.firstOrNull()
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(20.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        item {
+            Text("Mindsic Trakcer", fontSize = 26.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onBackground)
+            Text("Музыка, привычки и эмоциональная динамика", color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.68f), fontSize = 14.sp)
+        }
+        item {
+            Card(shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
+                Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(if (entries.isEmpty()) "Начнём с твоих данных" else "Данные уже на месте", fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        if (entries.isEmpty()) "Импортируй экспорт Mind Tracker. Сохраним только настроение, энергию и стресс."
+                        else "В локальной базе ${entries.size} записей Mind Tracker. Музыкальный источник пока не подключён.",
+                        fontSize = 14.sp
+                    )
+                    if (entries.isEmpty()) Button(onClick = onImportClick) { Text("Импортировать Mind Tracker") }
+                }
+            }
+        }
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                StatTile("Оценки", entries.size.toString(), Modifier.weight(1f))
+                StatTile("Прослушивания", if (listeningCount == 0) "—" else listeningCount.toString(), Modifier.weight(1f))
+            }
+        }
+        if (latest != null) {
+            item {
+                Text("Последняя запись", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                Card(shape = RoundedCornerShape(20.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(formatDateTime(latest.occurredAtLocal), color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f), fontSize = 13.sp)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            ValuePill("Настроение", latest.mood)
+                            ValuePill("Энергия", latest.energy)
+                            ValuePill("Стресс", latest.stress)
+                        }
+                    }
+                }
+            }
+        }
+        item {
+            Text("Источники данных", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+            Card(shape = RoundedCornerShape(20.dp)) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                        Text("Mind Tracker")
+                        Text(if (entries.isEmpty()) "Ожидает импорт" else "Импортирован", color = MaterialTheme.colorScheme.primary, fontSize = 12.sp)
+                    }
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                        Text("Яндекс Музыка")
+                        Text("Не подключена", color = MaterialTheme.colorScheme.tertiary, fontSize = 12.sp)
+                    }
+                    Text("История API документирована по дням. Точность до отдельного времени воспроизведения пока не подтверждена.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.62f))
+                }
+            }
+        }
+        if (latestBatch != null) {
+            item {
+                Text("Последний импорт", fontWeight = FontWeight.SemiBold)
+                Text("${latestBatch.sourceFileName} · ${latestBatch.insertedRows} новых · ${latestBatch.duplicateRows} дубликатов", fontSize = 13.sp, color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.68f))
+            }
+        }
+    }
+}
+
+@Composable
+private fun RecordsScreen(entries: List<MoodEntryEntity>) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(20.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        item {
+            Text("Записи", fontSize = 26.sp, fontWeight = FontWeight.SemiBold)
+            Text("Сохранены только три целевых показателя.", color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.65f), fontSize = 13.sp)
+        }
+        if (entries.isEmpty()) item { EmptyCard("Записей пока нет", "Импортируй CSV Mind Tracker в разделе «Ещё».") }
+        items(entries, key = { it.id }) { entry ->
+            Card(shape = RoundedCornerShape(18.dp)) {
+                Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(formatDateTime(entry.occurredAtLocal), fontWeight = FontWeight.Medium)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        ValuePill("Настроение", entry.mood)
+                        ValuePill("Энергия", entry.energy)
+                        ValuePill("Стресс", entry.stress)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AnalyticsScreen(entries: List<MoodEntryEntity>) {
+    val summary = remember(entries) { DescriptiveAnalytics.summarize(entries) }
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(20.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        item {
+            Text("Аналитика", fontSize = 26.sp, fontWeight = FontWeight.SemiBold)
+            Text("Описательная статистика по импортированным оценкам", color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.65f), fontSize = 13.sp)
+        }
+        item {
+            Card(shape = RoundedCornerShape(18.dp)) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text("Всего записей", color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f), fontSize = 13.sp)
+                    Text(summary.totalEntries.toString(), fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
+                }
+            }
+        }
+        if (entries.isEmpty()) item { EmptyCard("Недостаточно данных", "После импорта здесь появятся средние, медианы и динамика.") }
+        item { MetricAnalyticsCard(summary.mood, entries.map { it.mood }) }
+        item { MetricAnalyticsCard(summary.energy, entries.map { it.energy }) }
+        item { MetricAnalyticsCard(summary.stress, entries.map { it.stress }) }
+        item {
+            Card(shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Корреляции с музыкой", fontWeight = FontWeight.SemiBold)
+                    Text(
+                        "Количественные выводы пока не рассчитываются: музыкальная история ещё не импортирована. Корреляции не будут подменяться анализом одних только эмоциональных оценок.",
+                        fontSize = 13.sp
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MoreScreen(
+    entryCount: Int,
+    latestBatch: com.mindsictrakcer.app.data.db.ImportBatchEntity?,
+    preview: CsvImportPreview?,
+    busy: Boolean,
+    statusMessage: String?,
+    onChooseCsv: () -> Unit,
+    onConfirmImport: () -> Unit,
+    onCancelPreview: () -> Unit,
+    onCreateBackup: () -> Unit,
+    onRestoreBackup: () -> Unit
+) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(20.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        item {
+            Text("Ещё", fontSize = 26.sp, fontWeight = FontWeight.SemiBold)
+            Text("Источники, импорт и перенос данных", color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.65f), fontSize = 13.sp)
+        }
+        item {
+            Card(shape = RoundedCornerShape(20.dp)) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Mind Tracker", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Выбери официальный CSV-экспорт. Перед сохранением приложение покажет количество распознанных записей.", fontSize = 13.sp)
+                    Button(onClick = onChooseCsv, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text("Выбрать CSV") }
+                    if (entryCount > 0) Text("В базе: $entryCount записей", fontSize = 12.sp, color = MaterialTheme.colorScheme.primary)
+                }
+            }
+        }
+        if (preview != null) {
+            item {
+                Card(shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
+                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Предварительный просмотр", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                        Text(preview.sourceFileName, fontSize = 13.sp)
+                        Text("Строк с данными: ${preview.totalDataRows}")
+                        Text("Будет сохранено: ${preview.acceptedRows.size} · пропущено: ${preview.skippedRows}")
+                        Text("Настроение: ${rangeText(preview.moodRange)}")
+                        Text("Энергия: ${rangeText(preview.energyRange)}")
+                        Text("Стресс: ${rangeText(preview.stressRange)}")
+                        Text("Диапазоны показывают только наблюдаемые значения и не считаются границами исходной шкалы.", fontSize = 11.sp)
+                        if (preview.warnings.isNotEmpty()) {
+                            HorizontalDivider()
+                            Text("Предупреждения", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                            preview.warnings.take(5).forEach { Text("• $it", fontSize = 11.sp) }
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(onClick = onConfirmImport, enabled = !busy, modifier = Modifier.weight(1f)) { Text("Импортировать") }
+                            OutlinedButton(onClick = onCancelPreview, enabled = !busy) { Text("Отмена") }
+                        }
+                    }
+                }
+            }
+        }
+        if (!statusMessage.isNullOrBlank()) item {
+            Text(statusMessage, fontSize = 12.sp, color = MaterialTheme.colorScheme.primary)
+        }
+        item {
+            Card(shape = RoundedCornerShape(20.dp)) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Резервная копия", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Архив содержит локальную SQLite-базу целиком и проверяется по SHA-256 перед восстановлением.", fontSize = 13.sp)
+                    Button(onClick = onCreateBackup, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text("Создать резервную копию") }
+                    OutlinedButton(onClick = onRestoreBackup, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text("Восстановить из копии") }
+                }
+            }
+        }
+        if (latestBatch != null) item {
+            Text("Последний импорт: ${latestBatch.insertedRows} добавлено, ${latestBatch.duplicateRows} дубликатов, ${latestBatch.skippedRows} пропущено.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.65f))
+        }
+        item {
+            Card(shape = RoundedCornerShape(20.dp)) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Яндекс Музыка", fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
+                    Text("Интеграция пока не активирована. Доступный сторонний API неофициальный; в описанной модели истории дата сгруппирована по дням, без гарантированной временной метки каждого воспроизведения.", fontSize = 13.sp)
+                    Text("Токен не запрашивается и не отправляется. Модуль-адаптер отделён от локальной базы.", fontSize = 12.sp, color = MaterialTheme.colorScheme.primary)
+                }
+            }
+        }
+        item {
+            Text("Версия 0.1.0 · локальное хранение · без облака и внешней AI-обработки", fontSize = 11.sp, color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.55f))
+        }
+    }
+}
+
+@Composable
+private fun MetricAnalyticsCard(metric: com.mindsictrakcer.app.domain.analytics.MetricSummary, series: List<Double?>) {
+    Card(shape = RoundedCornerShape(20.dp)) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            Text(metric.label, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+            Sparkline(series.take(30).reversed())
+            Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                Text("Среднее", color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f), fontSize = 12.sp)
+                Text(metric.average?.let(::formatNumber) ?: "—", fontWeight = FontWeight.Medium)
+            }
+            Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                Text("Медиана", color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f), fontSize = 12.sp)
+                Text(metric.median?.let(::formatNumber) ?: "—", fontWeight = FontWeight.Medium)
+            }
+            Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                Text("Наблюдаемый диапазон", color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f), fontSize = 12.sp)
+                Text(if (metric.minimum != null && metric.maximum != null) "${formatNumber(metric.minimum)}–${formatNumber(metric.maximum)}" else "—", fontWeight = FontWeight.Medium)
+            }
+            Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                Text("Записей", color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f), fontSize = 12.sp)
+                Text(metric.count.toString(), fontWeight = FontWeight.Medium)
+            }
+            if (metric.changeFromPreviousSeven != null) {
+                Text("Изменение среднего последних 7 записей относительно предыдущих 7: ${signed(metric.changeFromPreviousSeven)}", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f))
+            } else {
+                Text("Для сравнения периодов пока недостаточно двух групп по 7 оценок.", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f))
+            }
+        }
+    }
+}
+
+@Composable
+private fun Sparkline(values: List<Double?>) {
+    val points = values.mapIndexedNotNull { index, value -> value?.let { index to it } }
+    val lineColor = MaterialTheme.colorScheme.primary
+    Canvas(Modifier.fillMaxWidth().height(48.dp)) {
+        if (points.size < 2) return@Canvas
+        val min = points.minOf { it.second }
+        val max = points.maxOf { it.second }
+        val span = (max - min).takeIf { it > 0.0 } ?: 1.0
+        val path = Path()
+        points.forEachIndexed { index, point ->
+            val x = if (values.size <= 1) 0f else size.width * point.first / (values.size - 1).toFloat()
+            val y = size.height - (((point.second - min) / span).toFloat() * (size.height - 8.dp.toPx())) - 4.dp.toPx()
+            if (index == 0) path.moveTo(x, y) else path.lineTo(x, y)
+        }
+        drawPath(path, lineColor, style = Stroke(width = 2.dp.toPx()))
+    }
+}
+
+@Composable
+private fun StatTile(label: String, value: String, modifier: Modifier = Modifier) {
+    Card(modifier, shape = RoundedCornerShape(18.dp)) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(label, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f))
+            Text(value, fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
+        }
+    }
+}
+
+@Composable
+private fun ValuePill(label: String, value: Double?) {
+    Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = CircleShape) {
+        Text("$label: ${value?.let(::formatNumber) ?: "—"}", Modifier.padding(horizontal = 10.dp, vertical = 7.dp), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSecondaryContainer)
+    }
+}
+
+@Composable
+private fun EmptyCard(title: String, subtitle: String) {
+    Card(shape = RoundedCornerShape(20.dp)) {
+        Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Text(title, fontWeight = FontWeight.SemiBold)
+            Text(subtitle, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f))
+        }
+    }
+}
+
+private fun formatDateTime(value: String): String = runCatching {
+    LocalDateTime.parse(value).format(DateTimeFormatter.ofPattern("dd MMM yyyy, HH:mm", Locale.forLanguageTag("ru")))
+}.getOrDefault(value)
+
+private fun formatNumber(value: Double): String = if (value % 1.0 == 0.0) value.toInt().toString() else String.format(Locale.US, "%.2f", value)
+private fun signed(value: Double): String = (if (value > 0) "+" else "") + formatNumber(value)
+private fun rangeText(range: com.mindsictrakcer.app.data.importer.NumericRange?): String =
+    range?.let { "${formatNumber(it.min)}–${formatNumber(it.max)} (${it.count})" } ?: "нет значений"
+
+private fun queryDisplayName(context: Context, uri: Uri): String? {
+    return runCatching {
+        context.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+            if (cursor.moveToFirst()) cursor.getString(0) else null
+        }
+    }.getOrNull()
+}
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
+}
+
+private fun toast(context: Context, message: String) = Toast.makeText(context, message, Toast.LENGTH_LONG).show()

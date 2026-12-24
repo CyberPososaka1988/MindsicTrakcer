@@ -1,0 +1,65 @@
+package com.mindsictrakcer.app.domain.analytics
+
+import com.mindsictrakcer.app.data.db.MoodEntryEntity
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class DescriptiveAnalyticsTest {
+    @Test
+    fun calculatesMeanMedianAndObservedBoundsIgnoringNulls() {
+        val entries = listOf(
+            entry("a", mood = 6.0, energy = 5.0, stress = null),
+            entry("b", mood = 2.0, energy = null, stress = 3.0),
+            entry("c", mood = 4.0, energy = 7.0, stress = 1.0)
+        )
+
+        val result = DescriptiveAnalytics.summarize(entries)
+
+        assertEquals(3, result.mood.count)
+        assertEquals(4.0, result.mood.average!!, 0.0)
+        assertEquals(4.0, result.mood.median!!, 0.0)
+        assertEquals(2.0, result.mood.minimum!!, 0.0)
+        assertEquals(6.0, result.mood.maximum!!, 0.0)
+        assertEquals(2, result.stress.count)
+        assertEquals(2.0, result.stress.average!!, 0.0)
+    }
+
+    @Test
+    fun comparesLatestSevenEntriesWithPreviousSevenEntries() {
+        val entries = (14 downTo 1).map { value ->
+            entry("$value", mood = value.toDouble(), energy = value.toDouble(), stress = value.toDouble())
+        }
+
+        val result = DescriptiveAnalytics.summarize(entries)
+
+        // The list is ordered newest-first: 14..8 versus 7..1.
+        assertEquals(7.0, result.mood.changeFromPreviousSeven!!, 0.0)
+    }
+
+    @Test
+    fun emptyMetricsProduceNullStatistics() {
+        val result = DescriptiveAnalytics.summarize(listOf(entry("empty", null, null, null)))
+
+        assertEquals(0, result.mood.count)
+        assertNull(result.mood.average)
+        assertNull(result.mood.median)
+        assertNull(result.mood.minimum)
+        assertNull(result.mood.maximum)
+        assertNull(result.mood.latest)
+        assertNull(result.mood.changeFromPreviousSeven)
+    }
+
+    private fun entry(id: String, mood: Double?, energy: Double?, stress: Double?) = MoodEntryEntity(
+        id = id,
+        sourceKey = id,
+        occurredAtLocal = "2026-01-01T09:00",
+        timeZoneId = "UTC",
+        mood = mood,
+        energy = energy,
+        stress = stress,
+        sourceRowNumber = 1,
+        sourceBatchId = "test-batch",
+        importedAtEpochMs = 0L
+    )
+}

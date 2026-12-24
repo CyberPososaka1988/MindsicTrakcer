@@ -1,0 +1,109 @@
+package com.mindsictrakcer.app.data.importer
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class MindTrackerCsvImporterTest {
+    @Test
+    fun parsesProvidedRussianHeaderAndKeepsMissingMetricsNull() {
+        val csv = """
+            Дата,Время,Энергия,Сон,Отношение к людям,Стресс,Концентрация,Либидо,Настроение,Эмоции,События,Заметка
+            18.01.2026,18:40,7,,,,,,6,,,
+            18.01.2026,21:15,6,,,,,,5,,,
+            18.01.2026,23:48,6,,,5,,,5,,,
+        """.trimIndent().toByteArray(Charsets.UTF_8)
+
+        val preview = MindTrackerCsvImporter.parse(csv, "report.csv")
+
+        assertEquals(3, preview.totalDataRows)
+        assertEquals(3, preview.acceptedRows.size)
+        assertEquals(7.0, preview.acceptedRows[0].energy!!, 0.0)
+        assertEquals(6.0, preview.acceptedRows[0].mood!!, 0.0)
+        assertEquals(null, preview.acceptedRows[0].stress)
+        assertEquals(5.0, preview.acceptedRows[2].stress!!, 0.0)
+    }
+
+    @Test
+    fun supportsMultilineQuotedNotesWithoutImportingThem() {
+        val quotedNote = "\"первая строка, с запятой\nвторая строка с \"\"кавычками\"\"\""
+        val csv = ("Дата,Время,Энергия,Стресс,Настроение,Заметка\n" +
+            "01.02.2026,09:10,4,2,5," + quotedNote).toByteArray(Charsets.UTF_8)
+
+        val preview = MindTrackerCsvImporter.parse(csv, "multiline.csv")
+
+        assertEquals(1, preview.acceptedRows.size)
+        assertEquals(4.0, preview.acceptedRows.single().energy!!, 0.0)
+        assertEquals(2.0, preview.acceptedRows.single().stress!!, 0.0)
+        assertEquals(5.0, preview.acceptedRows.single().mood!!, 0.0)
+    }
+
+    @Test
+    fun equalTimestampWithDifferentValuesProducesDifferentFingerprint() {
+        val csv = """Дата,Время,Энергия,Стресс,Настроение
+            19.02.2026,15:55,4,4,4
+            19.02.2026,15:55,5,4,4
+        """.trimIndent().toByteArray(Charsets.UTF_8)
+
+        val preview = MindTrackerCsvImporter.parse(csv, "same-time.csv")
+
+        assertEquals(2, preview.acceptedRows.size)
+        assertNotEquals(preview.acceptedRows[0].sourceKey, preview.acceptedRows[1].sourceKey)
+    }
+
+    @Test
+    fun skipsRowsWithoutAllThreeTargetMetricsAndReportsObservedRanges() {
+        val csv = """Дата,Время,Энергия,Стресс,Настроение
+            01.02.2026,09:00,,,,
+            01.02.2026,10:00,7,,6
+            01.02.2026,11:00,1,1,1
+        """.trimIndent().toByteArray(Charsets.UTF_8)
+
+        val preview = MindTrackerCsvImporter.parse(csv, "ranges.csv")
+
+        assertEquals(3, preview.totalDataRows)
+        assertEquals(2, preview.acceptedRows.size)
+        assertEquals(1, preview.skippedRows)
+        assertEquals(1.0, preview.energyRange!!.min, 0.0)
+        assertEquals(7.0, preview.energyRange!!.max, 0.0)
+        assertTrue(preview.warnings.isEmpty())
+    }
+
+    @Test
+    fun supportsSemicolonDelimitedCsvAndDecimalComma() {
+        val csv = "Дата;Время;Энергия;Стресс;Настроение\n01.02.2026;09:10;5,5;2,5;4,5"
+            .toByteArray(Charsets.UTF_8)
+
+        val preview = MindTrackerCsvImporter.parse(csv, "semicolon.csv")
+
+        assertEquals(';', preview.delimiter)
+        assertEquals(5.5, preview.acceptedRows.single().energy!!, 0.0)
+        assertEquals(2.5, preview.acceptedRows.single().stress!!, 0.0)
+        assertEquals(4.5, preview.acceptedRows.single().mood!!, 0.0)
+    }
+
+    @Test
+    fun supportsUtf16LeCsvWithBom() {
+        val text = "Дата,Время,Энергия,Стресс,Настроение\n01.02.2026,09:10,5,2,4"
+        val body = text.toByteArray(Charsets.UTF_16LE)
+        val bytes = byteArrayOf(0xFF.toByte(), 0xFE.toByte()) + body
+
+        val preview = MindTrackerCsvImporter.parse(bytes, "utf16.csv")
+
+        assertEquals(1, preview.acceptedRows.size)
+        assertEquals(5.0, preview.acceptedRows.single().energy!!, 0.0)
+    }
+
+    @Test
+    fun exactRepeatedRowsHaveSameFingerprint() {
+        val csv = "Дата,Время,Энергия,Стресс,Настроение\n" +
+            "01.02.2026,09:10,5,2,4\n" +
+            "01.02.2026,09:10,5.0,2.0,4.0"
+
+        val preview = MindTrackerCsvImporter.parse(csv.toByteArray(Charsets.UTF_8), "duplicates.csv")
+
+        assertEquals(preview.acceptedRows[0].sourceKey, preview.acceptedRows[1].sourceKey)
+    }
+
+}
