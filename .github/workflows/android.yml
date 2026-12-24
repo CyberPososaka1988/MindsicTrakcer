@@ -16,7 +16,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: mindsic-android-${{ github.head_ref || github.ref_name }}
+  group: mindsic-android-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -73,6 +73,9 @@ jobs:
 
           set -e
           python3 .github/scripts/audit_androidx_graph.py build/ci-audit
+
+      - name: Run unit tests
+        run: gradle --no-daemon --stacktrace --console=plain :app:testDebugUnitTest
 
       - name: Build Debug APK
         id: build-debug
