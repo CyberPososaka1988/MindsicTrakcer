@@ -40,6 +40,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -61,6 +62,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mindsictrakcer.app.data.backup.DatabaseBackupManager
@@ -70,6 +72,10 @@ import com.mindsictrakcer.app.data.importer.CsvImportPreview
 import com.mindsictrakcer.app.data.importer.MindTrackerCsvImporter
 import com.mindsictrakcer.app.data.importer.MoodImportRepository
 import com.mindsictrakcer.app.domain.analytics.DescriptiveAnalytics
+import com.mindsictrakcer.app.security.TokenVault
+import com.mindsictrakcer.app.data.yandex.HttpYandexMusicDataSource
+import com.mindsictrakcer.app.data.yandex.YandexConnectionState
+import com.mindsictrakcer.app.data.yandex.YandexSyncRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -93,6 +99,19 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
     val batches by database.importBatchDao().observeAll().collectAsState(initial = emptyList())
     val listeningCount by database.listeningEventDao().observeCount().collectAsState(initial = 0)
     val scope = rememberCoroutineScope()
+    val tokenVault = remember { TokenVault(context) }
+    val savedYandexToken = remember { runCatching { tokenVault.readYandexToken() }.getOrNull() }
+    val yandexSource = remember(savedYandexToken) { HttpYandexMusicDataSource(savedYandexToken) }
+    var yandexState by remember { mutableStateOf<YandexConnectionState>(
+        if (savedYandexToken.isNullOrBlank()) YandexConnectionState.NotConfigured
+        else YandexConnectionState.Unavailable("Проверяем сохранённое подключение…")
+    ) }
+
+    LaunchedEffect(savedYandexToken) {
+        if (!savedYandexToken.isNullOrBlank()) {
+            yandexState = yandexSource.validateToken(savedYandexToken)
+        }
+    }
 
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     var preview by remember { mutableStateOf<CsvImportPreview?>(null) }
@@ -201,7 +220,53 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
                     },
                     onCancelPreview = { preview = null; statusMessage = null },
                     onCreateBackup = { backupPicker.launch("mindsic-backup.zip") },
-                    onRestoreBackup = { restorePicker.launch(arrayOf("application/zip", "application/octet-stream", "*/*")) }
+                    onRestoreBackup = { restorePicker.launch(arrayOf("application/zip", "application/octet-stream", "*/*")) },
+                    yandexState = yandexState,
+                    onConnectYandex = { token ->
+                        scope.launch {
+                            busy = true
+                            try {
+                                when (val state = yandexSource.validateToken(token)) {
+                                    is YandexConnectionState.Ready -> {
+                                        tokenVault.saveYandexToken(token.trim())
+                                        yandexState = state
+                                        toast(context, "Яндекс Музыка подключена.")
+                                    }
+                                    else -> {
+                                        yandexState = state
+                                        toast(context, when (state) {
+                                            YandexConnectionState.NeedsAuthorization -> "Токен недействителен или отозван."
+                                            is YandexConnectionState.Unavailable -> state.reason
+                                            else -> "Не удалось подключить Яндекс Музыку."
+                                        })
+                                    }
+                                }
+                            } catch (error: Exception) {
+                                yandexState = YandexConnectionState.Unavailable(error.message ?: "Ошибка подключения.")
+                                toast(context, error.message ?: "Ошибка подключения.")
+                            } finally { busy = false }
+                        }
+                    },
+                    onSyncYandex = {
+                        scope.launch {
+                            busy = true
+                            try {
+                                val result = withContext(Dispatchers.IO) { YandexSyncRepository(database).sync(yandexSource) }
+                                toast(context, "История получена: ${result.received}; добавлено: ${result.inserted}; дубликатов: ${result.duplicates}.")
+                            } catch (error: Exception) {
+                                if (error is com.mindsictrakcer.app.data.yandex.YandexApiException && error.httpStatus == 401) {
+                                    yandexState = YandexConnectionState.NeedsAuthorization
+                                }
+                                toast(context, error.message ?: "Ошибка синхронизации.")
+                            } finally { busy = false }
+                        }
+                    },
+                    onDisconnectYandex = {
+                        tokenVault.clearYandexToken()
+                        yandexSource.clearToken()
+                        yandexState = YandexConnectionState.NotConfigured
+                        toast(context, "Токен удалён с устройства.")
+                    }
                 )
             }
             if (busy) {
@@ -371,8 +436,13 @@ private fun MoreScreen(
     onConfirmImport: () -> Unit,
     onCancelPreview: () -> Unit,
     onCreateBackup: () -> Unit,
-    onRestoreBackup: () -> Unit
+    onRestoreBackup: () -> Unit,
+    yandexState: YandexConnectionState,
+    onConnectYandex: (String) -> Unit,
+    onSyncYandex: () -> Unit,
+    onDisconnectYandex: () -> Unit
 ) {
+    var tokenInput by rememberSaveable { mutableStateOf("") }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(20.dp),
@@ -435,10 +505,38 @@ private fun MoreScreen(
         }
         item {
             Card(shape = RoundedCornerShape(20.dp)) {
-                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                     Text("Яндекс Музыка", fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
-                    Text("Интеграция пока не активирована. Доступный сторонний API неофициальный; в описанной модели истории дата сгруппирована по дням, без гарантированной временной метки каждого воспроизведения.", fontSize = 13.sp)
-                    Text("Токен не запрашивается и не отправляется. Модуль-адаптер отделён от локальной базы.", fontSize = 12.sp, color = MaterialTheme.colorScheme.primary)
+                    when (val state = yandexState) {
+                        YandexConnectionState.NotConfigured -> Text("Аккаунт не подключён.", fontSize = 13.sp)
+                        YandexConnectionState.NeedsAuthorization -> Text("Токен недействителен или доступ отозван. Введите новый токен.", fontSize = 13.sp, color = MaterialTheme.colorScheme.error)
+                        is YandexConnectionState.Ready -> Text("Подключено: ${state.accountLabel ?: "аккаунт Яндекса"}", fontSize = 13.sp, color = MaterialTheme.colorScheme.primary)
+                        is YandexConnectionState.Unavailable -> Text(state.reason, fontSize = 13.sp, color = MaterialTheme.colorScheme.error)
+                    }
+                    if (yandexState !is YandexConnectionState.Ready) {
+                        OutlinedTextField(
+                            value = tokenInput,
+                            onValueChange = { tokenInput = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true,
+                            label = { Text("OAuth-токен Яндекс Музыки") },
+                            visualTransformation = PasswordVisualTransformation()
+                        )
+                        Button(
+                            onClick = { onConnectYandex(tokenInput) },
+                            enabled = tokenInput.isNotBlank() && !busy,
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text("Проверить и подключить") }
+                        Text("Токен передаётся только API Яндекса по HTTPS и сохраняется на устройстве через Android Keystore.", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f))
+                    } else {
+                        Button(onClick = onSyncYandex, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
+                            Text("Загрузить историю прослушиваний")
+                        }
+                        OutlinedButton(onClick = onDisconnectYandex, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
+                            Text("Отключить и удалить токен")
+                        }
+                    }
+                    Text("Ограничение источника: API отдаёт историю группами по дням, не гарантируя время отдельного прослушивания. Такие записи сохраняются с точностью DAY_ONLY.", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f))
                 }
             }
         }
