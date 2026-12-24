@@ -73,18 +73,31 @@ interface ListeningEventDao {
     fun observeCount(): Flow<Int>
 
     @Query("""
-        SELECT COUNT(*) AS totalEvents,
-               COUNT(DISTINCT COALESCE(track_id, track_title || '|' || artist)) AS uniqueTracks,
-               COUNT(DISTINCT artist) AS uniqueArtists
-        FROM listening_events
+        WITH RECURSIVE artist_tokens(name, remainder) AS (
+            SELECT '', artist || ',' FROM listening_events WHERE TRIM(artist) <> ''
+            UNION ALL
+            SELECT TRIM(SUBSTR(remainder, 0, INSTR(remainder, ','))),
+                   SUBSTR(remainder, INSTR(remainder, ',') + 1)
+            FROM artist_tokens WHERE remainder <> ''
+        )
+        SELECT (SELECT COUNT(*) FROM listening_events) AS totalEvents,
+               (SELECT COUNT(DISTINCT COALESCE(track_id, track_title || '|' || artist)) FROM listening_events) AS uniqueTracks,
+               (SELECT COUNT(DISTINCT name) FROM artist_tokens WHERE TRIM(name) <> '') AS uniqueArtists
     """)
     fun observeOverview(): Flow<ListeningOverview>
 
     @Query("""
-        SELECT artist AS label, NULL AS artist, COUNT(*) AS eventCount
-        FROM listening_events
-        WHERE TRIM(artist) <> ''
-        GROUP BY artist
+        WITH RECURSIVE artist_tokens(name, remainder) AS (
+            SELECT '', artist || ',' FROM listening_events WHERE TRIM(artist) <> ''
+            UNION ALL
+            SELECT TRIM(SUBSTR(remainder, 0, INSTR(remainder, ','))),
+                   SUBSTR(remainder, INSTR(remainder, ',') + 1)
+            FROM artist_tokens WHERE remainder <> ''
+        )
+        SELECT name AS label, NULL AS artist, COUNT(*) AS eventCount
+        FROM artist_tokens
+        WHERE TRIM(name) <> ''
+        GROUP BY name
         ORDER BY eventCount DESC, label COLLATE NOCASE ASC
         LIMIT :limit
     """)
