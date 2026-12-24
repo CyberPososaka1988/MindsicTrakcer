@@ -86,7 +86,7 @@ class HttpYandexMusicDataSource(initialToken: String? = null) : YandexMusicDataS
     override suspend fun fetchHistory(): YandexHistoryPage {
         val token = accessToken ?: throw YandexApiException(401, "Сначала подключите аккаунт Яндекс Музыки.")
         return withContext(Dispatchers.IO) {
-            val result = requestJson("/music-history", token)
+            val result = requestJson("/music-history?fullModelsCount=200", token)
             parseHistory(result)
         }
     }
