@@ -108,9 +108,9 @@ object DatabaseBackupManager {
             tempFile.delete()
             throw error
         }
-        if (databaseVersion != 1) {
+        if (databaseVersion !in 1..2) {
             tempFile.delete()
-            throw BackupException("Неподдерживаемая версия базы в резервной копии: DB $databaseVersion. Ожидается DB 1.")
+            throw BackupException("Неподдерживаемая версия базы в резервной копии: DB $databaseVersion. Поддерживаются DB 1–2.")
         }
         val manifestDatabaseVersion = manifest.optInt("databaseVersion", -1)
         if (manifestDatabaseVersion != databaseVersion) {
