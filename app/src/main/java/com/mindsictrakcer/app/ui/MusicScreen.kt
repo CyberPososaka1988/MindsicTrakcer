@@ -118,14 +118,18 @@ internal fun MusicScreen(
             Text("Даты сгруппированы по дням. Точное время и факт полного прослушивания не предполагаются.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (events.isEmpty()) item { MusicEmpty("История пока пуста. Подключи Яндекс Музыку и запусти синхронизацию выше.") }
-        items(events, key = { it.id }) { event ->
-            Card(shape = RoundedCornerShape(16.dp)) {
-                Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text(event.trackTitle, fontWeight = FontWeight.SemiBold)
-                    Text(event.artist.ifBlank { "Исполнитель не указан" }, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    val details = listOfNotNull(event.album?.takeIf { it.isNotBlank() }, event.genre?.takeIf { it.isNotBlank() }).joinToString(" · ")
-                    if (details.isNotBlank()) Text(details, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(event.occurredDate ?: "Дата не указана", fontSize = 11.sp)
+        events.groupBy { it.occurredDate ?: "Дата не указана" }.forEach { (day, dayEvents) ->
+            item(key = "music-day-$day") {
+                Text(day, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, modifier = Modifier.padding(top = 5.dp))
+            }
+            items(dayEvents, key = { it.id }) { event ->
+                Card(shape = RoundedCornerShape(16.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(event.trackTitle, fontWeight = FontWeight.SemiBold)
+                        Text(event.artist.ifBlank { "Исполнитель не указан" }, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        val details = listOfNotNull(event.album?.takeIf { it.isNotBlank() }, event.genre?.takeIf { it.isNotBlank() }).joinToString(" · ")
+                        if (details.isNotBlank()) Text(details, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                 }
             }
         }
