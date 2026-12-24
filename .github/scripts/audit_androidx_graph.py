@@ -30,10 +30,9 @@ EXPECTED_VERSION = {
 }
 
 def module_names(artifact: str) -> set[str]:
-    names = {artifact}
-    if artifact.endswith("-android"):
-        names.add(artifact[:-8])
-    return names
+    # The AAR metadata failures name the published *-android coordinates.
+    # Do not merge these with distinct multiplatform root artifacts.
+    return {artifact}
 
 def selected_versions(text: str, group: str, artifacts: set[str]) -> set[str]:
     versions: set[str] = set()
