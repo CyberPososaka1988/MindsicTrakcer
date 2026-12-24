@@ -29,10 +29,12 @@ internal fun MusicScreen(
     moodMusicDays: List<MoodMusicDay>,
     latestSync: SyncHistoryEntity?,
     connectionState: YandexConnectionState,
+    pageOffset: Int,
+    onPage: (Int) -> Unit,
     onSync: () -> Unit,
     onOpenSettings: () -> Unit
 ) {
-    var offset by rememberSaveable { mutableIntStateOf(0) }
+    val offset = pageOffset
     val correlation = remember(moodMusicDays) {
         moodMusicDays.mapNotNull { row -> row.averageMood?.let { row.eventCount.toDouble() to it } }.let(::pearson)
     }
@@ -129,9 +131,9 @@ internal fun MusicScreen(
         }
         if (totalCount > 50) item {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                OutlinedButton(onClick = { offset = (offset - 50).coerceAtLeast(0) }, enabled = offset > 0) { Text("Назад") }
+                OutlinedButton(onClick = { onPage((offset - 50).coerceAtLeast(0)) }, enabled = offset > 0) { Text("Назад") }
                 Text((offset + 1).toString() + "–" + (offset + events.size).coerceAtMost(totalCount) + " из " + totalCount, modifier = Modifier.padding(top = 14.dp), fontSize = 12.sp)
-                OutlinedButton(onClick = { offset += 50 }, enabled = offset + events.size < totalCount) { Text("Далее") }
+                OutlinedButton(onClick = { onPage(offset + 50) }, enabled = offset + events.size < totalCount) { Text("Далее") }
             }
         }
     }
