@@ -1,0 +1,12 @@
+diff --git a/gradle/libs.versions.toml b/gradle/libs.versions.toml
+--- a/gradle/libs.versions.toml
++++ b/gradle/libs.versions.toml
+@@ -1,1 +1,1 @@
+-compose-bom = "2026.09.00"
++compose-bom = "2026.06.01"
+diff --git a/app/build.gradle.kts b/app/build.gradle.kts
+--- a/app/build.gradle.kts
++++ b/app/build.gradle.kts
+@@ -1,1 +1,1 @@
+-    implementation(platform(libs.androidx.compose.bom))
++    implementation(enforcedPlatform(libs.androidx.compose.bom))
