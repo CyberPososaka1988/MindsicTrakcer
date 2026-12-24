@@ -1,39 +1,41 @@
-# Implementation status — 0.1.0
+# Implementation status — 0.2.0 integration increment
 
-## Current increment
+## Implemented on feature/yandex-music-history
 
 | Area | State | Notes |
 |---|---|---|
-| Android project + Compose | Source created; build not verified | Compile SDK 36, JDK target 17 |
-| Design tokens and themes | Implemented | Light/dark, specified base palette |
-| Room schema | Implemented at version 1 | DAO coverage is partial; no migration history yet |
-| Mind Tracker CSV parser | Implemented and exercised against supplied file | Only mood/energy/stress retained |
-| Import preview and commit | Implemented in UI source | SAF picker and `ACTION_SEND` entry point |
-| Duplicate handling | Implemented in import key | Timestamp + three metrics; does not merge same-minute distinct ratings |
-| Descriptive analytics | Initial version | Summary statistics only, no music correlations |
-| Local backup/restore | Initial implementation | ZIP + SHA-256 + SQLite integrity + rollback; no password encryption |
-| Secure token storage | Utility implemented | AES-GCM/Keystore; no live auth flow |
-| Yandex Music source | Contract only / unverified | No network calls, no fabricated events |
-| WorkManager synchronization | Not implemented | HH:MM:SS parser only; WorkManager minimum documented in code |
-| Local reminders/notification center | Not implemented | Database entities prepared |
-| Music analytics and correlations | Not implemented | Requires real listening events |
-| Reports/calendar/markers/experiments/rules | Schema groundwork only | UI and computations pending |
-| Migrations | Not implemented beyond DB v1 | No destructive fallback configured |
+| Android project + Compose | Existing project retained | Compile SDK 36, JDK target 17 |
+| Room database | Existing schema v2 retained | No new migration required for the music dashboard |
+| Mind Tracker CSV parser/import | Existing implementation retained | Only mood, energy and stress are persisted |
+| Secure Yandex token storage | Existing Android Keystore AES-GCM implementation retained | No token is logged or sent to analytics |
+| Yandex Music authorization/history | Existing HTTP source retained | User-confirmed live token and sync; unofficial API |
+| Sync deduplication/audit | Existing Room implementation retained | Unique deduplication key and sync_history |
+| Music dashboard | Implemented | Live Room-backed counts, top lists, daily activity, latest sync state |
+| Listening history | Implemented | Paged in groups by calendar date; no fabricated play times |
+| Music/mood day-level association | Implemented | Join by calendar day; Pearson r shown only for >=3 matched dates and non-constant variables |
+| Correlation tests | Added | Positive association, insufficient sample and constant metric |
+| Backup/restore | Existing implementation retained | ZIP backup and integrity validation |
+| Automated Android build | CI triggered | Awaiting GitHub Actions result for latest branch commit |
 
-## CSV validation results
+## Music analytics semantics
 
-Tested against the actual supplied `report(1).csv`:
+- The event count is the number of records imported from the Yandex history endpoint. It is not a verified count of complete plays.
+- Unique tracks use track_id, falling back to title plus artist credit.
+- Artist names are split from the source's comma-separated artist credit for distinct-artist and top-artist summaries.
+- Activity is grouped by occurred_date; timestamp fallback is used only when a stored event has a timestamp.
+- History is paged by 50 records to avoid loading the complete event history into the screen.
+- Mood comparisons join local Mind Tracker dates to Yandex calendar dates. The API does not guarantee the exact play time, so no within-day temporal ordering or causal interpretation is made.
+- The correlation is descriptive. It is not presented as a statistically significant finding and no p-value is inferred.
 
-- 169 logical data records.
-- 169 accepted records; no rows skipped.
-- 169 mood values; observed 1–6.
-- 169 energy values; observed 1–7.
-- 162 stress values; observed 1–6; 7 blanks retained as null.
-- Time range 2026-01-18 18:40 to 2026-12-24 22:31.
-- Two groups share a timestamp but have distinct ratings; both rows are retained.
+## Known limitations / remaining original specification
 
-These are observed ranges, not source-declared scale endpoints.
+- Yandex API is unofficial and may change; user-confirmed account sync is not a guarantee of future availability.
+- The history endpoint exposes day tabs and can cap full models at 200; older/incomplete history cannot be inferred.
+- Exact play timestamps and played duration are unavailable from the current source model.
+- No automatic token refresh or scheduled WorkManager sync yet.
+- Full original specification features (advanced custom rule builder, notification template editor and notification center, full report/export suite, calendar, music eras, experiments, configurable dashboards, encrypted password-protected backup, and complete device migration test suite) remain separate work and are not claimed as implemented.
+- Real-device verification on TECNO CAMON 30 and end-to-end tests with the user's account remain outstanding.
 
-## Build/test environment
+## Validation
 
-The local parser and interval sources compiled with the installed Kotlin compiler (1.9.0) and passed a runtime check on the supplied CSV. The full Android project has not been built: no Gradle executable, Android SDK, or `android.jar` is installed in this runtime. Android Studio sync, Room KSP output, device runtime, APK packaging and instrumentation remain unverified. A syntax scan of the Android source produced no Kotlin parser diagnostics; full compilation could not proceed because Android/AndroidX classes are unavailable here.
+Unit tests for the new correlation calculation were added. The GitHub Actions workflow runs unit tests and assembles a debug APK; the latest run must complete successfully before this increment can be called build-verified.
