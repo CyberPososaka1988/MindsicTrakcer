@@ -70,7 +70,7 @@ jobs:
             echo
             for report in build/ci-audit/*Classpath.txt; do
               echo "### $report"
-              grep -E 'androidx\\.(compose|lifecycle|activity|core|room|work|datastore)' "$report" || true
+              grep -E 'androidx\.(compose|lifecycle|activity|core|room|work|datastore)' "$report" || true
               echo
             done
           } > build/ci-audit/androidx-summary.md
@@ -98,11 +98,11 @@ jobs:
           done
 
           set -e
-          if grep -REq 'androidx\\.compose[^[:space:]]*:[^[:space:]]+:1\\.12\\.1([[:space:]]|$)' build/ci-audit/*Classpath.txt; then
+          if grep -REq 'androidx\.compose[^[:space:]]*:[^[:space:]]+:1\.12\.1([[:space:]]|$)' build/ci-audit/*Classpath.txt; then
             echo "ERROR: Compose 1.12.1 remains in the resolved app graph."
             exit 1
           fi
-          if grep -REq 'androidx\\.lifecycle[^[:space:]]*:[^[:space:]]+:2\\.11\\.0([[:space:]]|$)' build/ci-audit/*Classpath.txt; then
+          if grep -REq 'androidx\.lifecycle[^[:space:]]*:[^[:space:]]+:2\.11\.0([[:space:]]|$)' build/ci-audit/*Classpath.txt; then
             echo "ERROR: Lifecycle 2.11.0 remains in the resolved app graph."
             exit 1
           fi
