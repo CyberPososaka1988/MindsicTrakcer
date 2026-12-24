@@ -48,13 +48,13 @@ internal fun MusicScreen(
             Card(shape = RoundedCornerShape(20.dp)) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     val status = when (connectionState) {
-                        YandexConnectionState.NotConfigured -> "Не подключена"
+                        YandexConnectionState.NotConfigured -> if (latestSync?.status == "SUCCESS") "Токен не сохранён · импортированная история доступна" else "Не подключена"
                         YandexConnectionState.NeedsAuthorization -> "Требуется повторная авторизация"
                         is YandexConnectionState.Ready -> "Подключена" + (connectionState.accountLabel?.let { ": $it" } ?: "")
-                        is YandexConnectionState.Unavailable -> if (latestSync?.status == "SUCCESS") "Подключена · последняя проверка API недоступна" else "Состояние не подтверждено"
+                        is YandexConnectionState.Unavailable -> if (latestSync?.status == "SUCCESS") "Подключение не проверено · импортированная история доступна" else "Состояние не подтверждено"
                     }
                     Text("Яндекс Музыка", fontWeight = FontWeight.SemiBold)
-                    Text(status, color = if (connectionState is YandexConnectionState.Ready || latestSync?.status == "SUCCESS") MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(status, color = if (connectionState is YandexConnectionState.Ready) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
                     if (latestSync != null) {
                         Text("Последняя синхронизация: " + formatSyncDate(latestSync.finishedAtEpochMs ?: latestSync.startedAtEpochMs), fontSize = 12.sp)
                         Text("Новых: " + latestSync.newRecords + " · дубликатов: " + latestSync.duplicateRecords + " · " + if (latestSync.status == "SUCCESS") "успешно" else "ошибка", fontSize = 12.sp)
