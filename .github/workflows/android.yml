@@ -65,48 +65,8 @@ jobs:
               > "build/ci-audit/${configuration}.txt" 2>&1
           done
 
-          {
-            echo "## Resolved Compose and AndroidX versions"
-            echo
-            for report in build/ci-audit/*Classpath.txt; do
-              echo "### $report"
-              grep -E 'androidx\.(compose|lifecycle|activity|core|room|work|datastore)' "$report" || true
-              echo
-            done
-          } > build/ci-audit/androidx-summary.md
-
-          for dependency in \
-            androidx.compose.animation:animation-core-android \
-            androidx.compose.material:material-ripple-android \
-            androidx.compose.animation:animation-android \
-            androidx.compose.foundation:foundation-layout-android \
-            androidx.compose.foundation:foundation-android \
-            androidx.compose.ui:ui-tooling-data-android \
-            androidx.compose.ui:ui-tooling-android \
-            androidx.compose.ui:ui-graphics-android \
-            androidx.compose.ui:ui-text-android \
-            androidx.compose.runtime:runtime-saveable-android \
-            androidx.lifecycle:lifecycle-runtime-compose-android \
-            androidx.lifecycle:lifecycle-viewmodel-compose-android \
-            androidx.compose.ui:ui-android; do
-            safe_name="${dependency//[:.]/-}"
-            gradle --no-daemon --console=plain \
-              :app:dependencyInsight \
-              --configuration debugRuntimeClasspath \
-              --dependency "$dependency" \
-              > "build/ci-audit/insight-${safe_name}.txt" 2>&1
-          done
-
           set -e
-          if grep -REq 'androidx\.compose[^[:space:]]*:[^[:space:]]+:1\.12\.1([[:space:]]|$)' build/ci-audit/*Classpath.txt; then
-            echo "ERROR: Compose 1.12.1 remains in the resolved app graph."
-            exit 1
-          fi
-          if grep -REq 'androidx\.lifecycle[^[:space:]]*:[^[:space:]]+:2\.11\.0([[:space:]]|$)' build/ci-audit/*Classpath.txt; then
-            echo "ERROR: Lifecycle 2.11.0 remains in the resolved app graph."
-            exit 1
-          fi
-          echo "PASS: incompatible Compose 1.12.1 and Lifecycle 2.11.0 are absent."
+          python3 .github/scripts/audit_androidx_graph.py build/ci-audit
 
       - name: Build Debug APK
         id: build-debug
