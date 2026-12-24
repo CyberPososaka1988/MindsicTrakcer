@@ -6,6 +6,31 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import kotlinx.coroutines.flow.Flow
 
+data class ListeningOverview(
+    val totalEvents: Int,
+    val uniqueTracks: Int,
+    val uniqueArtists: Int
+)
+
+data class MusicRank(
+    val label: String,
+    val artist: String?,
+    val eventCount: Int
+)
+
+data class DailyListeningCount(
+    val day: String,
+    val eventCount: Int
+)
+
+data class MoodMusicDay(
+    val day: String,
+    val eventCount: Int,
+    val averageMood: Double?,
+    val averageEnergy: Double?,
+    val averageStress: Double?
+)
+
 @Dao
 interface MoodEntryDao {
     @Query("SELECT * FROM mood_entries ORDER BY occurred_at_local DESC, source_row_number DESC")
@@ -41,11 +66,64 @@ interface ListeningEventDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertIgnore(events: List<ListeningEventEntity>): List<Long>
 
-    @Query("SELECT * FROM listening_events ORDER BY occurred_at_epoch_ms DESC LIMIT :limit")
-    fun observeRecent(limit: Int = 50): Flow<List<ListeningEventEntity>>
+    @Query("SELECT * FROM listening_events ORDER BY COALESCE(occurred_date, '') DESC, received_at_epoch_ms DESC LIMIT :limit OFFSET :offset")
+    fun observePage(limit: Int, offset: Int): Flow<List<ListeningEventEntity>>
 
     @Query("SELECT COUNT(*) FROM listening_events")
     fun observeCount(): Flow<Int>
+
+    @Query("""
+        SELECT COUNT(*) AS totalEvents,
+               COUNT(DISTINCT COALESCE(track_id, track_title || '|' || artist)) AS uniqueTracks,
+               COUNT(DISTINCT artist) AS uniqueArtists
+        FROM listening_events
+    """)
+    fun observeOverview(): Flow<ListeningOverview>
+
+    @Query("""
+        SELECT artist AS label, NULL AS artist, COUNT(*) AS eventCount
+        FROM listening_events
+        WHERE TRIM(artist) <> ''
+        GROUP BY artist
+        ORDER BY eventCount DESC, label COLLATE NOCASE ASC
+        LIMIT :limit
+    """)
+    fun observeTopArtists(limit: Int = 10): Flow<List<MusicRank>>
+
+    @Query("""
+        SELECT track_title AS label, artist AS artist, COUNT(*) AS eventCount
+        FROM listening_events
+        GROUP BY track_title, artist
+        ORDER BY eventCount DESC, label COLLATE NOCASE ASC
+        LIMIT :limit
+    """)
+    fun observeTopTracks(limit: Int = 10): Flow<List<MusicRank>>
+
+    @Query("""
+        SELECT COALESCE(occurred_date, strftime('%Y-%m-%d', occurred_at_epoch_ms / 1000, 'unixepoch')) AS day,
+               COUNT(*) AS eventCount
+        FROM listening_events
+        WHERE occurred_date IS NOT NULL OR occurred_at_epoch_ms IS NOT NULL
+        GROUP BY day
+        ORDER BY day DESC
+        LIMIT :limit
+    """)
+    fun observeDailyActivity(limit: Int = 30): Flow<List<DailyListeningCount>>
+
+    @Query("""
+        SELECT m.day AS day, m.eventCount AS eventCount,
+               AVG(e.mood) AS averageMood, AVG(e.energy) AS averageEnergy, AVG(e.stress) AS averageStress
+        FROM (
+            SELECT occurred_date AS day, COUNT(*) AS eventCount
+            FROM listening_events
+            WHERE occurred_date IS NOT NULL
+            GROUP BY occurred_date
+        ) AS m
+        INNER JOIN mood_entries AS e ON substr(e.occurred_at_local, 1, 10) = m.day
+        GROUP BY m.day, m.eventCount
+        ORDER BY m.day DESC
+    """)
+    fun observeMoodMusicDays(): Flow<List<MoodMusicDay>>
 }
 
 @Dao
@@ -55,6 +133,9 @@ interface SyncHistoryDao {
 
     @Query("SELECT * FROM sync_history ORDER BY started_at_epoch_ms DESC LIMIT 100")
     fun observeRecent(): Flow<List<SyncHistoryEntity>>
+
+    @Query("SELECT * FROM sync_history WHERE source = 'YANDEX_MUSIC' ORDER BY started_at_epoch_ms DESC LIMIT 1")
+    fun observeLatestYandex(): Flow<SyncHistoryEntity?>
 }
 
 @Dao
