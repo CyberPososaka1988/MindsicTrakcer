@@ -43,7 +43,7 @@
 | 14. Experiments | ExperimentEntity | Не выполнено | Entity only | No configuration parser, execution engine, lifecycle or result report | Validated experiment configuration and reproducible analysis |
 | 15. Custom correlations/rules | CustomRuleEntity + RuleEvaluator | Не выполнено | Entity only | Typed deterministic AND/OR/NOT evaluator with numeric/percent-change/personal-baseline predicates and unit tests; no editor, serialization, persistence or execution scheduler | Rule editor, serialization/persistence, scheduling, integration with real DB metrics and deterministic tests |
 | 16. Notifications | Notification entities only, permission in manifest | Не выполнено | Entity models and POST_NOTIFICATIONS permission | No channel creation/delivery scheduler, quiet hours, rate limiting, dedupe or notification center; pure variable renderer now exists | Local notifications pipeline and 25-item inbox with end-to-end tests; renderer has unit tests |
-| 17. Reports | SavedReportEntity | Не выполнено | Entity only | No report engine, periods, saved reports UI or export | Period aggregation and immutable report snapshots; export tests |
+| 17. Reports | SavedReportEntity, PeriodReportEngine | Частично выполнено | Pure date-bounded report aggregates event counts, unique tracks/artists, top lists and daily mood/energy/stress with missing-day gaps; unit tests | No report UI, persistence, export, saved snapshots or period presets | Add Room report DAO, period presets, immutable report snapshots and SAF export tests |
 | 18. Calendar | Date fields in entities | Не выполнено | Dates can be queried | No calendar screen/day drilldown | Month grid from actual DB aggregates, marker/insight overlays |
 | 19. Custom dashboards | No matching implementation | Не выполнено | — | No widget configuration or ordering | Persisted dashboard config and working editor |
 | 20. Settings | MoreScreen, SharedPreferences vault | Частично выполнено | CSV, Yandex token, backup actions | No DataStore settings, interval controls, theme control, analytics/notification preferences, diagnostics | Settings repository and user-visible controls |
@@ -76,8 +76,8 @@
 | 11 | Пустая история музыки | UI empty state; DAO queries | Unit/UI test missing | Частично |
 | 12 | Пустая эмоциональная история | UI empty state and null summaries | Unit test | Частично |
 | 13 | Недостаточно наблюдений | UI now suppresses numeric coefficients for n<8 and labels evidence bands; automated test coverage added | Unit test | Не выполнено по критерию ТЗ |
-| 14 | Отчёт за 1–2 дня | No report engine | — | Не выполнено |
-| 15 | Трёхдневная сводка | No report engine | — | Не выполнено |
+| 14 | Отчёт за 1–2 дня | Pure period aggregator exists; no UI/persistence/export | Unit test covers inclusive date bounds and gaps | Частично |
+| 15 | Трёхдневная сводка | Pure period aggregator exists; no UI/persistence/export | Unit test covers three-day range | Частично |
 | 16 | Создание собственной корреляции | No editor/evaluator | — | Не выполнено |
 | 17 | Срабатывание пользовательского уведомления | No Android delivery pipeline | Device/integration | Не выполнено |
 | 18 | Отсутствующая переменная уведомления | Template renderer is implemented/tested; no delivery pipeline | Unit test | Не выполнено |
