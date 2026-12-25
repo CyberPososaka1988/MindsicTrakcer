@@ -23,7 +23,7 @@ Last audited: 2026-12-25. Branch: feature/yandex-music-history. This status is i
 | Custom rules | Не выполнено | Entity only; no typed AST/evaluator/editor. |
 | Notifications | Не выполнено | Entities and POST_NOTIFICATIONS permission only; no channels/scheduler/templates/rate policy/inbox. |
 | Reports/calendar/dashboard config | Не выполнено | SavedReportEntity only; no report engine/calendar/custom dashboard workflow. |
-| Settings | Частично выполнено | Yandex, CSV and backup controls. No DataStore-backed settings or sync interval UI. |
+| Settings | Частично выполнено | Yandex, CSV and backup controls. DataStore-backed HH:MM:SS sync interval setting is now available; other settings are not implemented. |
 | WorkManager | Частично выполнено | Added unique periodic Yandex worker with connected-network constraint, exponential retry, 24-hour default schedule and cancel on disconnect. No user-configurable interval/DataStore UI or device verification. |
 | Backup/restore | Частично выполнено | ZIP database, manifest, SHA-256, bounded extraction, SQLite integrity check and rollback attempt. No password encryption or proven cross-device roundtrip. |
 | Privacy | Частично выполнено | Local-first, Keystore token, allowBackup=false, no AI/ads/analytics SDK observed. Backup not encrypted; no complete security review. |
@@ -48,7 +48,7 @@ Last audited: 2026-12-25. Branch: feature/yandex-music-history. This status is i
 
 ## Remaining scope
 
-See the unified completion plan. Major outstanding work includes WorkManager interval settings/DataStore; manual CSV mapping/scale metadata; stable event identity and API response fixtures; Paging for all large datasets; period-based music and emotional analytics; full Correlations UI and defensible time-series inference; Insights Engine/Personal Baseline/Music Eras; marker CRUD; experiment runner; typed rule builder; local notification pipeline and 25-item Notification Center; reports and exports; calendar; configurable dashboards; password-encrypted backups and tested restore; full UI/instrumentation/load/device tests.
+See the unified completion plan. Major outstanding work includes Other DataStore settings and notification scheduling; manual CSV mapping/scale metadata; stable event identity and API response fixtures; Paging for all large datasets; period-based music and emotional analytics; full Correlations UI and defensible time-series inference; Insights Engine/Personal Baseline/Music Eras; marker CRUD; experiment runner; typed rule builder; local notification pipeline and 25-item Notification Center; reports and exports; calendar; configurable dashboards; password-encrypted backups and tested restore; full UI/instrumentation/load/device tests.
 
 ## Validation state
 
