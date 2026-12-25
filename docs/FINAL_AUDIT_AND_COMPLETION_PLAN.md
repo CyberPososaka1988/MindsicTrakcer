@@ -42,7 +42,7 @@
 | 13. Markers | MarkerEntity, MarkerDao | Частично выполнено | Entity and basic observe/insert DAO | No UI CRUD, timeline integration, period comparison | Create/edit/delete UI and tests |
 | 14. Experiments | ExperimentEntity | Не выполнено | Entity only | No configuration parser, execution engine, lifecycle or result report | Validated experiment configuration and reproducible analysis |
 | 15. Custom correlations/rules | CustomRuleEntity | Не выполнено | Entity only | No rule DSL/evaluator, nested AND/OR/NOT editor, execution or persistence APIs | Typed AST, evaluator, rule builder, deterministic tests |
-| 16. Notifications | Notification entities only, permission in manifest | Не выполнено | Entity models and POST_NOTIFICATIONS permission | No channel creation, scheduler, templates, variable interpolation, quiet hours, rate limiting, dedupe, notification center | Local notifications pipeline and 25-item inbox with end-to-end tests |
+| 16. Notifications | Notification entities only, permission in manifest | Не выполнено | Entity models and POST_NOTIFICATIONS permission | No channel creation/delivery scheduler, quiet hours, rate limiting, dedupe or notification center; pure variable renderer now exists | Local notifications pipeline and 25-item inbox with end-to-end tests; renderer has unit tests |
 | 17. Reports | SavedReportEntity | Не выполнено | Entity only | No report engine, periods, saved reports UI or export | Period aggregation and immutable report snapshots; export tests |
 | 18. Calendar | Date fields in entities | Не выполнено | Dates can be queried | No calendar screen/day drilldown | Month grid from actual DB aggregates, marker/insight overlays |
 | 19. Custom dashboards | No matching implementation | Не выполнено | — | No widget configuration or ordering | Persisted dashboard config and working editor |
@@ -79,8 +79,8 @@
 | 14 | Отчёт за 1–2 дня | No report engine | — | Не выполнено |
 | 15 | Трёхдневная сводка | No report engine | — | Не выполнено |
 | 16 | Создание собственной корреляции | No editor/evaluator | — | Не выполнено |
-| 17 | Срабатывание пользовательского уведомления | No notification pipeline | Device/integration | Не выполнено |
-| 18 | Отсутствующая переменная уведомления | No template renderer | Unit test | Не выполнено |
+| 17 | Срабатывание пользовательского уведомления | No Android delivery pipeline | Device/integration | Не выполнено |
+| 18 | Отсутствующая переменная уведомления | Template renderer is implemented/tested; no delivery pipeline | Unit test | Не выполнено |
 | 19 | Дедупликация уведомлений | Unique key column only, no send workflow | Room/integration | Не выполнено |
 | 20 | Тихие часы | No scheduler/policy | Unit/device | Не выполнено |
 | 21 | Работа после перезапуска | Room persistence exists; no restart instrumentation | Device/instrumentation | Не подтверждено |
