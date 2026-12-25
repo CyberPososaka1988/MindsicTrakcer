@@ -14,7 +14,7 @@ This is an active, incomplete implementation of the original 29-section specific
 - Read-only Yandex Music adapter for account status and day-based music history. User confirmed a real-token validation and successful history sync in an earlier session. The API is unofficial and subject to change.
 - Manual sync into Room, sync audit counters, unique local deduplication key.
 - Music overview, unique track/artist counts, top artists/tracks, daily event counts and history paging (50 rows).
-- Same-calendar-day music/emotion association. Numeric coefficients are now suppressed below the original specification's minimum of 8 matched dates; Pearson and Spearman are shown with evidence-level wording when sufficient observations exist.
+- Same-calendar-day music/emotion association. Numeric coefficients are suppressed below the original specification's minimum of 8 matched dates; Pearson and Spearman are shown with evidence-level wording when sufficient observations exist. A pure Kotlin statistical utility also supports explicit whole-day lag alignment and Benjamini–Hochberg p-value adjustment (the app does not currently claim inferential p-values).
 - Descriptive mood/energy/stress summaries.
 - ZIP database backup with manifest, SHA-256 integrity verification, SQLite integrity check and rollback attempt. Password encryption is not implemented.
 
@@ -22,7 +22,7 @@ This is an active, incomplete implementation of the original 29-section specific
 
 ## Not implemented / not verified
 
-The project does not yet satisfy the full original specification. In particular, there is no implemented WorkManager sync worker or schedule UI; DataStore settings are not wired; no NotificationChannel/template renderer/Notification Center; no reports engine/export, calendar, insights engine, Personal Baseline, Music Eras, rule AST/evaluator, experiments UI/runner, saved custom studies, configurable dashboards or password-encrypted backup. Several entities exist without complete feature workflows. There is no confirmed full CI pass for the latest branch SHA or physical-device validation on TECNO CL6 / Android 16.
+The project does not yet satisfy the full original specification. In particular, a WorkManager Yandex sync worker and unique periodic scheduler now exist with a 24-hour default, network constraint and exponential retry, but there is no user-configurable interval UI or DataStore settings; no NotificationChannel/template renderer/Notification Center; no reports engine/export, calendar, insights engine, Personal Baseline, Music Eras, rule AST/evaluator, experiments UI/runner, saved custom studies, configurable dashboards or password-encrypted backup. Several entities exist without complete feature workflows. There is no confirmed full CI pass for the latest branch SHA or physical-device validation on TECNO CL6 / Android 16.
 
 ## Build
 
