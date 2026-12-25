@@ -20,7 +20,7 @@ Last audited: 2026-12-25. Branch: feature/yandex-music-history. This status is i
 | Insights/baseline/eras | Не выполнено | Entity exists for insights; no detector/baseline/eras engine or full UI. |
 | Markers | Частично выполнено | Entity and basic DAO observe/insert only; no CRUD UI/timeline integration. |
 | Experiments | Не выполнено | Entity only; no runner/config validation/results UI. |
-| Custom rules | Не выполнено | Entity only; no typed AST/evaluator/editor. |
+| Custom rules | Частично выполнено | Typed AND/OR/NOT AST evaluator with numeric, percent-change and personal-baseline predicates plus unit tests; no editor, serialization, persistence or execution scheduler. |
 | Notifications | Частично выполнено | Pure template renderer with variable whitelist/fallback behavior and unit tests; no Android channel/delivery scheduler, quiet hours, dedup/rate policy or 25-item inbox. |
 | Reports/calendar/dashboard config | Не выполнено | SavedReportEntity only; no report engine/calendar/custom dashboard workflow. |
 | Settings | Частично выполнено | Yandex, CSV and backup controls. DataStore-backed HH:MM:SS sync interval setting is now available; other settings are not implemented. |
@@ -48,8 +48,8 @@ Last audited: 2026-12-25. Branch: feature/yandex-music-history. This status is i
 
 ## Remaining scope
 
-See the unified completion plan. Major outstanding work includes Other DataStore settings and notification scheduling; manual CSV mapping/scale metadata; stable event identity and API response fixtures; Paging for all large datasets; period-based music and emotional analytics; full Correlations UI and defensible time-series inference; Insights Engine/Personal Baseline/Music Eras; marker CRUD; experiment runner; typed rule builder; local notification pipeline and 25-item Notification Center; reports and exports; calendar; configurable dashboards; password-encrypted backups and tested restore; full UI/instrumentation/load/device tests.
+See the unified completion plan. Major outstanding work includes Other DataStore settings and notification scheduling; manual CSV mapping/scale metadata; stable event identity and API response fixtures; Paging for all large datasets; period-based music and emotional analytics; full Correlations UI and defensible time-series inference; Insights Engine/Personal Baseline/Music Eras; marker CRUD; experiment runner; typed rule editor/serialization/persistence; local notification pipeline and 25-item Notification Center; reports and exports; calendar; configurable dashboards; password-encrypted backups and tested restore; full UI/instrumentation/load/device tests.
 
 ## Validation state
 
-Unit tests are present for CSV parser, descriptive analytics, Pearson, StatisticalAnalysis, sync interval validation and notification template rendering. The new tests, worker and current source changes still require a successful latest-commit GitHub Actions run. No APK download URL or checksum is claimed until an actual build artifact is confirmed. No physical device validation is claimed.
+Unit tests are present for CSV parser, descriptive analytics, Pearson, StatisticalAnalysis, sync interval validation, notification template rendering and typed rule evaluator. The new tests, worker and current source changes still require a successful latest-commit GitHub Actions run. No APK download URL or checksum is claimed until an actual build artifact is confirmed. No physical device validation is claimed.
