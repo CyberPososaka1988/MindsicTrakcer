@@ -123,9 +123,16 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
         else YandexConnectionState.Unavailable("Проверяем сохранённое подключение…")
     ) }
 
+    LaunchedEffect(savedYandexToken) {
+        if (!savedYandexToken.isNullOrBlank()) {
+            yandexState = yandexSource.validateToken(savedYandexToken)
+        }
+    }
+
     LaunchedEffect(savedYandexToken, syncInterval, yandexState) {
-        if (!savedYandexToken.isNullOrBlank() && yandexState !is YandexConnectionState.NeedsAuthorization || yandexState is YandexConnectionState.Ready) {
-            if (!savedYandexToken.isNullOrBlank()) yandexState = yandexSource.validateToken(savedYandexToken)
+        val shouldSchedule = yandexState is YandexConnectionState.Ready ||
+            (!savedYandexToken.isNullOrBlank() && yandexState is YandexConnectionState.Unavailable)
+        if (shouldSchedule) {
             YandexSyncScheduler.schedule(context, SyncInterval.parse(syncInterval))
         } else {
             YandexSyncScheduler.cancel(context)
