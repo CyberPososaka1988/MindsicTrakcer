@@ -11,7 +11,7 @@ This is an active, incomplete implementation of the original 29-section specific
 - Mind Tracker CSV share/open flow, preview, parsing of UTF-8/UTF-16 BOM and Windows-1251 fallback, comma/semicolon/tab delimiters, quoted/multiline fields, date parsing, and storage of only mood, energy and stress. Missing values remain null.
 - Import batch audit and insert-ignore deduplication.
 - AES-GCM Yandex token storage using Android Keystore.
-- Read-only Yandex Music adapter for account status and day-based music history. User confirmed a real-token validation and successful history sync in an earlier session. The API is unofficial and subject to change.
+- Read-only Yandex Music adapter for account status and day-based music history. User confirmed a real-token validation and successful history sync in an earlier session. A transient API validation failure preserves the stored token and allows retry/manual sync. The API is unofficial and subject to change.
 - Manual sync into Room, sync audit counters, unique local deduplication key.
 - Music overview, unique track/artist counts, top artists/tracks, daily event counts and history paging (50 rows).
 - Same-calendar-day music/emotion association. Numeric coefficients are suppressed below the original specification's minimum of 8 matched dates; Pearson and Spearman are shown with evidence-level wording when sufficient observations exist. A pure Kotlin statistical utility also supports explicit whole-day lag alignment and Benjamini–Hochberg p-value adjustment (the app does not currently claim inferential p-values).
