@@ -24,7 +24,7 @@ Last audited: 2026-12-25. Branch: feature/yandex-music-history. This status is i
 | Notifications | Не выполнено | Entities and POST_NOTIFICATIONS permission only; no channels/scheduler/templates/rate policy/inbox. |
 | Reports/calendar/dashboard config | Не выполнено | SavedReportEntity only; no report engine/calendar/custom dashboard workflow. |
 | Settings | Частично выполнено | Yandex, CSV and backup controls. No DataStore-backed settings or sync interval UI. |
-| WorkManager | Не выполнено | Dependency and interval parser exist; no Worker or scheduling integration. |
+| WorkManager | Частично выполнено | Added unique periodic Yandex worker with connected-network constraint, exponential retry, 24-hour default schedule and cancel on disconnect. No user-configurable interval/DataStore UI or device verification. |
 | Backup/restore | Частично выполнено | ZIP database, manifest, SHA-256, bounded extraction, SQLite integrity check and rollback attempt. No password encryption or proven cross-device roundtrip. |
 | Privacy | Частично выполнено | Local-first, Keystore token, allowBackup=false, no AI/ads/analytics SDK observed. Backup not encrypted; no complete security review. |
 | CI / APK | Не подтверждено | Workflow exists for AAR audit, unit tests and debug assemble. No verified successful latest SHA artifact recorded here. No Gradle wrapper. |
@@ -48,8 +48,8 @@ Last audited: 2026-12-25. Branch: feature/yandex-music-history. This status is i
 
 ## Remaining scope
 
-See the unified completion plan. Major outstanding work includes WorkManager scheduling and settings; manual CSV mapping/scale metadata; stable event identity and API response fixtures; Paging for all large datasets; period-based music and emotional analytics; full Correlations UI and defensible time-series inference; Insights Engine/Personal Baseline/Music Eras; marker CRUD; experiment runner; typed rule builder; local notification pipeline and 25-item Notification Center; reports and exports; calendar; configurable dashboards; password-encrypted backups and tested restore; full UI/instrumentation/load/device tests.
+See the unified completion plan. Major outstanding work includes WorkManager interval settings/DataStore; manual CSV mapping/scale metadata; stable event identity and API response fixtures; Paging for all large datasets; period-based music and emotional analytics; full Correlations UI and defensible time-series inference; Insights Engine/Personal Baseline/Music Eras; marker CRUD; experiment runner; typed rule builder; local notification pipeline and 25-item Notification Center; reports and exports; calendar; configurable dashboards; password-encrypted backups and tested restore; full UI/instrumentation/load/device tests.
 
 ## Validation state
 
-Unit tests are present for CSV parser, descriptive analytics, existing Pearson utility and the new StatisticalAnalysis. The new tests and current source changes still require a successful latest-commit GitHub Actions run. No APK download URL or checksum is claimed until an actual build artifact is confirmed. No physical device validation is claimed.
+Unit tests are present for CSV parser, descriptive analytics, existing Pearson utility and the new StatisticalAnalysis. The new tests, worker and current source changes still require a successful latest-commit GitHub Actions run. No APK download URL or checksum is claimed until an actual build artifact is confirmed. No physical device validation is claimed.
