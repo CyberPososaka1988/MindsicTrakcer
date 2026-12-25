@@ -77,6 +77,7 @@ import com.mindsictrakcer.app.security.TokenVault
 import com.mindsictrakcer.app.data.yandex.HttpYandexMusicDataSource
 import com.mindsictrakcer.app.data.yandex.YandexConnectionState
 import com.mindsictrakcer.app.data.yandex.YandexSyncRepository
+import com.mindsictrakcer.app.data.yandex.YandexSyncScheduler
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -121,6 +122,9 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
     LaunchedEffect(savedYandexToken) {
         if (!savedYandexToken.isNullOrBlank()) {
             yandexState = yandexSource.validateToken(savedYandexToken)
+            YandexSyncScheduler.schedule(context)
+        } else {
+            YandexSyncScheduler.cancel(context)
         }
     }
 
@@ -261,6 +265,7 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
                                 when (val state = yandexSource.validateToken(token)) {
                                     is YandexConnectionState.Ready -> {
                                         tokenVault.saveYandexToken(token.trim())
+                                        YandexSyncScheduler.schedule(context)
                                         yandexState = state
                                         toast(context, "Яндекс Музыка подключена.")
                                     }
@@ -295,6 +300,7 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
                     },
                     onDisconnectYandex = {
                         tokenVault.clearYandexToken()
+                        YandexSyncScheduler.cancel(context)
                         yandexSource.clearToken()
                         yandexState = YandexConnectionState.NotConfigured
                         toast(context, "Токен удалён с устройства.")
