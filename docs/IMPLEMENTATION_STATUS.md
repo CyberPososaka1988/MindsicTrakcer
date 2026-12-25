@@ -22,7 +22,7 @@ Last audited: 2026-12-25. Branch: feature/yandex-music-history. This status is i
 | Experiments | Не выполнено | Entity only; no runner/config validation/results UI. |
 | Custom rules | Частично выполнено | Typed AND/OR/NOT AST evaluator with numeric, percent-change and personal-baseline predicates plus unit tests; no editor, serialization, persistence or execution scheduler. |
 | Notifications | Частично выполнено | Pure template renderer with variable whitelist/fallback behavior and unit tests; no Android channel/delivery scheduler, quiet hours, dedup/rate policy or 25-item inbox. |
-| Reports/calendar/dashboard config | Не выполнено | SavedReportEntity only; no report engine/calendar/custom dashboard workflow. |
+| Reports | Частично выполнено | Date-bounded pure report aggregation for events, unique tracks/artists, top lists and daily mood/energy/stress with explicit missing-day gaps; unit tests. No report UI, persistence, export or period presets. |\n| Calendar/dashboard config | Не выполнено | Date fields exist; no calendar/custom dashboard workflow. |
 | Settings | Частично выполнено | Yandex, CSV and backup controls. DataStore-backed HH:MM:SS sync interval setting is now available; other settings are not implemented. |
 | WorkManager | Частично выполнено | Added unique periodic Yandex worker with connected-network constraint, exponential retry, 24-hour default schedule and cancel on disconnect. No user-configurable interval/DataStore UI or device verification. |
 | Backup/restore | Частично выполнено | ZIP database, manifest, SHA-256, bounded extraction, SQLite integrity check and rollback attempt. No password encryption or proven cross-device roundtrip. |
@@ -52,4 +52,4 @@ See the unified completion plan. Major outstanding work includes Other DataStore
 
 ## Validation state
 
-Unit tests are present for CSV parser, descriptive analytics, Pearson, StatisticalAnalysis, sync interval validation, notification template rendering and typed rule evaluator. The new tests, worker and current source changes still require a successful latest-commit GitHub Actions run. No APK download URL or checksum is claimed until an actual build artifact is confirmed. No physical device validation is claimed.
+Unit tests are present for CSV parser, descriptive analytics, Pearson, StatisticalAnalysis, sync interval validation, notification template rendering, typed rule evaluator and period report engine. The new tests, worker and current source changes still require a successful latest-commit GitHub Actions run. No APK download URL or checksum is claimed until an actual build artifact is confirmed. No physical device validation is claimed.
