@@ -9,7 +9,7 @@ class NotificationTemplateRendererTest {
         assertEquals(
             "Исполнитель: Radiohead; изменений: 25%.",
             NotificationTemplateRenderer.render(
-                "Исполнитель: $исполнитель$; изменений: $процент_изменения$.",
+                "Исполнитель: \$исполнитель$; изменений: \$процент_изменения$.",
                 mapOf("исполнитель" to "Radiohead", "процент_изменения" to "25%")
             )
         )
@@ -18,7 +18,7 @@ class NotificationTemplateRendererTest {
     @Test
     fun missingVariablesUseFallbackOrDisappearWithoutExposingNames() {
         val result = NotificationTemplateRenderer.render(
-            "Настроение: $настроение$. Музыка: $исполнитель$!",
+            "Настроение: \$настроение$. Музыка: \$исполнитель$!",
             mapOf("настроение" to null, "исполнитель" to ""),
             mapOf("настроение" to "нет оценки")
         )
@@ -30,12 +30,12 @@ class NotificationTemplateRendererTest {
     fun unknownVariablesAreRemovedAndWhitespaceIsCleaned() {
         assertEquals(
             "Новая сводка.",
-            NotificationTemplateRenderer.render("Новая $неизвестно$ сводка.", emptyMap())
+            NotificationTemplateRenderer.render("Новая \$неизвестно$ сводка.", emptyMap())
         )
     }
 
     @Test
     fun preservesOrdinaryDollarAmounts() {
-        assertEquals("Цена $10.", NotificationTemplateRenderer.render("Цена $10.", emptyMap()))
+        assertEquals("Цена \$10.", NotificationTemplateRenderer.render("Цена \$10.", emptyMap()))
     }
 }
