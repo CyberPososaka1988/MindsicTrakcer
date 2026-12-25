@@ -269,6 +269,7 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
                     onCreateBackup = { backupPicker.launch("mindsic-backup.zip") },
                     onRestoreBackup = { restorePicker.launch(arrayOf("application/zip", "application/octet-stream", "*/*")) },
                     yandexState = yandexState,
+                    hasSavedYandexToken = !savedYandexToken.isNullOrBlank(),
                     syncInterval = syncInterval,
                     onSaveSyncInterval = { value ->
                         scope.launch {
@@ -279,6 +280,10 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
                                 toast(context, error.message ?: "Некорректный интервал.")
                             }
                         }
+                    },
+                    onRetryYandexValidation = {
+                        val token = savedYandexToken
+                        if (!token.isNullOrBlank()) scope.launch { yandexState = yandexSource.validateToken(token) }
                     },
                     onConnectYandex = { token ->
                         scope.launch {
@@ -510,8 +515,10 @@ private fun MoreScreen(
     onCreateBackup: () -> Unit,
     onRestoreBackup: () -> Unit,
     yandexState: YandexConnectionState,
+    hasSavedYandexToken: Boolean,
     syncInterval: String,
     onSaveSyncInterval: (String) -> Unit,
+    onRetryYandexValidation: () -> Unit,
     onConnectYandex: (String) -> Unit,
     onSyncYandex: () -> Unit,
     onDisconnectYandex: () -> Unit
@@ -605,7 +612,8 @@ private fun MoreScreen(
                         is YandexConnectionState.Ready -> Text("Подключено: ${state.accountLabel ?: "аккаунт Яндекса"}", fontSize = 13.sp, color = MaterialTheme.colorScheme.primary)
                         is YandexConnectionState.Unavailable -> Text(state.reason, fontSize = 13.sp, color = MaterialTheme.colorScheme.error)
                     }
-                    if (yandexState !is YandexConnectionState.Ready || replaceToken) {
+                    val canUseStoredToken = yandexState is YandexConnectionState.Ready || (hasSavedYandexToken && yandexState is YandexConnectionState.Unavailable)
+                    if (!canUseStoredToken || replaceToken) {
                         OutlinedTextField(
                             value = tokenInput,
                             onValueChange = { tokenInput = it },
@@ -626,6 +634,10 @@ private fun MoreScreen(
                         ) { Text("Проверить и подключить") }
                         Text("Токен передаётся только API Яндекса по HTTPS и сохраняется на устройстве через Android Keystore.", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f))
                     } else {
+                        if (yandexState is YandexConnectionState.Unavailable) {
+                            Text("Сохранённый токен не удалён. Проверка API временно недоступна; повторный ввод не требуется.", fontSize = 12.sp)
+                            OutlinedButton(onClick = onRetryYandexValidation, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text("Повторить проверку подключения") }
+                        }
                         Button(onClick = onSyncYandex, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
                             Text("Загрузить историю прослушиваний")
                         }
