@@ -15,7 +15,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mindsictrakcer.app.data.db.*
 import com.mindsictrakcer.app.data.yandex.YandexConnectionState
-import com.mindsictrakcer.app.domain.analytics.MusicCorrelation
+import com.mindsictrakcer.app.domain.analytics.StatisticalAnalysis
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -38,9 +38,9 @@ internal fun MusicScreen(
     val offset = pageOffset
     val correlations = remember(moodMusicDays) {
         listOf(
-            "Настроение" to moodMusicDays.mapNotNull { row -> row.averageMood?.let { row.eventCount.toDouble() to it } }.let(MusicCorrelation::pearson),
-            "Энергия" to moodMusicDays.mapNotNull { row -> row.averageEnergy?.let { row.eventCount.toDouble() to it } }.let(MusicCorrelation::pearson),
-            "Стресс" to moodMusicDays.mapNotNull { row -> row.averageStress?.let { row.eventCount.toDouble() to it } }.let(MusicCorrelation::pearson)
+            "Настроение" to StatisticalAnalysis.assess(moodMusicDays.mapNotNull { row -> row.averageMood?.let { row.eventCount.toDouble() to it } }),
+            "Энергия" to StatisticalAnalysis.assess(moodMusicDays.mapNotNull { row -> row.averageEnergy?.let { row.eventCount.toDouble() to it } }),
+            "Стресс" to StatisticalAnalysis.assess(moodMusicDays.mapNotNull { row -> row.averageStress?.let { row.eventCount.toDouble() to it } })
         )
     }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -103,13 +103,21 @@ internal fun MusicScreen(
             Card(shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
                 Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     correlations.forEach { (metric, result) ->
-                        if (result == null) {
-                            Text("$metric: недостаточно совпадающих дат или нет вариации.", fontSize = 12.sp)
+                        if (result.evidenceLevel == com.mindsictrakcer.app.domain.analytics.EvidenceLevel.INSUFFICIENT) {
+                            Text("$metric: недостаточно данных (n=${result.sampleSize}; минимум 8).", fontSize = 12.sp)
+                        } else if (result.pearson == null || result.spearman == null) {
+                            Text("$metric: коэффициент не рассчитывается из-за отсутствия вариации.", fontSize = 12.sp)
                         } else {
-                            Text("$metric · r = " + String.format(Locale.US, "%.2f", result.first) + " · n = " + result.second, fontWeight = FontWeight.Medium, fontSize = 13.sp)
+                            val label = when (result.evidenceLevel) {
+                                com.mindsictrakcer.app.domain.analytics.EvidenceLevel.PRELIMINARY -> "предварительно"
+                                com.mindsictrakcer.app.domain.analytics.EvidenceLevel.EXPLORATORY -> "исследовательский анализ"
+                                com.mindsictrakcer.app.domain.analytics.EvidenceLevel.STABILITY_REVIEW -> "можно оценивать устойчивость"
+                                else -> "недостаточно данных"
+                            }
+                            Text("$metric · Pearson ${String.format(Locale.US, "%.2f", result.pearson)} · Spearman ${String.format(Locale.US, "%.2f", result.spearman)} · n=${result.sampleSize} · $label", fontWeight = FontWeight.Medium, fontSize = 12.sp)
                         }
                     }
-                    Text("Сопоставлены число музыкальных событий за календарный день и средняя оценка показателя за тот же день. Для каждого показателя требуется минимум три даты. Это описательные ассоциации, не причинно-следственные связи.", fontSize = 12.sp)
+                    Text("Сопоставлены число музыкальных событий за календарный день и средняя оценка показателя за тот же день. Для численных коэффициентов требуется минимум 8 совпадающих дат. При 8–19 наблюдениях вывод предварительный, от 20 — исследовательский анализ, от 30 можно дополнительно оценивать устойчивость. Это описательные ассоциации, не причинно-следственные связи.", fontSize = 12.sp)
                 }
             }
             moodMusicDays.take(10).forEach { day ->
