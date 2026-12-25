@@ -10,7 +10,7 @@
 
 ## Сводный вывод
 
-Репозиторий — ранний Android MVP / инкремент музыкальной интеграции, а не завершённый продукт по исходному ТЗ. Реально реализованы локальная база Room v2, импорт трёх эмоциональных метрик из CSV с предварительным просмотром и дедупликацией, AES-GCM vault для токена, read-only адаптер Яндекс Музыки, ручная синхронизация, экран музыкальной статистики/истории, описательные эмоциональные метрики и базовый ZIP backup/restore. Большинство сущностей расширенного продукта существуют только как Room Entity и не имеют полного DAO/use case/UI/worker исполнения. В manifest объявлены INTERNET и POST_NOTIFICATIONS, но нет receiver/worker/service. WorkManager и DataStore присутствуют как зависимости, но не используются в фактическом потоке приложения. Уведомления, календарь, отчёты, эксперименты, правила, инсайты и музыкальные эпохи не реализованы как работающие функции.
+Репозиторий — ранний Android MVP / инкремент музыкальной интеграции, а не завершённый продукт по исходному ТЗ. Реально реализованы локальная база Room v2, импорт трёх эмоциональных метрик из CSV с предварительным просмотром и дедупликацией, AES-GCM vault для токена, read-only адаптер Яндекс Музыки, ручная синхронизация, экран музыкальной статистики/истории, описательные эмоциональные метрики и базовый ZIP backup/restore. Большинство сущностей расширенного продукта существуют только как Room Entity и не имеют полного DAO/use case/UI исполнения. Добавлены unique periodic WorkManager worker для Yandex sync с connected-network constraint, exponential retry и 24-hour default schedule; пользовательский интервал и DataStore-backed settings пока отсутствуют. Уведомления, календарь, отчёты, эксперименты, правила, инсайты и музыкальные эпохи не реализованы как работающие функции.
 
 ### Противоречия документации разрешены
 
@@ -27,7 +27,7 @@
 |---|---|---|---|---|---|
 | 1. Исходные условия, local-first, перенос | Room, backup manager, manifest | Частично выполнено | Локальная SQLite, экспорт/восстановление DB | Перенос и полная проверка не доказаны; backup не содержит данные, хранимые вне DB, если они появятся | Версионированный backup всего пользовательского состояния; успешный round-trip и перенос на чистую установку |
 | 2. Дизайн-система | Theme.kt, MindsicApp.kt, MusicScreen.kt | Частично выполнено | Палитра и system light/dark theme | Нет ручного выбора/сохранения темы; нет шрифтов/полной визуальной системы; не проверена адаптивность на устройстве | Полный UI review на целевом размере, доступность, темы system/light/dark, screenshot/UI tests |
-| 3. Технологический стек | Gradle, Compose, Room, WorkManager/DataStore dependencies | Частично выполнено | Kotlin, Compose, Material3, Room, Coroutines; зависимости WorkManager/DataStore | WorkManager/DataStore не подключены к функциональным сценариям; нет wrapper | Настройки DataStore, worker, wrapper и воспроизводимая сборка |
+| 3. Технологический стек | Gradle, Compose, Room, WorkManager/DataStore dependencies | Частично выполнено | Kotlin, Compose, Material3, Room, Coroutines; зависимости WorkManager/DataStore | WorkManager worker/scheduler теперь подключены для периодического Yandex sync, но нет DataStore interval UI; нет wrapper | Настройки DataStore, worker, wrapper и воспроизводимая сборка |
 | 4. Источники данных | Yandex adapter, CSV importer | Частично выполнено | Независимые ручные пути импорта | Нет fallback archive import Yandex; нет полной диагностики источников | Отдельные адаптеры/контракты, обработка ошибок и независимые тесты |
 | 4.1. Яндекс Музыка | YandexMusicDataSource.kt, YandexSyncRepository.kt, TokenVault.kt | Частично выполнено | Проверка токена, получение day-based history, Keystore, ручной Room import, журнал sync | API unofficial; fullModelsCount=200; hasMore=false; нет pagination/cursor/reconciliation; exact time/duration недоступны; ключ occurrence зависит от порядка элементов; повторный live test не выполнен в этой сессии | Contract fixtures, устойчивый event identity, retry/backoff, token-expired recovery, bounded overlapping sync; не объявлять историю полной |
 | 4.2. Mind Tracker CSV | MindTrackerCsvImporter.kt, MoodImportRepository.kt, MainActivity.kt | Частично выполнено | Share/OpenDocument, preview, сохраняются только 3 метрики, null values, batch audit, duplicate insert-ignore | Нет ручного mapping; нет нормализации по подтверждённым шкалам; формат реального экспорта покрыт одним предоставленным образцом, не всеми версиями | Mapping UI, scale metadata, preview mapping, import diff с inserted/updated/skipped; тесты реальных fixtures |
@@ -36,7 +36,7 @@
 | 7. Dashboard | MindsicApp.kt HomeScreen | Частично выполнено | Базовый обзор эмоций, count music, connection state | Нет объединённого интерактивного графика, динамического приветствия, preview insight, short reports | Реальные daily series, period selection, no-data gaps, navigation details |
 | 8. Музыкальная аналитика | MusicScreen.kt, ListeningEventDao | Частично выполнено | Counts, unique track/artist, top artists/tracks, daily activity, paged history | Нет total listening time (duration is track length, not played duration); albums/genres top, fingerprint, diversity and period filters absent; query full dataset tops unfiltered | SQL-backed period queries, genre only if supplied, explicit unknown counts, filters, comparisons |
 | 9. Эмоциональная аналитика | DescriptiveAnalytics.kt, AnalyticsScreen | Частично выполнено | Mean/median/min/max/latest, latest 7 vs previous 7 records | No calendar period controls, normalization, missingness display, time trend chart; comparisons by row count not fixed time period | Time-window-aware summaries, normalized only when scale metadata known |
-| 10. Correlations | MusicCorrelation.kt, MusicScreen.kt | Частично выполнено | Pearson daily count vs same-day average mood/energy/stress, n>=3 guard | Does not meet original n<8 no-claim rule; no Spearman, lag direction, multiple-test correction, confidence/p-values, confounders or period UI | Implement thresholds n<8 suppress, 8–19 preliminary, >=20 exploratory; Spearman, BH and lag only where temporal precision supports it |
+| 10. Correlations | MusicCorrelation.kt, MusicScreen.kt | Частично выполнено | Pearson daily count vs same-day average mood/energy/stress, n>=8 policy after this audit increment | Spearman, daily lag alignment and BH utility added; no valid p-value model, confounder adjustment, confidence/period UI or temporal inference for day-only records | Continue validation of thresholds n<8 suppress, 8–19 preliminary, >=20 exploratory; inferential time-series model only where precision supports it |
 | 11. Insights Engine | InsightEntity only | Не выполнено | Table model only | No detector, persistence workflow, status transitions, UI or scheduler | Deterministic detectors with personal baseline, sample guards, persisted provenance and tests |
 | 12. Music Eras | Listening data only | Не выполнено | No feature | No segmentation or timeline | Rule-based period segmentation with change thresholds, sample adequacy and manual review |
 | 13. Markers | MarkerEntity, MarkerDao | Частично выполнено | Entity and basic observe/insert DAO | No UI CRUD, timeline integration, period comparison | Create/edit/delete UI and tests |
@@ -75,7 +75,7 @@
 | 10 | Разные числовые шкалы | Raw values retained, ranges observed; no normalization | Unit tests | Частично |
 | 11 | Пустая история музыки | UI empty state; DAO queries | Unit/UI test missing | Частично |
 | 12 | Пустая эмоциональная история | UI empty state and null summaries | Unit test | Частично |
-| 13 | Недостаточно наблюдений | Pearson currently accepts n>=3, contrary to spec threshold n<8 | Unit test | Не выполнено по критерию ТЗ |
+| 13 | Недостаточно наблюдений | UI now suppresses numeric coefficients for n<8 and labels evidence bands; automated test coverage added | Unit test | Не выполнено по критерию ТЗ |
 | 14 | Отчёт за 1–2 дня | No report engine | — | Не выполнено |
 | 15 | Трёхдневная сводка | No report engine | — | Не выполнено |
 | 16 | Создание собственной корреляции | No editor/evaluator | — | Не выполнено |
@@ -84,7 +84,7 @@
 | 19 | Дедупликация уведомлений | Unique key column only, no send workflow | Room/integration | Не выполнено |
 | 20 | Тихие часы | No scheduler/policy | Unit/device | Не выполнено |
 | 21 | Работа после перезапуска | Room persistence exists; no restart instrumentation | Device/instrumentation | Не подтверждено |
-| 22 | Фоновая синхронизация | No Worker or scheduler implementation | Worker/device | Не выполнено |
+| 22 | Фоновая синхронизация | Worker/scheduler implemented for periodic Yandex sync, but no settings control or device validation | Worker/device | Не выполнено |
 | 23 | Энергосбережение | No device tests; Android scheduling constraints not modeled | Device | Не подтверждено |
 | 24 | Экспорт полной базы | ZIP DB export, manifest, SHA-256 | Instrumentation test missing | Частично |
 | 25 | Восстановление на другом устройстве | Restore code exists; no clean-install device test | Device | Не подтверждено |
@@ -119,7 +119,7 @@
 | Приоритет | Блок | Работы | Выходной критерий |
 |---|---|---|---|
 | P0 | A — целостность данных | Room migration tests; paging; корректные ключи; транзакции; импортные отчёты; backup tests | История не теряется; повторный импорт детерминирован; restore rollback покрыт тестами |
-| P0 | B — источники/синхронизация | Yandex fixtures; API error states; bounded retries; worker; DataStore interval; no false completeness | Ручной и фоновый sync безопасны, токен не логируется, ограничения API видны |
+| P0 | B — источники/синхронизация | Yandex fixtures; API error states; bounded retries; worker (implemented, default 24h); configurable DataStore interval; no false completeness | Ручной и фоновый sync безопасны, токен не логируется, ограничения API видны |
 | P0 | C — основные экраны | Dashboard combined timeline; period filters; Music filters/tops; Reports; calendar | Каждый экран читает реальные DB данные, empty/error/loading states работают |
 | P1 | D — статистика | Pearson/Spearman; n policy; lag semantics; multiple testing; baseline; anomaly/insight engine; music eras | Нет количественных выводов при n<8; provenance/limitations сохраняются |
 | P1 | E — пользовательские функции | Markers CRUD; typed rule AST AND/OR/NOT; experiments; saved studies; dashboard config | Конфигурации действительно исполняются и имеют тесты |
