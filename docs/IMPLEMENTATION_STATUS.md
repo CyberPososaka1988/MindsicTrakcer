@@ -21,7 +21,7 @@ Last audited: 2026-12-25. Branch: feature/yandex-music-history. This status is i
 | Markers | Частично выполнено | Entity and basic DAO observe/insert only; no CRUD UI/timeline integration. |
 | Experiments | Не выполнено | Entity only; no runner/config validation/results UI. |
 | Custom rules | Не выполнено | Entity only; no typed AST/evaluator/editor. |
-| Notifications | Не выполнено | Entities and POST_NOTIFICATIONS permission only; no channels/scheduler/templates/rate policy/inbox. |
+| Notifications | Частично выполнено | Pure template renderer with variable whitelist/fallback behavior and unit tests; no Android channel/delivery scheduler, quiet hours, dedup/rate policy or 25-item inbox. |
 | Reports/calendar/dashboard config | Не выполнено | SavedReportEntity only; no report engine/calendar/custom dashboard workflow. |
 | Settings | Частично выполнено | Yandex, CSV and backup controls. DataStore-backed HH:MM:SS sync interval setting is now available; other settings are not implemented. |
 | WorkManager | Частично выполнено | Added unique periodic Yandex worker with connected-network constraint, exponential retry, 24-hour default schedule and cancel on disconnect. No user-configurable interval/DataStore UI or device verification. |
@@ -52,4 +52,4 @@ See the unified completion plan. Major outstanding work includes Other DataStore
 
 ## Validation state
 
-Unit tests are present for CSV parser, descriptive analytics, existing Pearson utility and the new StatisticalAnalysis. The new tests, worker and current source changes still require a successful latest-commit GitHub Actions run. No APK download URL or checksum is claimed until an actual build artifact is confirmed. No physical device validation is claimed.
+Unit tests are present for CSV parser, descriptive analytics, Pearson, StatisticalAnalysis, sync interval validation and notification template rendering. The new tests, worker and current source changes still require a successful latest-commit GitHub Actions run. No APK download URL or checksum is claimed until an actual build artifact is confirmed. No physical device validation is claimed.
