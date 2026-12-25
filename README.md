@@ -22,7 +22,7 @@ This is an active, incomplete implementation of the original 29-section specific
 
 ## Not implemented / not verified
 
-The project does not yet satisfy the full original specification. In particular, a WorkManager Yandex sync worker and unique periodic scheduler now exist with a 24-hour default, network constraint and exponential retry, but there is no user-configurable interval UI or DataStore settings; no NotificationChannel/template renderer/Notification Center; no reports engine/export, calendar, insights engine, Personal Baseline, Music Eras, rule AST/evaluator, experiments UI/runner, saved custom studies, configurable dashboards or password-encrypted backup. Several entities exist without complete feature workflows. There is no confirmed full CI pass for the latest branch SHA or physical-device validation on TECNO CL6 / Android 16.
+The project does not yet satisfy the full original specification. In particular, a WorkManager Yandex sync worker and unique periodic scheduler now exist with a DataStore-backed HH:MM:SS interval setting (maximum 336 hours), a 24-hour default, network constraint, 15-minute platform minimum and exponential retry; other settings are not implemented; no NotificationChannel/template renderer/Notification Center; no reports engine/export, calendar, insights engine, Personal Baseline, Music Eras, rule AST/evaluator, experiments UI/runner, saved custom studies, configurable dashboards or password-encrypted backup. Several entities exist without complete feature workflows. There is no confirmed full CI pass for the latest branch SHA or physical-device validation on TECNO CL6 / Android 16.
 
 ## Build
 
