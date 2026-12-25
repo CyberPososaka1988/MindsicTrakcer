@@ -18,13 +18,14 @@ This is an active, incomplete implementation of the original 29-section specific
 - Descriptive mood/energy/stress summaries.
 - Pure notification template variable renderer with safe missing-value fallback/omission and unit tests; Android notification delivery is not implemented.
 - Typed local rule evaluator for AND/OR/NOT, numeric comparisons, percent changes and personal-baseline comparisons, with unit tests; rule editor/persistence/scheduling are not implemented.
+- Date-bounded report aggregation from Room records with event counts, unique tracks/artists, top lists and daily mood/energy/stress, preserving missing-day gaps; UI, saved reports and export remain outstanding.
 - ZIP database backup with manifest, SHA-256 integrity verification, SQLite integrity check and rollback attempt. Password encryption is not implemented.
 
 **Important semantics:** music counts are imported history events, not verified completed plays. Yandex history currently provides calendar-day precision; exact playback time, played duration, within-day order and sessions are not inferred. Track duration is not played duration. A successful prior sync does not prove that the token remains valid today.
 
 ## Not implemented / not verified
 
-The project does not yet satisfy the full original specification. In particular, a WorkManager Yandex sync worker and unique periodic scheduler now exist with a DataStore-backed HH:MM:SS interval setting (maximum 336 hours), a 24-hour default, network constraint, 15-minute platform minimum and exponential retry; other settings are not implemented; no NotificationChannel/delivery pipeline/Notification Center (a pure template renderer exists); no reports engine/export, calendar, insights engine, Personal Baseline, Music Eras, rule AST/evaluator, experiments UI/runner, saved custom studies, configurable dashboards or password-encrypted backup. Several entities exist without complete feature workflows. There is no confirmed full CI pass for the latest branch SHA or physical-device validation on TECNO CL6 / Android 16.
+The project does not yet satisfy the full original specification. In particular, a WorkManager Yandex sync worker and unique periodic scheduler now exist with a DataStore-backed HH:MM:SS interval setting (maximum 336 hours), a 24-hour default, network constraint, 15-minute platform minimum and exponential retry; other settings are not implemented; no NotificationChannel/delivery pipeline/Notification Center (a pure template renderer exists); no report UI/save/export (the pure period aggregation engine exists), calendar, insights engine, Personal Baseline, Music Eras, rule AST/evaluator, experiments UI/runner, saved custom studies, configurable dashboards or password-encrypted backup. Several entities exist without complete feature workflows. There is no confirmed full CI pass for the latest branch SHA or physical-device validation on TECNO CL6 / Android 16.
 
 ## Build
 
