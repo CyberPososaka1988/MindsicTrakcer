@@ -18,8 +18,8 @@ object NotificationTemplateRenderer {
         }
         return replaced
             .replace(Regex("[ \\t]{2,}"), " ")
-            .replace(Regex(" +([,.!?;:])"), "\\$1")
-            .replace(Regex("([,;:]) +([,.!?;:])"), "\\$1")
+            .replace(Regex(" +([,.!?;:])"), "\$1")
+            .replace(Regex("([,;:]) +([,.!?;:])"), "\$1")
             .replace(Regex(" {2,}"), " ")
             .trim()
     }
