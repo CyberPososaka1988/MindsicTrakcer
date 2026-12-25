@@ -72,6 +72,8 @@ import com.mindsictrakcer.app.data.db.MoodEntryEntity
 import com.mindsictrakcer.app.data.importer.CsvImportPreview
 import com.mindsictrakcer.app.data.importer.MindTrackerCsvImporter
 import com.mindsictrakcer.app.data.importer.MoodImportRepository
+import com.mindsictrakcer.app.data.importer.SyncInterval
+import com.mindsictrakcer.app.data.settings.SettingsRepository
 import com.mindsictrakcer.app.domain.analytics.DescriptiveAnalytics
 import com.mindsictrakcer.app.security.TokenVault
 import com.mindsictrakcer.app.data.yandex.HttpYandexMusicDataSource
@@ -112,6 +114,8 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
     val latestYandexSync by database.syncHistoryDao().observeLatestYandex().collectAsState(initial = null)
     val scope = rememberCoroutineScope()
     val tokenVault = remember { TokenVault(context) }
+    val settingsRepository = remember { SettingsRepository(context) }
+    val syncInterval by settingsRepository.syncInterval.collectAsState(initial = SettingsRepository.DEFAULT_SYNC_INTERVAL)
     val savedYandexToken = remember { runCatching { tokenVault.readYandexToken() }.getOrNull() }
     val yandexSource = remember(savedYandexToken) { HttpYandexMusicDataSource(savedYandexToken) }
     var yandexState by remember { mutableStateOf<YandexConnectionState>(
@@ -119,10 +123,10 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
         else YandexConnectionState.Unavailable("Проверяем сохранённое подключение…")
     ) }
 
-    LaunchedEffect(savedYandexToken) {
+    LaunchedEffect(savedYandexToken, syncInterval) {
         if (!savedYandexToken.isNullOrBlank()) {
             yandexState = yandexSource.validateToken(savedYandexToken)
-            YandexSyncScheduler.schedule(context)
+            YandexSyncScheduler.schedule(context, SyncInterval.parse(syncInterval))
         } else {
             YandexSyncScheduler.cancel(context)
         }
@@ -258,6 +262,17 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
                     onCreateBackup = { backupPicker.launch("mindsic-backup.zip") },
                     onRestoreBackup = { restorePicker.launch(arrayOf("application/zip", "application/octet-stream", "*/*")) },
                     yandexState = yandexState,
+                    syncInterval = syncInterval,
+                    onSaveSyncInterval = { value ->
+                        scope.launch {
+                            try {
+                                settingsRepository.setSyncInterval(value)
+                                toast(context, "Интервал синхронизации сохранён.")
+                            } catch (error: Exception) {
+                                toast(context, error.message ?: "Некорректный интервал.")
+                            }
+                        }
+                    },
                     onConnectYandex = { token ->
                         scope.launch {
                             busy = true
@@ -265,7 +280,7 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
                                 when (val state = yandexSource.validateToken(token)) {
                                     is YandexConnectionState.Ready -> {
                                         tokenVault.saveYandexToken(token.trim())
-                                        YandexSyncScheduler.schedule(context)
+                                        YandexSyncScheduler.schedule(context, SyncInterval.parse(syncInterval))
                                         yandexState = state
                                         toast(context, "Яндекс Музыка подключена.")
                                     }
@@ -488,12 +503,16 @@ private fun MoreScreen(
     onCreateBackup: () -> Unit,
     onRestoreBackup: () -> Unit,
     yandexState: YandexConnectionState,
+    syncInterval: String,
+    onSaveSyncInterval: (String) -> Unit,
     onConnectYandex: (String) -> Unit,
     onSyncYandex: () -> Unit,
     onDisconnectYandex: () -> Unit
 ) {
     var tokenInput by rememberSaveable { mutableStateOf("") }
     var replaceToken by rememberSaveable { mutableStateOf(false) }
+    var intervalInput by rememberSaveable(syncInterval) { mutableStateOf(syncInterval) }
+    var intervalError by remember { mutableStateOf<String?>(null) }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(20.dp),
@@ -502,6 +521,21 @@ private fun MoreScreen(
         item {
             Text("Ещё", fontSize = 26.sp, fontWeight = FontWeight.SemiBold)
             Text("Источники, импорт и перенос данных", color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.65f), fontSize = 13.sp)
+        }
+        item {
+            Card(shape = RoundedCornerShape(20.dp)) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Автоматическая синхронизация", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Период HH:MM:SS · максимум 336 часов. WorkManager запускает задачу приблизительно: Android может отложить её в энергосбережении.", fontSize = 12.sp)
+                    OutlinedTextField(value = intervalInput, onValueChange = { intervalInput = it; intervalError = null }, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("Интервал HH:MM:SS") })
+                    runCatching { SyncInterval.parse(intervalInput) }.getOrNull()?.let { interval ->
+                        if (interval.requiresSystemDelayNotice) Text("Система не запускает периодические задачи чаще одного раза в 15 минут; фактический интервал будет увеличен.", fontSize = 11.sp, color = MaterialTheme.colorScheme.tertiary)
+                    }
+                    intervalError?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp) }
+                    Button(onClick = { runCatching { SyncInterval.parse(intervalInput) }.onSuccess { onSaveSyncInterval(intervalInput.trim()) }.onFailure { intervalError = it.message ?: "Некорректный интервал." } }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text("Сохранить интервал") }
+                    Text("Сейчас: $syncInterval", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
         }
         item {
             Card(shape = RoundedCornerShape(20.dp)) {
