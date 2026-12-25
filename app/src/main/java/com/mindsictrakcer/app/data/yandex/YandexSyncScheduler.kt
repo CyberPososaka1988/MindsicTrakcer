@@ -7,22 +7,25 @@ import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
+import com.mindsictrakcer.app.data.importer.SyncInterval
 import java.util.concurrent.TimeUnit
 
 object YandexSyncScheduler {
-    const val MIN_INTERVAL_HOURS = 1L
-    const val MAX_INTERVAL_HOURS = 336L
-    const val DEFAULT_INTERVAL_HOURS = 24L
+    const val DEFAULT_INTERVAL = "24:00:00"
     private const val UNIQUE_WORK_NAME = "yandex-music-periodic-sync"
 
-    fun schedule(context: Context, intervalHours: Long = DEFAULT_INTERVAL_HOURS) {
-        require(intervalHours in MIN_INTERVAL_HOURS..MAX_INTERVAL_HOURS)
+    /**
+     * The user-facing interval supports HH:MM:SS up to 336 hours. WorkManager
+     * has a 15-minute periodic minimum, so shorter values are clamped by SyncInterval.
+     * Execution remains inexact under Doze and OEM power management.
+     */
+    fun schedule(context: Context, interval: SyncInterval = SyncInterval.parse(DEFAULT_INTERVAL)) {
         val constraints = Constraints.Builder()
             .setRequiredNetworkType(NetworkType.CONNECTED)
             .build()
         val request = PeriodicWorkRequestBuilder<YandexMusicSyncWorker>(
-            intervalHours,
-            TimeUnit.HOURS
+            interval.workManagerIntervalMillis,
+            TimeUnit.MILLISECONDS
         )
             .setConstraints(constraints)
             .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
