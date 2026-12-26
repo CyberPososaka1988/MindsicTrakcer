@@ -154,9 +154,7 @@ class YandexMusicDataSourceTest {
             "track"
         ).put(
             "data",
-            JSONObject()
-                .put("itemId", itemId())
-                .put("fullModel", fullModel())
+            JSONObject().put("fullModel", fullModel())
         )
 
     private fun itemId(): JSONObject =
