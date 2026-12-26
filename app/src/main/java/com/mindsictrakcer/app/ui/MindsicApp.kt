@@ -1239,10 +1239,17 @@ private fun BaselineInsightsCard(
 
 @Composable
 private fun ReportsScreen(
+    savedReports: List<SavedReportEntity>,
     onBuildReport: suspend (LocalDate, LocalDate) -> PeriodReport,
-    onExportReport: (PeriodReport) -> Unit
+    onExportReport: (PeriodReport) -> Unit,
+    onSaveReport: suspend (PeriodReport) -> Unit,
+    onDeleteSavedReport: suspend (String) -> Unit
 ) {
     val scope = rememberCoroutineScope()
+    var savingSnapshot by remember { mutableStateOf(false) }
+    var deletingSnapshotId by remember { mutableStateOf<String?>(null) }
+    var pendingDeleteSnapshot by remember { mutableStateOf<SavedReportEntity?>(null) }
+    var snapshotActionError by remember { mutableStateOf<String?>(null) }
     var startDateInput by rememberSaveable { mutableStateOf(LocalDate.now().minusDays(29).toString()) }
     var endDateInput by rememberSaveable { mutableStateOf(LocalDate.now().toString()) }
     var report by remember { mutableStateOf<PeriodReport?>(null) }
@@ -1377,6 +1384,26 @@ private fun ReportsScreen(
                             enabled = !loading,
                             modifier = Modifier.fillMaxWidth()
                         ) { Text("Экспортировать CSV") }
+                        Button(
+                            onClick = {
+                                if (!savingSnapshot) scope.launch {
+                                    savingSnapshot = true
+                                    snapshotActionError = null
+                                    try {
+                                        onSaveReport(currentReport)
+                                    } catch (error: Exception) {
+                                        snapshotActionError = "Не удалось сохранить снимок отчёта: ${error.message ?: "ошибка базы данных"}"
+                                    } finally {
+                                        savingSnapshot = false
+                                    }
+                                }
+                            },
+                            enabled = !loading && !savingSnapshot,
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text(if (savingSnapshot) "Сохранение…" else "Сохранить снимок отчёта") }
+                        snapshotActionError?.let {
+                            Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
+                        }
                     }
                 }
             }
@@ -1459,8 +1486,100 @@ private fun ReportsScreen(
                 )
             }
         }
+        item {
+            Text("Сохранённые отчёты · ${savedReports.size}", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+            Text(
+                "Снимки сохраняют результат и дневные пропуски на момент формирования. Открытие не пересчитывает историю.",
+                fontSize = 11.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            snapshotActionError?.let {
+                Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
+            }
+        }
+        if (savedReports.isEmpty()) {
+            item { EmptyCard("Снимков пока нет", "Сформируй отчёт и выбери «Сохранить снимок отчёта».") }
+        } else {
+            items(savedReports, key = { it.id }) { saved ->
+                Card(shape = RoundedCornerShape(16.dp)) {
+                    Column(
+                        Modifier.fillMaxWidth().padding(13.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(saved.title, fontWeight = FontWeight.SemiBold)
+                        Text(
+                            "${saved.periodStart} — ${saved.periodEnd} · сохранён ${formatSavedReportTime(saved.createdAtEpochMs)}",
+                            fontSize = 11.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedButton(
+                                onClick = {
+                                    try {
+                                        report = PeriodReportSnapshotCodec.decode(saved.reportJson)
+                                        startDateInput = saved.periodStart
+                                        endDateInput = saved.periodEnd
+                                        errorMessage = null
+                                        snapshotActionError = null
+                                    } catch (error: Exception) {
+                                        snapshotActionError = "Не удалось открыть сохранённый снимок: ${error.message ?: "формат неизвестен"}"
+                                    }
+                                },
+                                enabled = deletingSnapshotId == null,
+                                modifier = Modifier.weight(1f)
+                            ) { Text("Открыть") }
+                            TextButton(
+                                onClick = { pendingDeleteSnapshot = saved },
+                                enabled = deletingSnapshotId == null
+                            ) { Text("Удалить", color = MaterialTheme.colorScheme.error) }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    pendingDeleteSnapshot?.let { saved ->
+        AlertDialog(
+            onDismissRequest = {
+                if (deletingSnapshotId != saved.id) pendingDeleteSnapshot = null
+            },
+            title = { Text("Удалить сохранённый отчёт?") },
+            text = { Text("«${saved.title}» будет удалён из локальной базы. Исходные записи не изменятся.") },
+            confirmButton = {
+                TextButton(
+                    enabled = deletingSnapshotId != saved.id,
+                    onClick = {
+                        scope.launch {
+                            deletingSnapshotId = saved.id
+                            snapshotActionError = null
+                            try {
+                                onDeleteSavedReport(saved.id)
+                                pendingDeleteSnapshot = null
+                            } catch (error: Exception) {
+                                snapshotActionError = "Не удалось удалить снимок: ${error.message ?: "ошибка базы данных"}"
+                            } finally {
+                                deletingSnapshotId = null
+                            }
+                        }
+                    }
+                ) { Text(if (deletingSnapshotId == saved.id) "Удаление…" else "Удалить", color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = {
+                TextButton(
+                    enabled = deletingSnapshotId != saved.id,
+                    onClick = { pendingDeleteSnapshot = null }
+                ) { Text("Отмена") }
+            }
+        )
     }
 }
+
+private fun formatSavedReportTime(epochMs: Long): String = runCatching {
+    java.time.Instant.ofEpochMilli(epochMs)
+        .atZone(java.time.ZoneId.systemDefault())
+        .format(DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm", Locale.getDefault()))
+}.getOrDefault("—")
 
 @Composable
 private fun MoreScreen(
