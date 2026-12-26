@@ -62,12 +62,21 @@ abstract class MindsicDatabase : RoomDatabase() {
             instance ?: run {
                 val appContext = context.applicationContext
                 recoverInterruptedRestore(appContext)
-                val opened = try {
-                    buildAndValidate(appContext)
-                } catch (openError: Exception) {
-                    rollbackToPreviousAndOpen(appContext, openError)
+                val current = appContext.getDatabasePath(DATABASE_NAME)
+                val previous = File(current.parentFile, "$DATABASE_NAME.previous")
+                val opened = if (previous.isFile) {
+                    // Only an interrupted restore needs eager Room schema validation before
+                    // the rollback copy can be discarded. Normal startup remains lazy.
+                    val validated = try {
+                        buildAndValidate(appContext)
+                    } catch (openError: Exception) {
+                        rollbackToPreviousAndOpen(appContext, openError)
+                    }
+                    completeRestoreRecovery(appContext)
+                    validated
+                } else {
+                    buildDatabase(appContext)
                 }
-                completeRestoreRecovery(appContext)
                 opened.also { instance = it }
             }
         }
@@ -82,12 +91,15 @@ abstract class MindsicDatabase : RoomDatabase() {
          * kills the process between the file swap and the final integrity check, recover
          * that previous database before Room opens the database on the next launch.
          */
-        private fun buildAndValidate(context: Context): MindsicDatabase {
-            val database = Room.databaseBuilder(
+        private fun buildDatabase(context: Context): MindsicDatabase =
+            Room.databaseBuilder(
                 context.applicationContext,
                 MindsicDatabase::class.java,
                 DATABASE_NAME
             ).addMigrations(MIGRATION_1_2).build()
+
+        private fun buildAndValidate(context: Context): MindsicDatabase {
+            val database = buildDatabase(context)
             return try {
                 // get() is called from Compose's main thread. Open Room on IO so that
                 // validation does not violate Room's main-thread query policy.
