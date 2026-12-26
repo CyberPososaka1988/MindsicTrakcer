@@ -1,14 +1,26 @@
-
 name: MindsicTrakcer Android Build
 
 on:
   workflow_dispatch:
   push:
-    branches: [ "main" ]
+    branches:
+      - main
+      - fix/androidx-api36-aar-metadata
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mindsic-android-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
 
     steps:
       - name: Checkout source
@@ -20,10 +32,11 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Set up Gradle
+      - name: Set up Gradle 8.13
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.13'
+
       - name: Setup Android SDK
         uses: android-actions/setup-android@v4
         with:
@@ -31,14 +44,52 @@ jobs:
           log-accepted-android-sdk-licenses: false
 
       - name: Install Android SDK 36
-        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0" "platform-tools"
 
-      - name: Build debug APK
-        run: gradle :app:assembleDebug
+      - name: Verify AAR metadata
+        id: aar-metadata
+        shell: bash
+        run: |
+          mkdir -p build/ci-audit
+          set -o pipefail
+          gradle --no-daemon --stacktrace --console=plain \
+            :app:checkDebugAarMetadata \
+            2>&1 | tee build/ci-audit/checkDebugAarMetadata.log
+
+      - name: Audit resolved AndroidX and Compose versions
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p build/ci-audit
+          set +e
+
+          for configuration in debugCompileClasspath debugRuntimeClasspath; do
+            gradle --no-daemon --console=plain \
+              :app:dependencies --configuration "$configuration" \
+              > "build/ci-audit/${configuration}.txt" 2>&1
+          done
+
+          set -e
+          python3 .github/scripts/audit_androidx_graph.py build/ci-audit
+
+      - name: Build Debug APK
+        id: build-debug
+        run: gradle --no-daemon --stacktrace --console=plain :app:assembleDebug
+
+      - name: Upload diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: MindsicTrakcer-build-diagnostics
+          path: build/ci-audit/
+          if-no-files-found: warn
+          retention-days: 14
 
       - name: Upload APK
+        if: ${{ success() && steps.build-debug.outcome == 'success' }}
         uses: actions/upload-artifact@v4
         with:
           name: MindsicTrakcer-debug
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
+          retention-days: 14
