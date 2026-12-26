@@ -79,6 +79,7 @@ import com.mindsictrakcer.app.data.db.ListeningEventEntity
 import com.mindsictrakcer.app.data.db.InsightEntity
 import com.mindsictrakcer.app.data.db.SavedReportEntity
 import com.mindsictrakcer.app.data.db.CustomRuleEntity
+import com.mindsictrakcer.app.data.db.NotificationHistoryEntity
 import com.mindsictrakcer.app.data.db.MoodEntryEntity
 import com.mindsictrakcer.app.data.db.MarkerEntity
 import com.mindsictrakcer.app.data.importer.CsvImportPreview
@@ -110,6 +111,7 @@ import com.mindsictrakcer.app.domain.rules.RuleExecutionEngine
 import com.mindsictrakcer.app.domain.rules.RuleExecutionResult
 import com.mindsictrakcer.app.domain.rules.RuleMetric
 import com.mindsictrakcer.app.domain.rules.NumericOperator
+import com.mindsictrakcer.app.domain.notifications.LocalNotificationPolicy
 import com.mindsictrakcer.app.security.TokenVault
 import com.mindsictrakcer.app.data.yandex.HttpYandexMusicDataSource
 import com.mindsictrakcer.app.data.yandex.YandexConnectionState
@@ -149,6 +151,7 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
     val insights by database.insightDao().observeAll().collectAsState(initial = emptyList())
     val savedReports by database.savedReportDao().observeAll().collectAsState(initial = emptyList())
     val customRules by database.customRuleDao().observeAll().collectAsState(initial = emptyList())
+    val notificationHistory by database.notificationHistoryDao().observeRecent(LocalNotificationPolicy.NOTIFICATION_CENTER_LIMIT).collectAsState(initial = emptyList())
     val batches by database.importBatchDao().observeAll().collectAsState(initial = emptyList())
     val listeningDao = database.listeningEventDao()
     val musicOverview by listeningDao.observeOverview().collectAsState(initial = com.mindsictrakcer.app.data.db.ListeningOverview(0, 0, 0))
@@ -427,6 +430,7 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
                     latestBatch = batches.firstOrNull(),
                     preview = preview,
                     customRules = customRules,
+                    notificationHistory = notificationHistory,
                     busy = busy,
                     statusMessage = statusMessage,
                     onChooseCsv = { importPicker.launch(arrayOf("text/*", "application/vnd.ms-excel", "application/octet-stream")) },
@@ -466,6 +470,12 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
                     onSetRuleEnabled = { id, enabled ->
                         withContext(Dispatchers.IO) { database.customRuleDao().setEnabled(id, enabled) }
                     },
+                    onMarkNotificationRead = { id ->
+                        withContext(Dispatchers.IO) { database.notificationHistoryDao().markRead(id) }
+                    },
+                    onDeleteNotification = { id ->
+                        withContext(Dispatchers.IO) { database.notificationHistoryDao().deleteById(id) }
+                    },
                     onRunRules = {
                         withContext(Dispatchers.IO) {
                             val end = LocalDate.now()
@@ -473,7 +483,30 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
                             val events = database.listeningEventDao().getForPeriod(start.toString(), end.toString())
                             val moods = database.moodEntryDao().getForPeriod(start.toString(), end.toString())
                             val execution = RuleExecutionEngine.buildContext(events, moods, end)
-                            RuleExecutionEngine.evaluate(customRules, execution)
+                            val results = RuleExecutionEngine.evaluate(customRules, execution)
+                            val matched = results.filter { it.matched }
+                            if (matched.isNotEmpty()) {
+                                val dayStartEpochMs = end.atStartOfDay(java.time.ZoneId.systemDefault())
+                                    .toInstant().toEpochMilli()
+                                val remaining = LocalNotificationPolicy.remainingForToday(
+                                    database.notificationHistoryDao().countSince(dayStartEpochMs)
+                                )
+                                matched.take(remaining).forEach { result ->
+                                    database.notificationHistoryDao().insertIfAbsent(
+                                        NotificationHistoryEntity(
+                                            id = java.util.UUID.randomUUID().toString(),
+                                            category = "RULE",
+                                            title = result.ruleName,
+                                            body = result.explanation,
+                                            sentAtEpochMs = System.currentTimeMillis(),
+                                            read = false,
+                                            deduplicationKey = LocalNotificationPolicy.ruleDeduplicationKey(result.ruleId, end),
+                                            insightId = null
+                                        )
+                                    )
+                                }
+                            }
+                            results
                         }
                     },
                     onCreateBackup = { backupPicker.launch("mindsic-backup.zip") },
