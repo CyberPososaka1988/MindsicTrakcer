@@ -50,7 +50,7 @@ Source commit: `6983cd40c3c27df2b40182f9bc66d516efe33da1`
 | Run | Event | Terminal result | Debug artifact |
 |---|---|---|---|
 | [#488](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52017770758) | push | success | ID `17939482711`, ZIP size 19,942,243 bytes; expires 2027-01-09 22:31:22 UTC |
-| [#489](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52017774833) | pull_request | success | See PR run; full unit tests, Debug APK assembly and artifact upload passed |
+| [#489](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52017774833) | pull_request | success | ID `17939591179`, ZIP size 19,942,244 bytes; expires 2027-01-09 22:29:21 UTC |
 
 Both runs completed the AAR audit, AndroidX/Compose audit, unit tests, Debug APK assembly and artifact upload. The push run also completed direct beta publication.
 
