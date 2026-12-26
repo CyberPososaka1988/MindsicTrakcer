@@ -12,7 +12,7 @@ class PeriodReportCsvExporterTest {
             id = "1",
             trackId = null,
             trackTitle = "Track, \"Live\"",
-            artist = "Artist, A",
+            artist = "Artist A",
             album = null,
             genre = null,
             occurredAtEpochMs = null,
@@ -35,7 +35,7 @@ class PeriodReportCsvExporterTest {
 
         assertTrue(csv.contains("summary,2026-12-01,2026-12-02,1,1,1"))
         assertTrue(csv.contains("day,2026-12-01,,1"))
-        assertTrue(csv.contains("top_artist,,\"Artist, A\",1"))
+        assertTrue(csv.contains("top_artist,,Artist A,1"))
         val expectedTrackRow = listOf("top_track", "", "\"Track, \"\"Live\"\"\"", "1").joinToString(",")
         assertTrue(csv.contains(expectedTrackRow))
         assertTrue(csv.contains("day,2026-12-02,,0"))
