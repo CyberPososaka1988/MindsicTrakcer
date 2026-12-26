@@ -2,7 +2,7 @@
   "schema_version": 1,
   "updated_at": "2026-12-27",
   "branch": "feature/yandex-music-history",
-  "head_sha": "d08f74483d329f269fc6e3664f20b32b2fce2467",
+  "head_sha": "ccf71da3d6e4948d401116ae8b0a19a1d30a3280",
   "head_sha_semantics": "Last CI-verified application/source commit represented by the build evidence below, not necessarily the live Git branch HEAD. This documentation snapshot does not embed its own commit SHA. Check the live branch ref and PR head before any operation.",
   "pull_request": {
     "number": 2,
@@ -18,47 +18,48 @@
     "workflow_file": ".github/workflows/android.yml",
     "latest_verified_runs": [
       {
-        "run_number": 458,
-        "run_id": 52014816397,
+        "run_number": 466,
+        "run_id": 52016451462,
         "event": "push",
         "status": "completed",
         "conclusion": "success",
-        "head_sha": "d08f74483d329f269fc6e3664f20b32b2fce2467",
-        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52014816397"
+        "head_sha": "ccf71da3d6e4948d401116ae8b0a19a1d30a3280",
+        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52016451462"
       },
       {
-        "run_number": 459,
-        "run_id": 52014823271,
+        "run_number": 467,
+        "run_id": 52016457537,
         "event": "pull_request",
         "status": "completed",
         "conclusion": "success",
-        "head_sha": "d08f74483d329f269fc6e3664f20b32b2fce2467",
-        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52014823271"
+        "head_sha": "ccf71da3d6e4948d401116ae8b0a19a1d30a3280",
+        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52016457537"
       }
     ],
     "verified_steps": [
       "AAR metadata audit",
       "AndroidX/Compose dependency audit",
-      "unit tests",
+      "unit tests (including expanded CSV parser fixture matrix)",
       "Debug APK assembly",
-      "artifact upload"
+      "artifact upload",
+      "push-only direct beta APK publication"
     ]
   },
   "last_verified_build": {
     "variant": "debug",
-    "source_sha": "d08f74483d329f269fc6e3664f20b32b2fce2467",
-    "workflow_run_id": 52014816397,
-    "workflow_run_number": 458,
-    "artifact_id": 17938196379,
+    "source_sha": "ccf71da3d6e4948d401116ae8b0a19a1d30a3280",
+    "workflow_run_id": 52016451462,
+    "workflow_run_number": 466,
+    "artifact_id": 17938718842,
     "artifact_name": "MindsicTrakcer-debug",
-    "artifact_archive_size_bytes": 19938711,
-    "artifact_expires_at": "2027-01-09T22:03:11Z",
-    "apk_release_tag": "beta-d08f74483d32",
-    "apk_asset_id": 948858306,
+    "artifact_archive_size_bytes": 19938712,
+    "artifact_expires_at": "2027-01-09T22:18:22Z",
+    "apk_release_tag": "beta-ccf71da3d6e4",
+    "apk_asset_id": 948918690,
     "apk_file": "app-debug.apk",
     "apk_size_bytes": 20735774,
-    "apk_sha256": "b8c60188f8dc6ada19bb82dd3caab1557983342d8b0d1eb2882c506b2c35cc26",
-    "apk_url": "https://github.com/CyberPososaka1988/MindsicTrakcer/releases/download/beta-d08f74483d32/app-debug.apk",
+    "apk_sha256": "dcc66008f4bc7a2511bedc5b7cd8c6d14b7b3e8696dc6032ba02ba26b8fda920",
+    "apk_url": "https://github.com/CyberPososaka1988/MindsicTrakcer/releases/download/beta-ccf71da3d6e4/app-debug.apk",
     "production_signed_release": false
   },
   "toolchain": {
@@ -74,7 +75,7 @@
     "android_build_tools": "36.0.0",
     "gradle_wrapper_present": false
   },
-  "next_step": "Add the planned CSV parser fixture matrix and JVM tests for UTF-8, UTF-16 variants, Windows-1251, delimiters, multiline quoting, duplicate headers and SHA-256 duplicate semantics. This documentation-only update does not add fixtures or tests.",
+  "next_step": "Investigate Yandex Music history response identity and completeness with deterministic, sanitized source fixtures. Preserve DAY_ONLY/UNKNOWN precision; do not infer event timestamps, pagination or full-history completeness from fullModelsCount=200. Add focused adapter/repository tests and document source limitations.",
   "blockers": [
     "No Gradle Wrapper; local builds require installed Gradle 8.13, JDK 17 and Android SDK 36.",
     "Physical device validation on TECNO CAMON 30 / TECNO CL6 with Android 16 is not verified.",
