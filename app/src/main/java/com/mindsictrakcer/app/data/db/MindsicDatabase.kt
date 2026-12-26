@@ -1,6 +1,8 @@
 package com.mindsictrakcer.app.data.db
 
 import android.content.Context
+import android.database.sqlite.SQLiteDatabase
+import java.io.File
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
@@ -52,12 +54,57 @@ abstract class MindsicDatabase : RoomDatabase() {
         @Volatile private var instance: MindsicDatabase? = null
 
         fun get(context: Context): MindsicDatabase = instance ?: synchronized(this) {
-            instance ?: Room.databaseBuilder(
-                context.applicationContext,
-                MindsicDatabase::class.java,
-                DATABASE_NAME
-            ).addMigrations(MIGRATION_1_2).build().also { instance = it }
+            instance ?: run {
+                recoverInterruptedRestore(context.applicationContext)
+                Room.databaseBuilder(
+                    context.applicationContext,
+                    MindsicDatabase::class.java,
+                    DATABASE_NAME
+                ).addMigrations(MIGRATION_1_2).build().also { instance = it }
+            }
         }
+
+        /**
+         * Restore uses a same-directory .previous file as a rollback point. If Android
+         * kills the process between the file swap and the final integrity check, recover
+         * that previous database before Room opens the database on the next launch.
+         */
+        private fun recoverInterruptedRestore(context: Context) {
+            val current = context.getDatabasePath(DATABASE_NAME)
+            val directory = current.parentFile ?: return
+            val previous = File(directory, "$DATABASE_NAME.previous")
+            val temporary = File(directory, "$DATABASE_NAME.restore.tmp")
+            if (!previous.isFile) {
+                temporary.delete()
+                return
+            }
+
+            val currentIsValid = current.isFile && isValidDatabase(current)
+            val previousIsValid = isValidDatabase(previous)
+            when {
+                currentIsValid -> previous.delete()
+                previousIsValid -> {
+                    current.delete()
+                    File(current.path + "-wal").delete()
+                    File(current.path + "-shm").delete()
+                    if (!previous.renameTo(current)) {
+                        throw IllegalStateException("Не удалось восстановить предыдущую базу после прерванного восстановления.")
+                    }
+                }
+                else -> throw IllegalStateException(
+                    "Текущая база и резервная копия предыдущей базы повреждены. Файлы сохранены для ручного восстановления."
+                )
+            }
+            temporary.delete()
+        }
+
+        private fun isValidDatabase(file: File): Boolean = runCatching {
+            SQLiteDatabase.openDatabase(file.absolutePath, null, SQLiteDatabase.OPEN_READONLY).use { db ->
+                db.rawQuery("PRAGMA integrity_check", null).use { cursor ->
+                    cursor.moveToFirst() && cursor.getString(0) == "ok" && db.version in 1..2
+                }
+            }
+        }.getOrDefault(false)
 
         fun closeForRestore() = synchronized(this) {
             instance?.close()
