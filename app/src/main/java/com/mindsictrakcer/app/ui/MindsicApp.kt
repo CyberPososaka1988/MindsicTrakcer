@@ -253,24 +253,10 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
                     entries = entries,
                     markers = markers,
                     onSaveMarker = { marker ->
-                        scope.launch {
-                            try {
-                                withContext(Dispatchers.IO) { database.markerDao().insert(marker) }
-                                toast(context, "Метка сохранена.")
-                            } catch (error: Exception) {
-                                toast(context, "Не удалось сохранить метку: ${error.message}")
-                            }
-                        }
+                        withContext(Dispatchers.IO) { database.markerDao().insert(marker) }
                     },
                     onDeleteMarker = { id ->
-                        scope.launch {
-                            try {
-                                withContext(Dispatchers.IO) { database.markerDao().deleteById(id) }
-                                toast(context, "Метка удалена.")
-                            } catch (error: Exception) {
-                                toast(context, "Не удалось удалить метку: ${error.message}")
-                            }
-                        }
+                        withContext(Dispatchers.IO) { database.markerDao().deleteById(id) }
                     }
                 )
                 3 -> AnalyticsScreen(entries, moodMusicDays)
@@ -472,9 +458,14 @@ private fun HomeScreen(
 private fun RecordsScreen(
     entries: List<MoodEntryEntity>,
     markers: List<MarkerEntity>,
-    onSaveMarker: (MarkerEntity) -> Unit,
-    onDeleteMarker: (String) -> Unit
+    onSaveMarker: suspend (MarkerEntity) -> Unit,
+    onDeleteMarker: suspend (String) -> Unit
 ) {
+    val scope = rememberCoroutineScope()
+    var markerSaving by remember { mutableStateOf(false) }
+    var deletingMarkerId by remember { mutableStateOf<String?>(null) }
+    var markerActionError by remember { mutableStateOf<String?>(null) }
+    var markerDeleteError by remember { mutableStateOf<String?>(null) }
     var markerTitle by rememberSaveable { mutableStateOf("") }
     var markerDateTime by rememberSaveable { mutableStateOf(LocalDateTime.now().withNano(0).toString()) }
     var markerDescription by rememberSaveable { mutableStateOf("") }
@@ -526,31 +517,48 @@ private fun RecordsScreen(
                         label = { Text("Описание (необязательно)") }
                     )
                     markerValidationError?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp) }
+                    markerActionError?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp) }
                     Button(
                         onClick = {
                             val validation = MarkerInputValidator.validate(markerTitle, markerDateTime)
                             if (validation != null) {
                                 markerValidationError = validation
-                            } else {
+                            } else if (!markerSaving) {
                                 val existing = markers.firstOrNull { it.id == editingMarkerId }
-                                onSaveMarker(
-                                    MarkerEntity(
-                                        id = existing?.id ?: java.util.UUID.randomUUID().toString(),
-                                        occurredAtLocal = LocalDateTime.parse(markerDateTime.trim()).toString(),
-                                        title = markerTitle.trim(),
-                                        description = markerDescription.trim().ifBlank { null },
-                                        createdAtEpochMs = existing?.createdAtEpochMs ?: System.currentTimeMillis()
-                                    )
+                                val marker = MarkerEntity(
+                                    id = existing?.id ?: java.util.UUID.randomUUID().toString(),
+                                    occurredAtLocal = LocalDateTime.parse(markerDateTime.trim()).toString(),
+                                    title = markerTitle.trim(),
+                                    description = markerDescription.trim().ifBlank { null },
+                                    createdAtEpochMs = existing?.createdAtEpochMs ?: System.currentTimeMillis()
                                 )
-                                clearMarkerForm()
+                                scope.launch {
+                                    markerSaving = true
+                                    markerActionError = null
+                                    try {
+                                        onSaveMarker(marker)
+                                        clearMarkerForm()
+                                    } catch (error: Exception) {
+                                        markerActionError = "Не удалось сохранить метку: ${error.message ?: "ошибка базы данных"}"
+                                    } finally {
+                                        markerSaving = false
+                                    }
+                                }
                             }
                         },
+                        enabled = !markerSaving,
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text(if (editingMarkerId == null) "Сохранить метку" else "Сохранить изменения")
+                        Text(
+                            when {
+                                markerSaving -> "Сохранение…"
+                                editingMarkerId == null -> "Сохранить метку"
+                                else -> "Сохранить изменения"
+                            }
+                        )
                     }
                     if (editingMarkerId != null) {
-                        TextButton(onClick = ::clearMarkerForm, modifier = Modifier.fillMaxWidth()) { Text("Отмена редактирования") }
+                        TextButton(onClick = ::clearMarkerForm, enabled = !markerSaving, modifier = Modifier.fillMaxWidth()) { Text("Отмена редактирования") }
                     }
                 }
             }
@@ -603,18 +611,49 @@ private fun RecordsScreen(
 
     pendingDeleteMarker?.let { marker ->
         AlertDialog(
-            onDismissRequest = { pendingDeleteMarker = null },
+            onDismissRequest = {
+                if (deletingMarkerId != marker.id) pendingDeleteMarker = null
+            },
             title = { Text("Удалить метку?") },
-            text = { Text("«${marker.title}» будет удалена из локальной базы.") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("«${marker.title}» будет удалена из локальной базы.")
+                    markerDeleteError?.let {
+                        Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
+                    }
+                }
+            },
             confirmButton = {
-                TextButton(onClick = {
-                    onDeleteMarker(marker.id)
-                    if (editingMarkerId == marker.id) clearMarkerForm()
-                    pendingDeleteMarker = null
-                }) { Text("Удалить", color = MaterialTheme.colorScheme.error) }
+                TextButton(
+                    enabled = deletingMarkerId != marker.id,
+                    onClick = {
+                        scope.launch {
+                            deletingMarkerId = marker.id
+                            markerDeleteError = null
+                            try {
+                                onDeleteMarker(marker.id)
+                                if (editingMarkerId == marker.id) clearMarkerForm()
+                                pendingDeleteMarker = null
+                            } catch (error: Exception) {
+                                markerDeleteError = "Не удалось удалить метку: ${error.message ?: "ошибка базы данных"}"
+                            } finally {
+                                deletingMarkerId = null
+                            }
+                        }
+                    }
+                ) {
+                    Text(
+                        if (deletingMarkerId == marker.id) "Удаление…"
+                        else "Удалить",
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
             },
             dismissButton = {
-                TextButton(onClick = { pendingDeleteMarker = null }) { Text("Отмена") }
+                TextButton(
+                    enabled = deletingMarkerId != marker.id,
+                    onClick = { pendingDeleteMarker = null }
+                ) { Text("Отмена") }
             }
         )
     }
