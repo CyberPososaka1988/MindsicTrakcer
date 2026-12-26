@@ -65,6 +65,26 @@ class SettingsRepository(private val context: Context) {
         }
     }
 
+    suspend fun setRuleAutomationSettings(
+        enabled: Boolean,
+        quietHoursEnabled: Boolean,
+        quietHoursStart: String,
+        quietHoursEnd: String,
+        interval: String
+    ) {
+        SyncInterval.parse(interval)
+        val start = java.time.LocalTime.parse(quietHoursStart.trim())
+        val end = java.time.LocalTime.parse(quietHoursEnd.trim())
+        require(start != end) { "Начало и конец тихих часов должны отличаться." }
+        context.mindsicSettings.edit { preferences ->
+            preferences[AUTOMATIC_RULE_CHECKS_ENABLED] = enabled
+            preferences[NOTIFICATION_QUIET_HOURS_ENABLED] = quietHoursEnabled
+            preferences[NOTIFICATION_QUIET_HOURS_START] = quietHoursStart.trim()
+            preferences[NOTIFICATION_QUIET_HOURS_END] = quietHoursEnd.trim()
+            preferences[RULE_CHECK_INTERVAL] = interval.trim()
+        }
+    }
+
     companion object {
         const val DEFAULT_SYNC_INTERVAL = "24:00:00"
         const val DEFAULT_RULE_CHECK_INTERVAL = "24:00:00"
