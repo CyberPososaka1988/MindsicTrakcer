@@ -1685,6 +1685,15 @@ private fun MoreScreen(
             }
         }
         item {
+            RulesManagerCard(
+                rules = customRules,
+                onSaveRule = onSaveRule,
+                onDeleteRule = onDeleteRule,
+                onSetRuleEnabled = onSetRuleEnabled,
+                onRunRules = onRunRules
+            )
+        }
+        item {
             Card(shape = RoundedCornerShape(20.dp)) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("Mind Tracker", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
@@ -1899,6 +1908,416 @@ private fun MoreScreen(
             Text("Версия 0.1.0 · локальное хранение · без облака и внешней AI-обработки", fontSize = 11.sp, color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.55f))
         }
     }
+}
+
+@Composable
+private fun RulesManagerCard(
+    rules: List<CustomRuleEntity>,
+    onSaveRule: suspend (RuleDefinition) -> Unit,
+    onDeleteRule: suspend (String) -> Unit,
+    onSetRuleEnabled: suspend (String, Boolean) -> Unit,
+    onRunRules: suspend () -> List<RuleExecutionResult>
+) {
+    val scope = rememberCoroutineScope()
+    var ruleName by rememberSaveable { mutableStateOf("") }
+    var drafts by remember { mutableStateOf(listOf(RuleConditionDraft())) }
+    var groupOperator by rememberSaveable { mutableStateOf("AND") }
+    var negateGroup by rememberSaveable { mutableStateOf(false) }
+    var saving by remember { mutableStateOf(false) }
+    var running by remember { mutableStateOf(false) }
+    var pendingDelete by remember { mutableStateOf<CustomRuleEntity?>(null) }
+    var mutatingId by remember { mutableStateOf<String?>(null) }
+    var errorMessage by remember { mutableStateOf<String?>(null) }
+    var results by remember { mutableStateOf<List<RuleExecutionResult>>(emptyList()) }
+    var resultDate by remember { mutableStateOf<LocalDate?>(null) }
+
+    fun buildDefinition(): RuleDefinition? {
+        val conditions = drafts.mapIndexed { index, draft ->
+            val metric = runCatching { RuleMetric.valueOf(draft.metric) }.getOrNull()
+                ?: run {
+                    errorMessage = "Условие ${index + 1}: неизвестная метрика."
+                    return null
+                }
+            val operator = runCatching { NumericOperator.valueOf(draft.operator) }.getOrNull()
+                ?: NumericOperator.GREATER_THAN
+            when (draft.kind) {
+                "COMPARE" -> {
+                    val value = draft.threshold.trim().toDoubleOrNull()
+                    if (value == null) {
+                        errorMessage = "Условие ${index + 1}: укажи числовой порог."
+                        return null
+                    }
+                    RuleCondition.Compare(metric, operator, value)
+                }
+                "PERCENT_CHANGE" -> {
+                    val value = draft.threshold.trim().toDoubleOrNull()
+                    if (value == null) {
+                        errorMessage = "Условие ${index + 1}: укажи процент изменения."
+                        return null
+                    }
+                    RuleCondition.PercentChange(metric, operator, value)
+                }
+                "ABOVE_BASELINE" -> RuleCondition.AbovePersonalBaseline(metric)
+                "BELOW_BASELINE" -> RuleCondition.BelowPersonalBaseline(metric)
+                else -> {
+                    errorMessage = "Условие ${index + 1}: неизвестный тип."
+                    return null
+                }
+            }
+        }
+        val grouped = if (groupOperator == "OR") RuleCondition.Or(conditions) else RuleCondition.And(conditions)
+        val root = if (negateGroup) RuleCondition.Not(grouped) else grouped
+        val definition = RuleDefinition(ruleName.trim(), root)
+        val validation = RuleDefinitionValidator.validate(definition)
+        if (validation != null) {
+            errorMessage = validation
+            return null
+        }
+        return definition
+    }
+
+    Card(shape = RoundedCornerShape(20.dp)) {
+        Column(
+            Modifier.fillMaxWidth().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(9.dp)
+        ) {
+            Text("Пользовательские правила", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+            Text(
+                "Создавай типизированные условия и запускай их вручную на локальной истории. " +
+                    "Для чисел используются последние 7 дней, сравнение — с предыдущими 7 днями; личная база требует достаточной истории.",
+                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            OutlinedTextField(
+                value = ruleName,
+                onValueChange = { ruleName = it; errorMessage = null },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                label = { Text("Название правила") }
+            )
+            drafts.forEachIndexed { index, draft ->
+                RuleConditionDraftEditor(
+                    index = index,
+                    draft = draft,
+                    canRemove = drafts.size > 1,
+                    onChange = { updated ->
+                        drafts = drafts.toMutableList().also { it[index] = updated }
+                        errorMessage = null
+                    },
+                    onRemove = {
+                        drafts = drafts.filterIndexed { i, _ -> i != index }
+                        errorMessage = null
+                    }
+                )
+            }
+            if (drafts.size < RuleDefinitionValidator.MAX_CHILDREN_PER_GROUP) {
+                OutlinedButton(
+                    onClick = {
+                        drafts = drafts + RuleConditionDraft(metric = drafts.lastOrNull()?.metric ?: RuleMetric.MOOD.name)
+                    },
+                    enabled = !saving,
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("Добавить условие") }
+            }
+            RuleDropdown(
+                label = "Связь условий",
+                selected = groupOperator,
+                options = listOf("AND" to "Все условия (AND)", "OR" to "Любое условие (OR)")
+            ) {
+                groupOperator = it
+                errorMessage = null
+            }
+            OutlinedButton(
+                onClick = { negateGroup = !negateGroup },
+                enabled = !saving,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(if (negateGroup) "NOT включён · отменить" else "Добавить NOT ко всей группе")
+            }
+            errorMessage?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp) }
+            Button(
+                onClick = {
+                    errorMessage = null
+                    val definition = buildDefinition()
+                    if (definition != null && !saving) {
+                        scope.launch {
+                            saving = true
+                            try {
+                                onSaveRule(definition)
+                                ruleName = ""
+                                drafts = listOf(RuleConditionDraft())
+                                groupOperator = "AND"
+                                negateGroup = false
+                                results = emptyList()
+                            } catch (error: Exception) {
+                                errorMessage = "Не удалось сохранить правило: ${error.message ?: "ошибка базы данных"}"
+                            } finally {
+                                saving = false
+                            }
+                        }
+                    }
+                },
+                enabled = !saving,
+                modifier = Modifier.fillMaxWidth()
+            ) { Text(if (saving) "Сохранение…" else "Сохранить правило") }
+            HorizontalDivider()
+            Text("Сохранённые правила · ${rules.size}", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+            if (rules.isEmpty()) {
+                Text(
+                    "Правил пока нет. Создай условие выше; выполнение доступно после сохранения.",
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            } else {
+                rules.forEach { rule ->
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(rule.name, fontWeight = FontWeight.Medium, fontSize = 13.sp)
+                        val summary = runCatching {
+                            describeRuleCondition(RuleDefinitionCodec.decode(rule.conditionJson).condition)
+                        }.getOrDefault("Некорректное сохранённое условие")
+                        Text(
+                            summary,
+                            fontSize = 11.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            TextButton(
+                                enabled = mutatingId == null,
+                                onClick = {
+                                    scope.launch {
+                                        mutatingId = rule.id
+                                        errorMessage = null
+                                        try {
+                                            onSetRuleEnabled(rule.id, !rule.enabled)
+                                        } catch (error: Exception) {
+                                            errorMessage = error.message ?: "Не удалось изменить состояние правила."
+                                        } finally {
+                                            mutatingId = null
+                                        }
+                                    }
+                                }
+                            ) { Text(if (rule.enabled) "Отключить" else "Включить") }
+                            TextButton(
+                                enabled = mutatingId == null,
+                                onClick = { pendingDelete = rule }
+                            ) { Text("Удалить", color = MaterialTheme.colorScheme.error) }
+                        }
+                        HorizontalDivider()
+                    }
+                }
+            }
+            Button(
+                onClick = {
+                    if (!running) scope.launch {
+                        running = true
+                        errorMessage = null
+                        try {
+                            results = onRunRules()
+                            resultDate = LocalDate.now()
+                        } catch (error: Exception) {
+                            errorMessage = "Не удалось выполнить правила: ${error.message ?: "ошибка чтения базы"}"
+                        } finally {
+                            running = false
+                        }
+                    }
+                },
+                enabled = !running && rules.any { it.enabled },
+                modifier = Modifier.fillMaxWidth()
+            ) { Text(if (running) "Проверка…" else "Запустить активные правила") }
+            if (results.isNotEmpty()) {
+                Text("Результат проверки · ${resultDate ?: "—"}", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                results.forEach { result ->
+                    Card(
+                        shape = RoundedCornerShape(14.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = when {
+                                !result.requiredMetricsAvailable -> MaterialTheme.colorScheme.surfaceVariant
+                                result.matched -> MaterialTheme.colorScheme.secondaryContainer
+                                else -> MaterialTheme.colorScheme.surface
+                            }
+                        )
+                    ) {
+                        Column(Modifier.fillMaxWidth().padding(11.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(result.ruleName, fontWeight = FontWeight.Medium, fontSize = 12.sp)
+                            Text(
+                                when {
+                                    !result.requiredMetricsAvailable -> "Недостаточно данных"
+                                    result.matched -> "Условие выполнено"
+                                    else -> "Условие не выполнено"
+                                },
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 12.sp,
+                                color = if (result.matched) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(result.explanation, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+            }
+            Text(
+                "Проверка запускается вручную и показывает локальный результат. Автоматический запуск по расписанию и системные уведомления для правил ещё не включены.",
+                fontSize = 10.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+
+    pendingDelete?.let { rule ->
+        AlertDialog(
+            onDismissRequest = { if (mutatingId != rule.id) pendingDelete = null },
+            title = { Text("Удалить правило?") },
+            text = { Text("«${rule.name}» будет удалено. История записей и другие правила не изменятся.") },
+            confirmButton = {
+                TextButton(
+                    enabled = mutatingId != rule.id,
+                    onClick = {
+                        scope.launch {
+                            mutatingId = rule.id
+                            errorMessage = null
+                            try {
+                                onDeleteRule(rule.id)
+                                results = results.filterNot { it.ruleId == rule.id }
+                                pendingDelete = null
+                            } catch (error: Exception) {
+                                errorMessage = "Не удалось удалить правило: ${error.message ?: "ошибка базы данных"}"
+                            } finally {
+                                mutatingId = null
+                            }
+                        }
+                    }
+                ) { Text("Удалить", color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = {
+                TextButton(
+                    enabled = mutatingId != rule.id,
+                    onClick = { pendingDelete = null }
+                ) { Text("Отмена") }
+            }
+        )
+    }
+}
+
+@Composable
+private fun RuleConditionDraftEditor(
+    index: Int,
+    draft: RuleConditionDraft,
+    canRemove: Boolean,
+    onChange: (RuleConditionDraft) -> Unit,
+    onRemove: () -> Unit
+) {
+    Card(shape = RoundedCornerShape(14.dp)) {
+        Column(
+            Modifier.fillMaxWidth().padding(10.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("Условие ${index + 1}", fontWeight = FontWeight.Medium, fontSize = 12.sp)
+                if (canRemove) TextButton(onClick = onRemove) { Text("Убрать") }
+            }
+            RuleDropdown(
+                label = "Показатель",
+                selected = draft.metric,
+                options = RuleMetric.values().map { it.name to ruleMetricLabel(it) },
+                onSelect = { onChange(draft.copy(metric = it)) }
+            )
+            RuleDropdown(
+                label = "Тип условия",
+                selected = draft.kind,
+                options = listOf(
+                    "COMPARE" to "Сравнить с числом",
+                    "PERCENT_CHANGE" to "Изменение к прошлому периоду (%)",
+                    "ABOVE_BASELINE" to "Выше личной базы",
+                    "BELOW_BASELINE" to "Ниже личной базы"
+                ),
+                onSelect = { onChange(draft.copy(kind = it)) }
+            )
+            if (draft.kind == "COMPARE" || draft.kind == "PERCENT_CHANGE") {
+                RuleDropdown(
+                    label = "Оператор",
+                    selected = draft.operator,
+                    options = listOf(
+                        NumericOperator.GREATER_THAN.name to "Больше",
+                        NumericOperator.GREATER_OR_EQUAL.name to "Не меньше",
+                        NumericOperator.LESS_THAN.name to "Меньше",
+                        NumericOperator.LESS_OR_EQUAL.name to "Не больше",
+                        NumericOperator.EQUAL.name to "Равно"
+                    ),
+                    onSelect = { onChange(draft.copy(operator = it)) }
+                )
+                OutlinedTextField(
+                    value = draft.threshold,
+                    onValueChange = { onChange(draft.copy(threshold = it)) },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    label = { Text(if (draft.kind == "PERCENT_CHANGE") "Изменение, %" else "Пороговое значение") }
+                )
+            } else {
+                Text(
+                    "Порог берётся из персонального базового периода. Нужны минимум ${PersonalBaselineEngine.MIN_BASELINE_DAYS} наблюдаемых дней.",
+                    fontSize = 10.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun RuleDropdown(
+    label: String,
+    selected: String,
+    options: List<Pair<String, String>>,
+    onSelect: (String) -> Unit
+) {
+    var expanded by remember { mutableStateOf(false) }
+    val currentLabel = options.firstOrNull { it.first == selected }?.second ?: "Не выбрано"
+    Box {
+        OutlinedButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth()) {
+            Text("$label: $currentLabel")
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            options.forEach { (value, title) ->
+                DropdownMenuItem(
+                    text = { Text(title) },
+                    onClick = {
+                        onSelect(value)
+                        expanded = false
+                    }
+                )
+            }
+        }
+    }
+}
+
+private fun ruleMetricLabel(metric: RuleMetric): String = when (metric) {
+    RuleMetric.LISTENING_EVENTS -> "Музыкальные события"
+    RuleMetric.UNIQUE_TRACKS -> "Уникальные треки"
+    RuleMetric.UNIQUE_ARTISTS -> "Уникальные исполнители"
+    RuleMetric.MOOD -> "Настроение"
+    RuleMetric.ENERGY -> "Энергия"
+    RuleMetric.STRESS -> "Стресс"
+}
+
+private fun describeRuleCondition(condition: RuleCondition): String = when (condition) {
+    is RuleCondition.Compare -> "${ruleMetricLabel(condition.metric)} ${ruleOperatorLabel(condition.operator)} ${formatNumber(condition.threshold)}"
+    is RuleCondition.PercentChange -> "Изменение ${ruleMetricLabel(condition.metric)} ${ruleOperatorLabel(condition.operator)} ${formatNumber(condition.thresholdPercent)}%"
+    is RuleCondition.AbovePersonalBaseline -> "${ruleMetricLabel(condition.metric)} выше личной базы"
+    is RuleCondition.BelowPersonalBaseline -> "${ruleMetricLabel(condition.metric)} ниже личной базы"
+    is RuleCondition.And -> condition.conditions.joinToString(" И ") { describeRuleCondition(it) }
+    is RuleCondition.Or -> condition.conditions.joinToString(" ИЛИ ") { describeRuleCondition(it) }
+    is RuleCondition.Not -> "НЕ (${describeRuleCondition(condition.condition)})"
+}
+
+private fun ruleOperatorLabel(operator: NumericOperator): String = when (operator) {
+    NumericOperator.GREATER_THAN -> ">"
+    NumericOperator.GREATER_OR_EQUAL -> "≥"
+    NumericOperator.LESS_THAN -> "<"
+    NumericOperator.LESS_OR_EQUAL -> "≤"
+    NumericOperator.EQUAL -> "="
 }
 
 @Composable
