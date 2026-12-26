@@ -8,6 +8,8 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
 
 @Database(
     entities = [
@@ -87,9 +89,12 @@ abstract class MindsicDatabase : RoomDatabase() {
                 DATABASE_NAME
             ).addMigrations(MIGRATION_1_2).build()
             return try {
-                // Room validates its identity hash and schema only when the helper is opened.
-                // Do this before the old database is allowed to be discarded.
-                database.openHelper.writableDatabase
+                // get() is called from Compose's main thread. Open Room on IO so that
+                // validation does not violate Room's main-thread query policy.
+                // Keep the call synchronous here because startup must know whether rollback is needed.
+                runBlocking(Dispatchers.IO) {
+                    database.openHelper.writableDatabase
+                }
                 database
             } catch (error: Exception) {
                 database.close()
