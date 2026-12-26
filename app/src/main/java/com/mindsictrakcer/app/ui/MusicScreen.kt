@@ -16,7 +16,12 @@ import androidx.compose.ui.unit.sp
 import com.mindsictrakcer.app.data.db.*
 import com.mindsictrakcer.app.data.yandex.YandexConnectionState
 import com.mindsictrakcer.app.domain.analytics.StatisticalAnalysis
+import com.mindsictrakcer.app.domain.music.MusicEraAnalysis
+import com.mindsictrakcer.app.domain.music.MusicEraReadiness
+import com.mindsictrakcer.app.domain.music.MusicEraTransitionStatus
+import java.time.YearMonth
 import java.time.format.DateTimeFormatter
+import java.time.format.TextStyle
 import java.util.Locale
 
 @Composable
@@ -30,6 +35,9 @@ internal fun MusicScreen(
     moodMusicDays: List<MoodMusicDay>,
     latestSync: SyncHistoryEntity?,
     connectionState: YandexConnectionState,
+    musicEraAnalysis: MusicEraAnalysis,
+    musicEraLoading: Boolean,
+    musicEraError: String?,
     pageOffset: Int,
     onPage: (Int) -> Unit,
     onSync: () -> Unit,
@@ -99,6 +107,13 @@ internal fun MusicScreen(
         item { MusicRankCard("Исполнители", topArtists) }
         item { MusicRankCard("Часто встречающиеся треки", topTracks) }
         item {
+            MusicErasCard(
+                analysis = musicEraAnalysis,
+                loading = musicEraLoading,
+                error = musicEraError
+            )
+        }
+        item {
             Text("Музыка и эмоциональные оценки", fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
             Card(shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
                 Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -155,6 +170,112 @@ internal fun MusicScreen(
             }
         }
     }
+}
+
+@Composable
+private fun MusicErasCard(
+    analysis: MusicEraAnalysis,
+    loading: Boolean,
+    error: String?
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("Музыкальные эпохи", fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
+        Text(
+            "Смена профиля исполнителей за последние 36 календарных месяцев. Сегментация основана на устойчивом изменении распределения, а не на жанрах или длительности воспроизведения.",
+            fontSize = 11.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        when (analysis.readiness) {
+            MusicEraReadiness.NO_DATED_HISTORY ->
+                MusicEmpty("Нет музыкальных событий с известной календарной датой.")
+            MusicEraReadiness.INSUFFICIENT_HISTORY ->
+                MusicEmpty("Пока недостаточно данных для устойчивого сравнения. Для анализа нужны несколько месяцев с достаточным числом событий, активных дней и известных исполнителей.")
+            MusicEraReadiness.PROFILE_AVAILABLE ->
+                Text(
+                    "Профиль истории описан, но подтверждённая смена эпохи не обнаружена.",
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            MusicEraReadiness.PROFILE_CHANGES_DETECTED ->
+                Text(
+                    "Обнаружено устойчивое изменение профиля исполнителей.",
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.primary
+                )
+        }
+        if (loading) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+                CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 2.dp)
+            }
+        }
+        error?.let {
+            Text("Не удалось обновить анализ: $it", color = MaterialTheme.colorScheme.error, fontSize = 11.sp)
+        }
+        analysis.eras.forEachIndexed { index, era ->
+            Card(shape = RoundedCornerShape(16.dp)) {
+                Column(
+                    Modifier.fillMaxWidth().padding(13.dp),
+                    verticalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    Text("Период ${index + 1}", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                    Text(
+                        formatEraMonth(era.startMonth) + " — " + formatEraMonth(era.endMonth),
+                        fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(era.label, fontWeight = FontWeight.Medium, fontSize = 13.sp)
+                    Text(
+                        "${era.eventCount} событий истории · ${era.activeDays} активных дней · " +
+                            "${era.uniqueTracks} треков · ${era.uniqueArtists} исполнителей",
+                        fontSize = 11.sp
+                    )
+                    Text(
+                        "Покрытие исполнителей: ${era.artistCoverage?.let { String.format(Locale.getDefault(), "%.0f%%", it * 100.0) } ?: "—"}" +
+                            " · разнообразие: ${era.artistEntropyBits?.let { String.format(Locale.getDefault(), "%.2f бит", it) } ?: "—"}",
+                        fontSize = 11.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    if (era.topArtists.isNotEmpty()) {
+                        Text(
+                            "Чаще встречались: " + era.topArtists.take(3).joinToString(" · ") { "${it.first} (${it.second})" },
+                            fontSize = 11.sp
+                        )
+                    }
+                    if (!era.sufficientEvidence) {
+                        Text(
+                            "Этот отрезок показан как период данных, но выборка мала для устойчивой классификации музыкальной эпохи.",
+                            fontSize = 10.sp,
+                            color = MaterialTheme.colorScheme.tertiary
+                        )
+                    }
+                }
+            }
+        }
+        analysis.transitions.forEach { transition ->
+            val label = when (transition.status) {
+                MusicEraTransitionStatus.CONFIRMED -> "Подтверждённая смена профиля"
+                MusicEraTransitionStatus.PROVISIONAL -> "Предварительный сдвиг, не подтверждённый следующим месяцем"
+            }
+            Text(
+                "${label}: ${formatEraMonth(transition.previousMonth)} → ${formatEraMonth(transition.currentMonth)} " +
+                    "(расстояние профилей ${String.format(Locale.getDefault(), "%.2f", transition.profileDistance)}).",
+                fontSize = 11.sp,
+                color = if (transition.status == MusicEraTransitionStatus.CONFIRMED) {
+                    MaterialTheme.colorScheme.primary
+                } else MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        Text(
+            "Используются только события с известной датой. Неполная история API и отсутствие жанров ограничивают выводы; отсутствие событий в месяце не доказывает отсутствие прослушивания. Дистанция Jensen–Shannon сравнивает распределения исполнителей; это описательное изменение, не причинность.",
+            fontSize = 10.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+private fun formatEraMonth(month: YearMonth): String {
+    val name = month.month.getDisplayName(TextStyle.FULL, Locale.forLanguageTag("ru"))
+    return name.replaceFirstChar { it.titlecase(Locale.forLanguageTag("ru")) } + " " + month.year
 }
 
 @Composable
