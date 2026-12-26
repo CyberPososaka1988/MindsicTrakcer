@@ -8,6 +8,7 @@
 |---|---|---|---|---|---|
 | 2026-12-26 | Первый комплексный аудит | `feature/yandex-music-history` | `7e51f9fee8c81cdc76e748292a00980ad472daf1` | [TECHNICAL_AUDIT_2026-12-26.md](TECHNICAL_AUDIT_2026-12-26.md) | Сохранён; статический анализ и проверка доступного CI. Не является проверкой на физическом устройстве. |
 | 2026-12-26 | Follow-up: целостность данных | `feature/yandex-music-history` | `8496f1c4eda3732cb814e2dc5cf96b6f24897309` | [TECHNICAL_AUDIT_2026-12-26_DATA_INTEGRITY_FOLLOW_UP.md](TECHNICAL_AUDIT_2026-12-26_DATA_INTEGRITY_FOLLOW_UP.md) | Исправления CSV, Room migration и backup/restore сохранены; push #218 и PR #219 прошли. Физическое устройство и Room instrumentation не проверялись. |
+| 2026-12-26 | Follow-up: backup/restore integrity | `feature/yandex-music-history` | `d3e2048a2de1ff28d3d2d99bafee9434c113063a` | [TECHNICAL_AUDIT_2026-12-26_BACKUP_RESTORE_FOLLOW_UP.md](TECHNICAL_AUDIT_2026-12-26_BACKUP_RESTORE_FOLLOW_UP.md) | Симметричный лимит Export/Restore 512 MiB, rollback copy до Room validation; push #228 и PR #229 прошли. Runtime/crash instrumentation не проверялись. |
 
 ## 1. Назначение и главный принцип
 
