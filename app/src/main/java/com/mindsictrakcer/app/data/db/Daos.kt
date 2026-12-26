@@ -244,6 +244,12 @@ interface NotificationHistoryDao {
 
     @Query("SELECT COUNT(*) FROM notification_history WHERE sent_at_epoch_ms >= :startEpochMs")
     suspend fun countSince(startEpochMs: Long): Int
+
+    @Query("SELECT * FROM notification_history WHERE category = 'RULE_PENDING' ORDER BY sent_at_epoch_ms ASC LIMIT 25")
+    suspend fun getPendingDelivery(): List<NotificationHistoryEntity>
+
+    @Query("UPDATE notification_history SET category = 'RULE' WHERE id = :id AND category = 'RULE_PENDING'")
+    suspend fun markDelivered(id: String): Int
 }
 
 @Dao
