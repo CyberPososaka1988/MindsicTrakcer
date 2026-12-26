@@ -23,7 +23,9 @@ This is an active, incomplete implementation of the original 29-section specific
 
 **Important semantics:** music counts are imported history events, not verified completed plays. Yandex history currently provides calendar-day precision; exact playback time, played duration, within-day order and sessions are not inferred. Track duration is not played duration. A successful prior sync does not prove that the token remains valid today.
 
-- A user-facing diagnostic report action is available under **More → Отчёт об ошибке**. It shares app version, device/Android version, record counts and latest sync status; it excludes token, track titles/artists and emotional values. The user chooses the receiving app and can add an error description.\n\n## Not implemented / not verified
+- A user-facing diagnostic report action is available under **More → Отчёт об ошибке**. It shares app version, device/Android version, record counts and latest sync status; it excludes token, track titles/artists and emotional values. The user chooses the receiving app and can add an error description.
+
+## Not implemented / not verified
 
 The project does not yet satisfy the full original specification. In particular, a WorkManager Yandex sync worker and unique periodic scheduler now exist with a DataStore-backed HH:MM:SS interval setting (maximum 336 hours), a 24-hour default, network constraint, 15-minute platform minimum and exponential retry; other settings are not implemented; no NotificationChannel/delivery pipeline/Notification Center (a pure template renderer exists); no report UI/save/export (the pure period aggregation engine exists), calendar, insights engine, Personal Baseline, Music Eras, rule AST/evaluator, experiments UI/runner, saved custom studies, configurable dashboards or password-encrypted backup. Several entities exist without complete feature workflows. There is no confirmed full CI pass for the latest branch SHA or physical-device validation on TECNO CL6 / Android 16.
 
