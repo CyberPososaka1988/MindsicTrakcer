@@ -9,21 +9,21 @@ This is an active, incomplete implementation of the original 29-section specific
 - Compose app with Home, Music, Records, Analytics and More destinations.
 - Room schema v2, indexes and migration 1→2.
 - Mind Tracker CSV share/open flow, preview, parsing of UTF-8/UTF-16 BOM and Windows-1251 fallback, comma/semicolon/tab delimiters, quoted/multiline fields, date parsing, and storage of only mood, energy and stress. Missing values remain null.
-- Import batch audit and insert-ignore deduplication.
+- Import batch audit, idempotent repeat-import detection, and conservative correction of an existing row when the same source filename, row number and local timestamp are found. Ambiguous/changed timestamps are retained as separate rows rather than overwritten.
 - AES-GCM Yandex token storage using Android Keystore.
 - Read-only Yandex Music adapter for account status and day-based music history. User confirmed a real-token validation and successful history sync in an earlier session. A transient API validation failure preserves the stored token and allows retry/manual sync. The API is unofficial and subject to change.
 - Manual sync into Room, sync audit counters, unique local deduplication key.
 - Music overview, unique track/artist counts, top artists/tracks, daily event counts and history paging (50 rows).
-- Same-calendar-day music/emotion association. Numeric coefficients are suppressed below the original specification's minimum of 8 matched dates; Pearson and Spearman are shown with evidence-level wording when sufficient observations exist. A pure Kotlin statistical utility also supports explicit whole-day lag alignment and Benjamini–Hochberg p-value adjustment (the app does not currently claim inferential p-values).
+- Same-calendar-day music/emotion association is displayed on the Analytics screen using the number of imported history events and daily mean mood/energy/stress. Pearson and Spearman are suppressed below 8 matched days. Results are descriptive associations, not causation; no p-values or significance claims are made. Whole-day lag alignment and Benjamini–Hochberg utility are available in the domain layer, but no inferential time-series model is claimed.
 - Descriptive mood/energy/stress summaries.
 - Pure notification template variable renderer with safe missing-value fallback/omission and unit tests; Android notification delivery is not implemented.
 - Typed local rule evaluator for AND/OR/NOT, numeric comparisons, percent changes and personal-baseline comparisons, with unit tests; rule editor/persistence/scheduling are not implemented.
 - Date-bounded report aggregation from Room records with event counts, unique tracks/artists, top lists and daily mood/energy/stress, preserving missing-day gaps; UI, saved reports and export remain outstanding.
-- ZIP database backup with manifest, SHA-256 integrity verification, SQLite integrity check and rollback attempt. Password encryption is not implemented.
+- ZIP database backup with manifest, SHA-256 integrity verification and SQLite integrity checks. Android 10+ uses `VACUUM INTO` for a consistent live database snapshot; API 26–28 use WAL checkpoint fallback. The backup also carries the sync interval setting. Interrupted restore is recovered from the `.previous` database on next app startup. Password encryption is not implemented.
 
 **Important semantics:** music counts are imported history events, not verified completed plays. Yandex history currently provides calendar-day precision; exact playback time, played duration, within-day order and sessions are not inferred. Track duration is not played duration. A successful prior sync does not prove that the token remains valid today.
 
-## Not implemented / not verified
+- A user-facing diagnostic report action is available under **More → Отчёт об ошибке**. It shares app version, device/Android version, record counts and latest sync status; it excludes token, track titles/artists and emotional values. The user chooses the receiving app and can add an error description.\n\n## Not implemented / not verified
 
 The project does not yet satisfy the full original specification. In particular, a WorkManager Yandex sync worker and unique periodic scheduler now exist with a DataStore-backed HH:MM:SS interval setting (maximum 336 hours), a 24-hour default, network constraint, 15-minute platform minimum and exponential retry; other settings are not implemented; no NotificationChannel/delivery pipeline/Notification Center (a pure template renderer exists); no report UI/save/export (the pure period aggregation engine exists), calendar, insights engine, Personal Baseline, Music Eras, rule AST/evaluator, experiments UI/runner, saved custom studies, configurable dashboards or password-encrypted backup. Several entities exist without complete feature workflows. There is no confirmed full CI pass for the latest branch SHA or physical-device validation on TECNO CL6 / Android 16.
 
@@ -33,7 +33,7 @@ Open the repository in Android Studio with JDK 17, Android SDK Platform 36 and G
 
 ## CSV import
 
-In **More → Select CSV**, choose the official Mind Tracker export, inspect preview and confirm. Only mood, energy and stress are copied. The source file and all other columns are not stored. Re-imports are deduplicated by timestamp + the three target values. Automatic column mapping is implemented for known headers; manual mapping for arbitrary headers is not yet available. Observed min/max are sample ranges, not declared scale boundaries.
+In **More → Select CSV**, choose the official Mind Tracker export, inspect preview and confirm. Only mood, energy and stress are copied. The source file and all other columns are not stored. Identical re-imports are deduplicated by the row fingerprint. If a row is corrected, the importer updates it only when the same source filename, row number and local timestamp identify an existing row. If identity is ambiguous or the timestamp changed, the old record is preserved and a separate row is inserted; this conservative behavior avoids overwriting a different observation. Automatic column mapping is implemented for known headers; manual mapping for arbitrary headers is not yet available. Observed min/max are sample ranges, not declared scale boundaries.
 
 ## Yandex Music
 
@@ -41,7 +41,7 @@ The adapter is in `app/src/main/java/com/mindsictrakcer/app/data/yandex`. It val
 
 ## Backup
 
-**More → Create backup** creates a ZIP containing the SQLite database and manifest. Restore checks format version, SHA-256 and SQLite integrity before attempting replacement. Current backup format v1 supports Room schema v1–v2. Optional password encryption, a complete compatibility matrix and a verified cross-device restore are outstanding.
+**More → Create backup** creates a ZIP containing the SQLite database and manifest. Restore checks format version, SHA-256 and SQLite integrity before attempting replacement. The manifest includes the sync interval. On next startup, an interrupted file swap is recovered from the preserved previous database. Current backup format v1 supports Room schema v1–v2. Optional password encryption, a complete compatibility matrix and a verified cross-device restore are outstanding.
 
 ## Privacy
 
