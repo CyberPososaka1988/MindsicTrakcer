@@ -34,6 +34,7 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -71,6 +72,7 @@ import androidx.compose.ui.unit.sp
 import com.mindsictrakcer.app.data.backup.DatabaseBackupManager
 import com.mindsictrakcer.app.data.db.MindsicDatabase
 import com.mindsictrakcer.app.data.db.MoodEntryEntity
+import com.mindsictrakcer.app.data.db.MarkerEntity
 import com.mindsictrakcer.app.data.importer.CsvImportPreview
 import com.mindsictrakcer.app.data.importer.MindTrackerCsvImporter
 import com.mindsictrakcer.app.data.importer.MoodImportRepository
@@ -78,6 +80,7 @@ import com.mindsictrakcer.app.data.importer.SyncInterval
 import com.mindsictrakcer.app.data.settings.SettingsRepository
 import com.mindsictrakcer.app.domain.analytics.DescriptiveAnalytics
 import com.mindsictrakcer.app.domain.analytics.StatisticalAnalysis
+import com.mindsictrakcer.app.domain.markers.MarkerInputValidator
 import com.mindsictrakcer.app.security.TokenVault
 import com.mindsictrakcer.app.data.yandex.HttpYandexMusicDataSource
 import com.mindsictrakcer.app.data.yandex.YandexConnectionState
@@ -104,6 +107,7 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
     val context = LocalContext.current
     val database = remember { MindsicDatabase.get(context) }
     val entries by database.moodEntryDao().observeAll().collectAsState(initial = emptyList())
+    val markers by database.markerDao().observeAll().collectAsState(initial = emptyList())
     val batches by database.importBatchDao().observeAll().collectAsState(initial = emptyList())
     val listeningDao = database.listeningEventDao()
     val musicOverview by listeningDao.observeOverview().collectAsState(initial = com.mindsictrakcer.app.data.db.ListeningOverview(0, 0, 0))
@@ -245,7 +249,30 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
                     },
                     onOpenSettings = { selectedTab = 4 }
                 )
-                2 -> RecordsScreen(entries)
+                2 -> RecordsScreen(
+                    entries = entries,
+                    markers = markers,
+                    onSaveMarker = { marker ->
+                        scope.launch {
+                            try {
+                                withContext(Dispatchers.IO) { database.markerDao().insert(marker) }
+                                toast(context, "Метка сохранена.")
+                            } catch (error: Exception) {
+                                toast(context, "Не удалось сохранить метку: ${error.message}")
+                            }
+                        }
+                    },
+                    onDeleteMarker = { id ->
+                        scope.launch {
+                            try {
+                                withContext(Dispatchers.IO) { database.markerDao().deleteById(id) }
+                                toast(context, "Метка удалена.")
+                            } catch (error: Exception) {
+                                toast(context, "Не удалось удалить метку: ${error.message}")
+                            }
+                        }
+                    }
+                )
                 3 -> AnalyticsScreen(entries, moodMusicDays)
                 else -> MoreScreen(
                     entryCount = entries.size,
@@ -442,7 +469,27 @@ private fun HomeScreen(
 }
 
 @Composable
-private fun RecordsScreen(entries: List<MoodEntryEntity>) {
+private fun RecordsScreen(
+    entries: List<MoodEntryEntity>,
+    markers: List<MarkerEntity>,
+    onSaveMarker: (MarkerEntity) -> Unit,
+    onDeleteMarker: (String) -> Unit
+) {
+    var markerTitle by rememberSaveable { mutableStateOf("") }
+    var markerDateTime by rememberSaveable { mutableStateOf(LocalDateTime.now().withNano(0).toString()) }
+    var markerDescription by rememberSaveable { mutableStateOf("") }
+    var editingMarkerId by rememberSaveable { mutableStateOf<String?>(null) }
+    var markerValidationError by remember { mutableStateOf<String?>(null) }
+    var pendingDeleteMarker by remember { mutableStateOf<MarkerEntity?>(null) }
+
+    fun clearMarkerForm() {
+        markerTitle = ""
+        markerDateTime = LocalDateTime.now().withNano(0).toString()
+        markerDescription = ""
+        editingMarkerId = null
+        markerValidationError = null
+    }
+
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(20.dp),
@@ -450,7 +497,94 @@ private fun RecordsScreen(entries: List<MoodEntryEntity>) {
     ) {
         item {
             Text("Записи", fontSize = 26.sp, fontWeight = FontWeight.SemiBold)
-            Text("Сохранены только три целевых показателя.", color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.65f), fontSize = 13.sp)
+            Text("Импортированные оценки и пользовательские метки.", color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.65f), fontSize = 13.sp)
+        }
+        item {
+            Card(shape = RoundedCornerShape(20.dp)) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                    Text(if (editingMarkerId == null) "Новая метка" else "Редактирование метки", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                    OutlinedTextField(
+                        value = markerTitle,
+                        onValueChange = { markerTitle = it; markerValidationError = null },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        label = { Text("Название события") }
+                    )
+                    OutlinedTextField(
+                        value = markerDateTime,
+                        onValueChange = { markerDateTime = it; markerValidationError = null },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        label = { Text("Локальная дата и время (ISO 8601)") },
+                        supportingText = { Text("Например: 2026-12-26T18:30:00. Часовой пояс не добавляется и время не пересчитывается.") }
+                    )
+                    OutlinedTextField(
+                        value = markerDescription,
+                        onValueChange = { markerDescription = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        minLines = 2,
+                        label = { Text("Описание (необязательно)") }
+                    )
+                    markerValidationError?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp) }
+                    Button(
+                        onClick = {
+                            val validation = MarkerInputValidator.validate(markerTitle, markerDateTime)
+                            if (validation != null) {
+                                markerValidationError = validation
+                            } else {
+                                val existing = markers.firstOrNull { it.id == editingMarkerId }
+                                onSaveMarker(
+                                    MarkerEntity(
+                                        id = existing?.id ?: java.util.UUID.randomUUID().toString(),
+                                        occurredAtLocal = LocalDateTime.parse(markerDateTime.trim()).toString(),
+                                        title = markerTitle.trim(),
+                                        description = markerDescription.trim().ifBlank { null },
+                                        createdAtEpochMs = existing?.createdAtEpochMs ?: System.currentTimeMillis()
+                                    )
+                                )
+                                clearMarkerForm()
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(if (editingMarkerId == null) "Сохранить метку" else "Сохранить изменения")
+                    }
+                    if (editingMarkerId != null) {
+                        TextButton(onClick = ::clearMarkerForm, modifier = Modifier.fillMaxWidth()) { Text("Отмена редактирования") }
+                    }
+                }
+            }
+        }
+        item {
+            Text("Метки и события · ${markers.size}", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+        }
+        if (markers.isEmpty()) {
+            item { EmptyCard("Метки пока не добавлены", "Создай событие, чтобы отмечать важные даты и сопоставлять их с динамикой записей.") }
+        } else {
+            items(markers, key = { it.id }) { marker ->
+                Card(shape = RoundedCornerShape(18.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                        Text(marker.title, fontWeight = FontWeight.SemiBold)
+                        Text(formatDateTime(marker.occurredAtLocal), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        marker.description?.takeIf { it.isNotBlank() }?.let { Text(it, fontSize = 13.sp) }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            TextButton(onClick = {
+                                editingMarkerId = marker.id
+                                markerTitle = marker.title
+                                markerDateTime = marker.occurredAtLocal
+                                markerDescription = marker.description.orEmpty()
+                                markerValidationError = null
+                            }) { Text("Изменить") }
+                            TextButton(onClick = { pendingDeleteMarker = marker }) { Text("Удалить", color = MaterialTheme.colorScheme.error) }
+                        }
+                    }
+                }
+            }
+        }
+        item {
+            HorizontalDivider()
+            Text("Импортированные оценки", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+            Text("Эти записи получены из CSV и здесь не редактируются.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (entries.isEmpty()) item { EmptyCard("Записей пока нет", "Импортируй CSV Mind Tracker в разделе «Ещё».") }
         items(entries, key = { it.id }) { entry ->
@@ -465,6 +599,24 @@ private fun RecordsScreen(entries: List<MoodEntryEntity>) {
                 }
             }
         }
+    }
+
+    pendingDeleteMarker?.let { marker ->
+        AlertDialog(
+            onDismissRequest = { pendingDeleteMarker = null },
+            title = { Text("Удалить метку?") },
+            text = { Text("«${marker.title}» будет удалена из локальной базы.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    onDeleteMarker(marker.id)
+                    if (editingMarkerId == marker.id) clearMarkerForm()
+                    pendingDeleteMarker = null
+                }) { Text("Удалить", color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingDeleteMarker = null }) { Text("Отмена") }
+            }
+        )
     }
 }
 

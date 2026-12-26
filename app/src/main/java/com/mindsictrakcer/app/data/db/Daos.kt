@@ -184,4 +184,7 @@ interface MarkerDao {
 
     @Query("SELECT * FROM markers ORDER BY occurred_at_local DESC")
     fun observeAll(): Flow<List<MarkerEntity>>
+
+    @Query("DELETE FROM markers WHERE id = :id")
+    suspend fun deleteById(id: String)
 }
