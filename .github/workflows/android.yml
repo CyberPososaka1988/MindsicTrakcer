@@ -98,3 +98,39 @@ jobs:
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
+
+
+  publish-beta-apk:
+    name: Publish direct beta APK
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/feature/yandex-music-history' }}
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+
+    steps:
+      - name: Download the APK built by this workflow run
+        uses: actions/download-artifact@v4
+        with:
+          name: MindsicTrakcer-debug
+          path: artifacts
+
+      - name: Publish raw APK as a versioned prerelease asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk="$(find artifacts -type f -name '*.apk' -print -quit)"
+          if [[ -z "$apk" ]]; then
+            echo "Debug APK artifact does not contain an APK file." >&2
+            exit 1
+          fi
+          short_sha="${GITHUB_SHA:0:12}"
+          tag="beta-${short_sha}"
+          gh release create "$tag" "$apk" \
+            --target "$GITHUB_SHA" \
+            --title "Mindsic Tracker Beta ${short_sha}" \
+            --notes "Debug APK built by GitHub Actions from commit ${GITHUB_SHA}. This is a debug build, not a signed production release." \
+            --prerelease
