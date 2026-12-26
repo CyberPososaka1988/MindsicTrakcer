@@ -2778,7 +2778,7 @@ private fun ExperimentManagerCard(
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             TextButton(
-                                enabled = snapshot != null && runningId == null && saving,
+                                enabled = snapshot != null && runningId == null && deletingId == null && !saving,
                                 onClick = {
                                     val def = snapshot?.definition ?: return@TextButton
                                     editingId = experiment.id
