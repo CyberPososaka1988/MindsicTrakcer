@@ -305,6 +305,12 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
     var busy by remember { mutableStateOf(false) }
     var statusMessage by remember { mutableStateOf<String?>(null) }
 
+    LaunchedEffect(selectedTab) {
+        if (selectedTab == 5) {
+            systemNotificationsAllowed.value = AndroidNotificationDispatcher.hasPermission(context)
+        }
+    }
+
     fun loadCsv(uri: Uri, mapping: CsvColumnMapping? = null) {
         pendingCsvUri = uri
         preview = null
@@ -516,7 +522,14 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                             notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                         } else {
-                            scope.launch { RuleNotificationService.flushPending(context, database) }
+                            runCatching {
+                                context.startActivity(
+                                    Intent("android.settings.APP_NOTIFICATION_SETTINGS")
+                                        .putExtra("android.provider.extra.APP_PACKAGE", context.packageName)
+                                )
+                            }.onFailure {
+                                toast(context, "Открой системные настройки уведомлений для Mindsic Tracker.")
+                            }
                         }
                     },
                     busy = busy,
