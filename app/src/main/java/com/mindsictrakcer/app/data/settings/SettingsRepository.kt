@@ -15,6 +15,26 @@ class SettingsRepository(private val context: Context) {
         preferences[SYNC_INTERVAL] ?: DEFAULT_SYNC_INTERVAL
     }
 
+    val ruleNotificationsEnabled: Flow<Boolean> = context.mindsicSettings.data.map { preferences ->
+        preferences[RULE_NOTIFICATIONS_ENABLED] ?: false
+    }
+
+    val notificationQuietHoursEnabled: Flow<Boolean> = context.mindsicSettings.data.map { preferences ->
+        preferences[NOTIFICATION_QUIET_HOURS_ENABLED] ?: true
+    }
+
+    val notificationQuietHoursStart: Flow<String> = context.mindsicSettings.data.map { preferences ->
+        preferences[NOTIFICATION_QUIET_HOURS_START] ?: DEFAULT_QUIET_HOURS_START
+    }
+
+    val notificationQuietHoursEnd: Flow<String> = context.mindsicSettings.data.map { preferences ->
+        preferences[NOTIFICATION_QUIET_HOURS_END] ?: DEFAULT_QUIET_HOURS_END
+    }
+
+    val ruleCheckInterval: Flow<String> = context.mindsicSettings.data.map { preferences ->
+        preferences[RULE_CHECK_INTERVAL] ?: DEFAULT_RULE_CHECK_INTERVAL
+    }
+
     suspend fun setSyncInterval(value: String) {
         SyncInterval.parse(value)
         context.mindsicSettings.edit { preferences ->
@@ -22,8 +42,39 @@ class SettingsRepository(private val context: Context) {
         }
     }
 
+    suspend fun setRuleNotificationsEnabled(enabled: Boolean) {
+        context.mindsicSettings.edit { preferences ->
+            preferences[RULE_NOTIFICATIONS_ENABLED] = enabled
+        }
+    }
+
+    suspend fun setNotificationQuietHours(enabled: Boolean, start: String, end: String) {
+        java.time.LocalTime.parse(start.trim())
+        java.time.LocalTime.parse(end.trim())
+        context.mindsicSettings.edit { preferences ->
+            preferences[NOTIFICATION_QUIET_HOURS_ENABLED] = enabled
+            preferences[NOTIFICATION_QUIET_HOURS_START] = start.trim()
+            preferences[NOTIFICATION_QUIET_HOURS_END] = end.trim()
+        }
+    }
+
+    suspend fun setRuleCheckInterval(value: String) {
+        SyncInterval.parse(value)
+        context.mindsicSettings.edit { preferences ->
+            preferences[RULE_CHECK_INTERVAL] = value.trim()
+        }
+    }
+
     companion object {
         const val DEFAULT_SYNC_INTERVAL = "24:00:00"
+        const val DEFAULT_RULE_CHECK_INTERVAL = "24:00:00"
+        const val DEFAULT_QUIET_HOURS_START = "22:00"
+        const val DEFAULT_QUIET_HOURS_END = "08:00"
         private val SYNC_INTERVAL = stringPreferencesKey("yandex_sync_interval")
+        private val RULE_NOTIFICATIONS_ENABLED = androidx.datastore.preferences.core.booleanPreferencesKey("rule_notifications_enabled")
+        private val NOTIFICATION_QUIET_HOURS_ENABLED = androidx.datastore.preferences.core.booleanPreferencesKey("notification_quiet_hours_enabled")
+        private val NOTIFICATION_QUIET_HOURS_START = stringPreferencesKey("notification_quiet_hours_start")
+        private val NOTIFICATION_QUIET_HOURS_END = stringPreferencesKey("notification_quiet_hours_end")
+        private val RULE_CHECK_INTERVAL = stringPreferencesKey("rule_check_interval")
     }
 }
