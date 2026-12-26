@@ -77,6 +77,7 @@ import com.mindsictrakcer.app.data.backup.DatabaseBackupManager
 import com.mindsictrakcer.app.data.db.MindsicDatabase
 import com.mindsictrakcer.app.data.db.ListeningEventEntity
 import com.mindsictrakcer.app.data.db.InsightEntity
+import com.mindsictrakcer.app.data.db.SavedReportEntity
 import com.mindsictrakcer.app.data.db.MoodEntryEntity
 import com.mindsictrakcer.app.data.db.MarkerEntity
 import com.mindsictrakcer.app.data.importer.CsvImportPreview
@@ -99,6 +100,7 @@ import com.mindsictrakcer.app.domain.markers.MarkerInputValidator
 import com.mindsictrakcer.app.domain.reports.PeriodReport
 import com.mindsictrakcer.app.domain.reports.PeriodReportCsvExporter
 import com.mindsictrakcer.app.domain.reports.PeriodReportEngine
+import com.mindsictrakcer.app.domain.reports.PeriodReportSnapshotCodec
 import com.mindsictrakcer.app.security.TokenVault
 import com.mindsictrakcer.app.data.yandex.HttpYandexMusicDataSource
 import com.mindsictrakcer.app.data.yandex.YandexConnectionState
@@ -130,6 +132,7 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
     val entries by database.moodEntryDao().observeAll().collectAsState(initial = emptyList())
     val markers by database.markerDao().observeAll().collectAsState(initial = emptyList())
     val insights by database.insightDao().observeAll().collectAsState(initial = emptyList())
+    val savedReports by database.savedReportDao().observeAll().collectAsState(initial = emptyList())
     val batches by database.importBatchDao().observeAll().collectAsState(initial = emptyList())
     val listeningDao = database.listeningEventDao()
     val musicOverview by listeningDao.observeOverview().collectAsState(initial = com.mindsictrakcer.app.data.db.ListeningOverview(0, 0, 0))
@@ -373,6 +376,7 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
                     }
                 )
                 4 -> ReportsScreen(
+                    savedReports = savedReports,
                     onBuildReport = { startDate, endDate ->
                         withContext(Dispatchers.IO) {
                             val events = database.listeningEventDao().getForPeriod(startDate.toString(), endDate.toString())
@@ -383,6 +387,23 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
                     onExportReport = { report ->
                         pendingReportCsv = PeriodReportCsvExporter.toCsv(report)
                         reportExportPicker.launch("mindsic-report-${report.startDate}-${report.endDate}.csv")
+                    },
+                    onSaveReport = { report ->
+                        withContext(Dispatchers.IO) {
+                            database.savedReportDao().insert(
+                                SavedReportEntity(
+                                    id = java.util.UUID.randomUUID().toString(),
+                                    title = "Отчёт ${report.startDate} — ${report.endDate}",
+                                    periodStart = report.startDate.toString(),
+                                    periodEnd = report.endDate.toString(),
+                                    reportJson = PeriodReportSnapshotCodec.encode(report),
+                                    createdAtEpochMs = System.currentTimeMillis()
+                                )
+                            )
+                        }
+                    },
+                    onDeleteSavedReport = { id ->
+                        withContext(Dispatchers.IO) { database.savedReportDao().deleteById(id) }
                     }
                 )
                 else -> MoreScreen(
