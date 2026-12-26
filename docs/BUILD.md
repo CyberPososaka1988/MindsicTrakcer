@@ -45,24 +45,24 @@ The workflow runs AAR metadata validation, AndroidX/Compose dependency audit, `:
 
 ### Latest verified source revision
 
-Source commit: `d08f74483d329f269fc6e3664f20b32b2fce2467`
+Source commit: `ccf71da3d6e4948d401116ae8b0a19a1d30a3280`
 
 | Run | Event | Terminal result | Debug artifact |
 |---|---|---|---|
-| [#458](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52014816397) | push | success | ID `17938196379`, ZIP size 19,938,711 bytes; expires 2027-01-09 |
-| [#459](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52014823271) | pull_request | success | ID `17938581685`, ZIP size 19,938,713 bytes; expires 2027-01-09 |
+| [#466](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52016451462) | push | success | ID `17938718842`, ZIP size 19,938,712 bytes; expires 2027-01-09 22:18:22 UTC |
+| [#467](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52016457537) | pull_request | success | ID `17938691705`, ZIP size 19,938,711 bytes; expires 2027-01-09 22:17:34 UTC |
 
 Both runs completed the AAR audit, AndroidX/Compose audit, unit tests, Debug APK assembly and artifact upload. The push run also completed direct beta publication.
 
 ### Published APK evidence
 
 - File: `app-debug.apk`
-- Source commit: `d08f74483d329f269fc6e3664f20b32b2fce2467`
-- Release tag: `beta-d08f74483d32`
-- Asset ID: `948858306`
+- Source commit: `ccf71da3d6e4948d401116ae8b0a19a1d30a3280`
+- Release tag: `beta-ccf71da3d6e4`
+- Asset ID: `948918690`
 - Size: `20,735,774` bytes
-- SHA-256: `b8c60188f8dc6ada19bb82dd3caab1557983342d8b0d1eb2882c506b2c35cc26`
-- Download: [app-debug.apk](https://github.com/CyberPososaka1988/MindsicTrakcer/releases/download/beta-d08f74483d32/app-debug.apk)
+- SHA-256: `dcc66008f4bc7a2511bedc5b7cd8c6d14b7b3e8696dc6032ba02ba26b8fda920`
+- Download: [app-debug.apk](https://github.com/CyberPososaka1988/MindsicTrakcer/releases/download/beta-ccf71da3d6e4/app-debug.apk)
 
 This is a **Debug APK**, not a signed production Release APK. CI artifact ZIP size is not the APK file size. Do not substitute the artifact archive's size for the APK size.
 
