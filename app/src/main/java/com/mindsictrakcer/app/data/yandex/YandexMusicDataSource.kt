@@ -135,7 +135,7 @@ class HttpYandexMusicDataSource(initialToken: String? = null) : YandexMusicDataS
         }
     }
 
-    private fun parseHistory(result: JSONObject): YandexHistoryPage {
+    internal fun parseHistory(result: JSONObject): YandexHistoryPage {
         val tabs = result.optJSONArray("historyTabs")
             ?: result.optJSONArray("history_tabs")
             ?: JSONArray()
