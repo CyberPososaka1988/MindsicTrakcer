@@ -40,6 +40,13 @@ interface MoodEntryDao {
     @Query("SELECT * FROM mood_entries ORDER BY occurred_at_local DESC, source_row_number DESC")
     suspend fun getAll(): List<MoodEntryEntity>
 
+    @Query("""
+        SELECT * FROM mood_entries
+        WHERE substr(occurred_at_local, 1, 10) BETWEEN :startDate AND :endDate
+        ORDER BY occurred_at_local ASC, source_row_number ASC
+    """)
+    suspend fun getForPeriod(startDate: String, endDate: String): List<MoodEntryEntity>
+
     @Query("SELECT COUNT(*) FROM mood_entries")
     fun observeCount(): Flow<Int>
 
@@ -85,6 +92,13 @@ interface ListeningEventDao {
 
     @Query("SELECT * FROM listening_events ORDER BY COALESCE(occurred_date, '') DESC, received_at_epoch_ms DESC LIMIT :limit OFFSET :offset")
     fun observePage(limit: Int, offset: Int): Flow<List<ListeningEventEntity>>
+
+    @Query("""
+        SELECT * FROM listening_events
+        WHERE occurred_date BETWEEN :startDate AND :endDate
+        ORDER BY occurred_date ASC, received_at_epoch_ms ASC
+    """)
+    suspend fun getForPeriod(startDate: String, endDate: String): List<ListeningEventEntity>
 
     @Query("SELECT COUNT(*) FROM listening_events")
     fun observeCount(): Flow<Int>
