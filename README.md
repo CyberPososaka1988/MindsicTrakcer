@@ -7,9 +7,9 @@ This is an active, incomplete implementation of the original 29-section specific
 ## Verified implementation scope
 
 - Compose app with Home, Music, Records, Analytics and More destinations.
-- Room schema v2, indexes and migration 1→2.
+- Room schema v2, indexes and migration 1→2. Migration preserves rows with colliding legacy deduplication keys by assigning a deterministic migration suffix before creating the unique index.
 - Mind Tracker CSV share/open flow, preview, parsing of UTF-8/UTF-16 BOM and Windows-1251 fallback, comma/semicolon/tab delimiters, quoted/multiline fields, date parsing, and storage of only mood, energy and stress. Missing values remain null.
-- Import batch audit, idempotent repeat-import detection, and conservative correction of an existing row when the same source filename, row number and local timestamp are found. Ambiguous/changed timestamps are retained as separate rows rather than overwritten.
+- Import batch audit, idempotent repeat-import detection, and conservative correction of an existing row when the same source filename, row number and local timestamp are found. If a corrected fingerprint collides with another row, the previous observation is retained and counted as a duplicate rather than deleted. Ambiguous/changed timestamps are retained as separate rows rather than overwritten.
 - AES-GCM Yandex token storage using Android Keystore.
 - Read-only Yandex Music adapter for account status and day-based music history. User confirmed a real-token validation and successful history sync in an earlier session. A transient API validation failure preserves the stored token and allows retry/manual sync. The API is unofficial and subject to change.
 - Manual sync into Room, sync audit counters, unique local deduplication key.
@@ -19,7 +19,7 @@ This is an active, incomplete implementation of the original 29-section specific
 - Pure notification template variable renderer with safe missing-value fallback/omission and unit tests; Android notification delivery is not implemented.
 - Typed local rule evaluator for AND/OR/NOT, numeric comparisons, percent changes and personal-baseline comparisons, with unit tests; rule editor/persistence/scheduling are not implemented.
 - Date-bounded report aggregation from Room records with event counts, unique tracks/artists, top lists and daily mood/energy/stress, preserving missing-day gaps; UI, saved reports and export remain outstanding.
-- ZIP database backup with manifest, SHA-256 integrity verification and SQLite integrity checks. Android 10+ uses `VACUUM INTO` for a consistent live database snapshot; API 26–28 use WAL checkpoint fallback. The backup also carries the sync interval setting. Interrupted restore is recovered from the `.previous` database on next app startup. Password encryption is not implemented.
+- ZIP database backup with manifest, SHA-256 integrity verification and SQLite integrity checks. Android 10+ uses `VACUUM INTO` for a consistent live database snapshot; API 26–28 copy the database and WAL under a Room transaction, then checkpoint and validate the private snapshot. Restore retains `.previous` until Room opens and validates the restored schema; ordinary startup remains lazy. A legacy manifest without `syncInterval` preserves the current DataStore value. Password encryption is not implemented.
 
 **Important semantics:** music counts are imported history events, not verified completed plays. Yandex history currently provides calendar-day precision; exact playback time, played duration, within-day order and sessions are not inferred. Track duration is not played duration. A successful prior sync does not prove that the token remains valid today.
 
@@ -27,7 +27,7 @@ This is an active, incomplete implementation of the original 29-section specific
 
 ## Not implemented / not verified
 
-The project does not yet satisfy the full original specification. In particular, a WorkManager Yandex sync worker and unique periodic scheduler now exist with a DataStore-backed HH:MM:SS interval setting (maximum 336 hours), a 24-hour default, network constraint, 15-minute platform minimum and exponential retry; other settings are not implemented; no NotificationChannel/delivery pipeline/Notification Center (a pure template renderer exists); no report UI/save/export (the pure period aggregation engine exists), calendar, insights engine, Personal Baseline, Music Eras, rule AST/evaluator, experiments UI/runner, saved custom studies, configurable dashboards or password-encrypted backup. Several entities exist without complete feature workflows. There is no confirmed full CI pass for the latest branch SHA or physical-device validation on TECNO CL6 / Android 16.
+The project does not yet satisfy the full original specification. In particular, a WorkManager Yandex sync worker and unique periodic scheduler now exist with a DataStore-backed HH:MM:SS interval setting (maximum 336 hours), a 24-hour default, network constraint, 15-minute platform minimum and exponential retry; other settings are not implemented; no NotificationChannel/delivery pipeline/Notification Center (a pure template renderer exists); no report UI/save/export (the pure period aggregation engine exists), calendar, insights engine, Personal Baseline, Music Eras, rule AST/evaluator, experiments UI/runner, saved custom studies, configurable dashboards or password-encrypted backup. Several entities exist without complete feature workflows. The latest code SHA `8496f1c4eda3732cb814e2dc5cf96b6f24897309` passed push Run #218 and PR Run #219, including unit tests, Debug APK assembly and artifact upload. Physical-device validation on TECNO CL6 / Android 16 remains outstanding.
 
 ## Build
 
@@ -35,7 +35,7 @@ Open the repository in Android Studio with JDK 17, Android SDK Platform 36 and G
 
 ## CSV import
 
-In **More → Select CSV**, choose the official Mind Tracker export, inspect preview and confirm. Only mood, energy and stress are copied. The source file and all other columns are not stored. Identical re-imports are deduplicated by the row fingerprint. If a row is corrected, the importer updates it only when the same source filename, row number and local timestamp identify an existing row. If identity is ambiguous or the timestamp changed, the old record is preserved and a separate row is inserted; this conservative behavior avoids overwriting a different observation. Automatic column mapping is implemented for known headers; manual mapping for arbitrary headers is not yet available. Observed min/max are sample ranges, not declared scale boundaries.
+In **More → Select CSV**, choose the official Mind Tracker export, inspect preview and confirm. Only mood, energy and stress are copied. The source file and all other columns are not stored. Identical re-imports are deduplicated by the row fingerprint. If a row is corrected, the importer updates it only when the same source filename, row number and local timestamp identify an existing row. If identity is ambiguous or the timestamp changed, the old record is preserved and a separate row is inserted. If a corrected row conflicts with an existing unique fingerprint, the prior row is retained and the conflict is counted as a duplicate; no row is deleted merely to satisfy the unique index. Automatic column mapping is implemented for known headers; manual mapping for arbitrary headers is not yet available. Observed min/max are sample ranges, not declared scale boundaries.
 
 ## Yandex Music
 
@@ -43,7 +43,7 @@ The adapter is in `app/src/main/java/com/mindsictrakcer/app/data/yandex`. It val
 
 ## Backup
 
-**More → Create backup** creates a ZIP containing the SQLite database and manifest. Restore checks format version, SHA-256 and SQLite integrity before attempting replacement. The manifest includes the sync interval. On next startup, an interrupted file swap is recovered from the preserved previous database. Current backup format v1 supports Room schema v1–v2. Optional password encryption, a complete compatibility matrix and a verified cross-device restore are outstanding.
+**More → Create backup** creates a ZIP containing the SQLite database and manifest. Restore checks format version, SHA-256 and SQLite integrity before attempting replacement. Room must then open and validate the restored schema before the .previous rollback copy is discarded. A crash-recovery startup validates Room only when .previous remains; normal startup keeps its prior lazy-open behavior. The manifest includes the sync interval; older format-v1 manifests without that field preserve the current DataStore interval. Current backup format v1 supports Room schema v1–v2. Optional password encryption, a complete compatibility matrix and a verified cross-device restore are outstanding.
 
 ## Privacy
 
