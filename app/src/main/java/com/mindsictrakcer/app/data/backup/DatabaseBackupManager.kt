@@ -136,7 +136,13 @@ object DatabaseBackupManager {
             throw BackupException("Неподдерживаемая версия базы в резервной копии: DB $databaseVersion. Поддерживаются DB 1–2.")
         }
         val manifestDatabaseVersion = manifest.optInt("databaseVersion", -1)
-        val restoredSyncInterval = manifest.optString("syncInterval", SettingsRepository.DEFAULT_SYNC_INTERVAL)
+        // Older format-v1 backups may predate the syncInterval manifest field.
+        // Preserve the current preference when absent; a fresh installation still
+        // resolves to SettingsRepository.DEFAULT_SYNC_INTERVAL.
+        val manifestSyncInterval = manifest.optString("syncInterval")
+            .takeIf { it.isNotBlank() && it != "null" }
+        val restoredSyncInterval = manifestSyncInterval
+            ?: SettingsRepository(context).syncInterval.first()
         try {
             SyncInterval.parse(restoredSyncInterval)
         } catch (_: Exception) {
