@@ -529,6 +529,7 @@ private fun RecordsScreen(
     var editingMarkerId by rememberSaveable { mutableStateOf<String?>(null) }
     var markerValidationError by remember { mutableStateOf<String?>(null) }
     var pendingDeleteMarker by remember { mutableStateOf<MarkerEntity?>(null) }
+    var calendarMode by rememberSaveable { mutableStateOf(false) }
 
     fun clearMarkerForm() {
         markerTitle = ""
@@ -538,11 +539,30 @@ private fun RecordsScreen(
         markerValidationError = null
     }
 
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(20.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
+    Column(Modifier.fillMaxSize()) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            if (calendarMode) {
+                OutlinedButton(onClick = { calendarMode = false }, modifier = Modifier.weight(1f)) { Text("Список записей") }
+            } else {
+                Button(onClick = { calendarMode = false }, modifier = Modifier.weight(1f)) { Text("Список записей") }
+            }
+            if (calendarMode) {
+                Button(onClick = { calendarMode = true }, modifier = Modifier.weight(1f)) { Text("Календарь") }
+            } else {
+                OutlinedButton(onClick = { calendarMode = true }, modifier = Modifier.weight(1f)) { Text("Календарь") }
+            }
+        }
+        if (calendarMode) {
+            RecordsCalendarView(entries, markers, onLoadMusicEvents)
+        } else {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(20.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
         item {
             Text("Записи", fontSize = 26.sp, fontWeight = FontWeight.SemiBold)
             Text("Импортированные оценки и пользовательские метки.", color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.65f), fontSize = 13.sp)
@@ -662,6 +682,7 @@ private fun RecordsScreen(
                         ValuePill("Стресс", entry.stress)
                     }
                 }
+            }
             }
         }
     }
