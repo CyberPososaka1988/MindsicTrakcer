@@ -209,6 +209,11 @@ object DatabaseBackupManager {
         val tempFile = File(dbDir, "${MindsicDatabase.DATABASE_NAME}.restore.tmp")
         val currentFile = context.getDatabasePath(MindsicDatabase.DATABASE_NAME)
         val previousFile = File(dbDir, "${MindsicDatabase.DATABASE_NAME}.previous")
+        if (previousFile.exists()) {
+            throw BackupException(
+                "Обнаружен rollback-файл незавершённого восстановления. Сначала завершите проверку предыдущей базы; файл отката не будет перезаписан."
+            )
+        }
         tempFile.writeBytes(bytes)
         val databaseVersion = try {
             validateSqlite(tempFile)
@@ -242,7 +247,6 @@ object DatabaseBackupManager {
         MindsicDatabase.closeForRestore()
         File(currentFile.path + "-wal").delete()
         File(currentFile.path + "-shm").delete()
-        previousFile.delete()
         if (currentFile.exists() && !currentFile.renameTo(previousFile)) {
             tempFile.delete()
             throw BackupException("Не удалось безопасно сохранить текущую базу перед восстановлением.")
