@@ -77,7 +77,8 @@ object MindTrackerCsvImporter {
         val normalized = rawHeaders.map(::normalizeHeader)
         val effectiveMapping = mapping ?: automaticMapping(normalized)
         val dataRows = records.drop(1)
-        val mappingError = validateMapping(effectiveMapping, headers.size)
+        val ambiguityError = if (mapping == null) automaticMappingAmbiguity(normalized) else null
+        val mappingError = validateMapping(effectiveMapping, headers.size) ?: ambiguityError
         if (mappingError != null) {
             return CsvImportPreview(
                 sourceFileName = fileName,
@@ -178,6 +179,22 @@ object MindTrackerCsvImporter {
             energyIndex = unique(setOf("энергия", "energy")),
             stressIndex = unique(setOf("стресс", "stress"))
         )
+    }
+
+    private fun automaticMappingAmbiguity(headers: List<String>): String? {
+        val fields = listOf(
+            "дата и время" to setOf("datetime", "датаивремя", "дативремя"),
+            "дату" to setOf("дата", "date"),
+            "время" to setOf("время", "time"),
+            "настроение" to setOf("настроение", "mood"),
+            "энергию" to setOf("энергия", "energy"),
+            "стресс" to setOf("стресс", "stress")
+        )
+        return fields.firstOrNull { (_, aliases) ->
+            headers.count { it in aliases } > 1
+        }?.first?.let { label ->
+            "Найдено несколько колонок для поля «$label». Выберите нужную колонку вручную."
+        }
     }
 
     private fun validateMapping(mapping: CsvColumnMapping, columnCount: Int): String? {
