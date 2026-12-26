@@ -230,7 +230,8 @@ object RuleExecutionEngine {
     }
 
     private fun RuleCondition.baselineMetrics(): Set<RuleMetric> = when (this) {
-        is RuleCondition.AbovePersonalBaseline, is RuleCondition.BelowPersonalBaseline -> setOf(metric)
+        is RuleCondition.AbovePersonalBaseline -> setOf(metric)
+        is RuleCondition.BelowPersonalBaseline -> setOf(metric)
         is RuleCondition.And -> conditions.flatMap { it.baselineMetrics() }.toSet()
         is RuleCondition.Or -> conditions.flatMap { it.baselineMetrics() }.toSet()
         is RuleCondition.Not -> condition.baselineMetrics()
