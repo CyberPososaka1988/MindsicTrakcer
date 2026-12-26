@@ -223,7 +223,7 @@ class HttpYandexMusicDataSource(initialToken: String? = null) : YandexMusicDataS
             val data = item.optJSONObject("data") ?: continue
             val model = data.optJSONObject("fullModel") ?: data.optJSONObject("full_model") ?: continue
             if (!model.optString("title").isUsableText()) continue
-            val key = trackModelKey(data) ?: continue
+            val key = trackModelKey(data) ?: trackModelKeyFromModel(model) ?: continue
             models[key] = model
         }
         return models
@@ -320,6 +320,12 @@ class HttpYandexMusicDataSource(initialToken: String? = null) : YandexMusicDataS
         val itemId = data.optJSONObject("itemId") ?: data.optJSONObject("item_id") ?: return null
         val trackId = itemId.usableString("trackId") ?: return null
         val albumId = itemId.usableString("albumId") ?: return null
+        return "$trackId|$albumId"
+    }
+
+    private fun trackModelKeyFromModel(model: JSONObject): String? {
+        val trackId = model.usableString("id") ?: return null
+        val albumId = model.optJSONArray("albums")?.optJSONObject(0)?.usableString("id") ?: return null
         return "$trackId|$albumId"
     }
 
