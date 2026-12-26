@@ -25,11 +25,11 @@ A row with all three target metrics blank is skipped. A row with at least one ta
 
 ## Deduplication
 
-`source_key = SHA-256(local timestamp | mood | energy | stress)`. This is a practical fallback because the CSV does not provide a stable record ID. It avoids collapsing two entries recorded in the same minute with different evaluations. Exact equal fingerprints from subsequent imports are ignored by a unique Room index.
+`source_key = SHA-256(local timestamp | mood | energy | stress)`. This fingerprint is a fallback because the CSV does not provide a stable record ID. It avoids collapsing two entries recorded in the same minute with different evaluations. Exact equal fingerprints are ignored by a unique Room index. During re-import, a possible correction is matched conservatively by source filename + original row number + unchanged local timestamp; if all three match and target values differ, the existing row is updated in place. If the timestamp changed or identity is ambiguous, the existing record is preserved and a new row is inserted rather than guessing which observation to overwrite.
 
 ## Time interpretation
 
-The supplied file has local date/time values without an explicit UTC offset. They are stored as a local datetime string and the device timezone ID captured at import. This must not be interpreted as a verified UTC timestamp. A later source format with explicit offsets should retain those separately.
+The supplied file has local date/time values without an explicit UTC offset. They are stored as a local datetime string and the device timezone ID captured at import. The timezone ID describes the import device context, not a verified source offset. It must not be interpreted as a verified UTC timestamp or used to invent an absolute instant. Current music/emotion correlation is deliberately calendar-day based. A later source format with explicit offsets should retain those separately.
 
 ## Unresolved format feature
 
