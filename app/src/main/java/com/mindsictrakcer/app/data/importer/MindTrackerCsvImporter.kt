@@ -187,7 +187,7 @@ object MindTrackerCsvImporter {
             "дату" to setOf("дата", "date"),
             "время" to setOf("время", "time"),
             "настроение" to setOf("настроение", "mood"),
-            "энергию" to setOf("энергия", "energy"),
+            "энергия" to setOf("энергия", "energy"),
             "стресс" to setOf("стресс", "stress")
         )
         return fields.firstOrNull { (_, aliases) ->
