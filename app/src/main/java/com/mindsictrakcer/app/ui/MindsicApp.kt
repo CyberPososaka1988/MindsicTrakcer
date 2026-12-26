@@ -80,6 +80,10 @@ import com.mindsictrakcer.app.data.importer.MoodImportRepository
 import com.mindsictrakcer.app.data.importer.SyncInterval
 import com.mindsictrakcer.app.data.settings.SettingsRepository
 import com.mindsictrakcer.app.domain.analytics.DescriptiveAnalytics
+import com.mindsictrakcer.app.domain.analytics.PersonalBaselineEngine
+import com.mindsictrakcer.app.domain.analytics.PersonalBaselineSummary
+import com.mindsictrakcer.app.domain.analytics.MetricBaselineResult
+import com.mindsictrakcer.app.domain.analytics.BaselineSignal
 import com.mindsictrakcer.app.domain.analytics.StatisticalAnalysis
 import com.mindsictrakcer.app.domain.markers.MarkerInputValidator
 import com.mindsictrakcer.app.domain.reports.PeriodReport
@@ -705,6 +709,7 @@ private fun AnalyticsScreen(entries: List<MoodEntryEntity>, moodMusicDays: List<
     val energyAssociation = remember(moodMusicDays) { StatisticalAnalysis.assess(moodMusicDays.mapNotNull { day -> day.averageEnergy?.let { day.eventCount.toDouble() to it } }) }
     val stressAssociation = remember(moodMusicDays) { StatisticalAnalysis.assess(moodMusicDays.mapNotNull { day -> day.averageStress?.let { day.eventCount.toDouble() to it } }) }
     val summary = remember(entries) { DescriptiveAnalytics.summarize(entries) }
+    val baseline = remember(entries) { PersonalBaselineEngine.analyze(entries, LocalDate.now()) }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(20.dp),
@@ -726,6 +731,7 @@ private fun AnalyticsScreen(entries: List<MoodEntryEntity>, moodMusicDays: List<
         item { MetricAnalyticsCard(summary.mood, entries.map { it.mood }) }
         item { MetricAnalyticsCard(summary.energy, entries.map { it.energy }) }
         item { MetricAnalyticsCard(summary.stress, entries.map { it.stress }) }
+        item { PersonalBaselineCard(baseline) }
         item {
             Card(shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -741,6 +747,66 @@ private fun AnalyticsScreen(entries: List<MoodEntryEntity>, moodMusicDays: List<
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun PersonalBaselineCard(summary: PersonalBaselineSummary) {
+    Card(shape = RoundedCornerShape(18.dp)) {
+        Column(
+            Modifier.fillMaxWidth().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(9.dp)
+        ) {
+            Text("Личный базовый уровень", fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+            Text(
+                "База: ${summary.baselineStart} — ${summary.baselineEnd}. " +
+                    "Текущее окно: ${summary.recentStart} — ${summary.recentEnd}.",
+                fontSize = 11.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            BaselineMetricRow(summary.mood)
+            HorizontalDivider()
+            BaselineMetricRow(summary.energy)
+            HorizontalDivider()
+            BaselineMetricRow(summary.stress)
+            Text(
+                "Каждый календарный день имеет одинаковый вес. Для сравнения нужны не менее 14 дней в базовом окне и 3 дней в текущем. Типичный диапазон построен по квартилям (Q1–Q3); это описательный ориентир, не клиническая норма и не проверка причинности.",
+                fontSize = 11.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+@Composable
+private fun BaselineMetricRow(metric: MetricBaselineResult) {
+    val signalText = when (metric.signal) {
+        BaselineSignal.INSUFFICIENT_BASELINE_DATA ->
+            "Недостаточно данных для личной базы (нужно минимум ${PersonalBaselineEngine.MIN_BASELINE_DAYS} разных дней)."
+        BaselineSignal.INSUFFICIENT_RECENT_DATA ->
+            "Недостаточно недавних наблюдений (нужно минимум ${PersonalBaselineEngine.MIN_RECENT_DAYS} разных дней)."
+        BaselineSignal.NO_BASELINE_VARIABILITY ->
+            "В базовом периоде нет межквартильного разброса; отклонение не классифицируется."
+        BaselineSignal.WITHIN_TYPICAL_RANGE ->
+            "Среднее последних дней находится в типичном диапазоне личной базы."
+        BaselineSignal.ABOVE_TYPICAL_RANGE ->
+            "Среднее последних дней выше типичного диапазона личной базы."
+        BaselineSignal.BELOW_TYPICAL_RANGE ->
+            "Среднее последних дней ниже типичного диапазона личной базы."
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Text(metric.label, fontWeight = FontWeight.Medium, fontSize = 14.sp)
+        Text(
+            "База: ${metric.baselineDays} дней · медиана ${metric.baselineMedian?.let(::formatNumber) ?: "—"} " +
+                "(Q1–Q3: ${metric.lowerQuartile?.let(::formatNumber) ?: "—"}–${metric.upperQuartile?.let(::formatNumber) ?: "—"})",
+            fontSize = 12.sp
+        )
+        Text(
+            "Текущее среднее: ${metric.recentAverage?.let(::formatNumber) ?: "—"} · " +
+                "изменение к медиане: ${metric.differenceFromMedian?.let(::signed) ?: "—"} · дней: ${metric.recentDays}",
+            fontSize = 12.sp
+        )
+        Text(signalText, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
