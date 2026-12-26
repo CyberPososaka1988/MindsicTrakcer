@@ -142,11 +142,12 @@ object ExperimentEngine {
             ExperimentResultStatus.CRITERION_NOT_MET ->
                 "Заданный порог абсолютного Spearman не достигнут. Это не доказывает отсутствие связи."
         }
+        val enoughForUserCriterion = points.size >= definition.minimumSampleDays
         return ExperimentResult(
             status = status,
             sampleSize = points.size,
-            pearson = statistics.pearson,
-            spearman = statistics.spearman,
+            pearson = statistics.pearson.takeIf { enoughForUserCriterion },
+            spearman = statistics.spearman.takeIf { enoughForUserCriterion },
             evidenceLevel = statistics.evidenceLevel,
             explanation = explanation
         )
