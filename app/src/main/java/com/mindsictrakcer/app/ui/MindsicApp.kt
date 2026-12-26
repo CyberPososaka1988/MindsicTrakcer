@@ -271,7 +271,7 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
                     onCancelPreview = { preview = null; statusMessage = null },
                     onCreateBackup = { backupPicker.launch("mindsic-backup.zip") },
                     onRestoreBackup = { restorePicker.launch(arrayOf("application/zip", "application/octet-stream", "*/*")) },
-                    onReportError = { shareDiagnosticReport(context, entries.size, listeningCount, latestYandexSync) },
+                    onReportError = { description -> shareDiagnosticReport(context, entries.size, listeningCount, latestYandexSync, description) },
                     yandexState = yandexState,
                     hasSavedYandexToken = !savedYandexToken.isNullOrBlank(),
                     syncInterval = syncInterval,
@@ -525,7 +525,7 @@ private fun MoreScreen(
     onCancelPreview: () -> Unit,
     onCreateBackup: () -> Unit,
     onRestoreBackup: () -> Unit,
-    onReportError: () -> Unit,
+    onReportError: (String) -> Unit,
     yandexState: YandexConnectionState,
     hasSavedYandexToken: Boolean,
     syncInterval: String,
@@ -539,6 +539,7 @@ private fun MoreScreen(
     var replaceToken by rememberSaveable { mutableStateOf(false) }
     var intervalInput by rememberSaveable(syncInterval) { mutableStateOf(syncInterval) }
     var intervalError by remember { mutableStateOf<String?>(null) }
+    var errorDescription by rememberSaveable { mutableStateOf("") }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(20.dp),
@@ -615,8 +616,9 @@ private fun MoreScreen(
             Card(shape = RoundedCornerShape(20.dp)) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Отчёт об ошибке", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-                    Text("Сформировать технический отчёт для отправки через приложение на устройстве. Токен, музыкальная история и эмоциональные оценки не включаются.", fontSize = 12.sp)
-                    OutlinedButton(onClick = onReportError, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text("Сформировать отчёт об ошибке") }
+                    Text("Опиши проблему. Технический отчёт не содержит токен, названия треков, исполнителей или значения эмоциональных оценок.", fontSize = 12.sp)
+                    OutlinedTextField(value = errorDescription, onValueChange = { errorDescription = it }, modifier = Modifier.fillMaxWidth(), minLines = 2, label = { Text("Что произошло? (необязательно)") })
+                    OutlinedButton(onClick = { onReportError(errorDescription) }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text("Сформировать отчёт об ошибке") }
                 }
             }
         }
@@ -784,7 +786,8 @@ private fun shareDiagnosticReport(
     context: Context,
     moodEntryCount: Int,
     musicEventCount: Int,
-    latestSync: com.mindsictrakcer.app.data.db.SyncHistoryEntity?
+    latestSync: com.mindsictrakcer.app.data.db.SyncHistoryEntity?,
+    description: String
 ) {
     val version = runCatching {
         context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "unknown"
@@ -801,8 +804,10 @@ private fun shareDiagnosticReport(
         appendLine("Источник последней синхронизации: ${latestSync?.source ?: "—"}")
         appendLine("Код отчёта: MINDSIC-DIAGNOSTIC")
         appendLine()
+        appendLine("Описание проблемы пользователя:")
+        appendLine(description.ifBlank { "Не указано." })
+        appendLine()
         appendLine("Отчёт не содержит OAuth-токенов, названий треков, исполнителей или значений эмоциональных оценок.")
-        appendLine("Описание ошибки пользователь добавляет самостоятельно.")
     }
     val sendIntent = Intent(Intent.ACTION_SEND).apply {
         type = "text/plain"
