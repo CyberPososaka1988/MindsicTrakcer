@@ -153,6 +153,11 @@ class MindTrackerCsvImporterTest {
         assertEquals(null, preview.columnMapping.energyIndex)
         assertEquals(2, preview.columnMapping.moodIndex)
         assertEquals(5, preview.columnMapping.stressIndex)
+
+        val selected = preview.columnMapping.copy(energyIndex = 4)
+        val mapped = MindTrackerCsvImporter.parse(csv, "ambiguous.csv", selected)
+        assertEquals(null, mapped.mappingError)
+        assertEquals(6.0, mapped.acceptedRows.single().energy!!, 0.0)
     }
 
     @Test
