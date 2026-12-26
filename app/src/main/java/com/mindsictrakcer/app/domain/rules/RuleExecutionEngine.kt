@@ -153,10 +153,10 @@ object RuleExecutionEngine {
             } else {
                 val required = definition.condition.requiredMetrics()
                 val missingCurrent = required.filter { it !in execution.context.current }
-                val needsPrevious = definition.condition.needsPreviousMetrics()
-                val missingPrevious = if (needsPrevious) required.filter { it !in execution.context.previous } else emptyList()
-                val needsBaseline = definition.condition.needsBaselineMetrics()
-                val missingBaseline = if (needsBaseline) required.filter { it !in execution.context.personalBaseline } else emptyList()
+                val previousRequired = definition.condition.previousMetrics()
+                val missingPrevious = previousRequired.filter { it !in execution.context.previous }
+                val baselineRequired = definition.condition.baselineMetrics()
+                val missingBaseline = baselineRequired.filter { it !in execution.context.personalBaseline }
                 val available = missingCurrent.isEmpty() && missingPrevious.isEmpty() && missingBaseline.isEmpty()
                 val matched = available && RuleEvaluator.evaluate(definition.condition, execution.context)
                 val details = buildList {
@@ -221,20 +221,20 @@ object RuleExecutionEngine {
         is RuleCondition.Not -> condition.requiredMetrics()
     }
 
-    private fun RuleCondition.needsPreviousMetrics(): Boolean = when (this) {
-        is RuleCondition.PercentChange -> true
-        is RuleCondition.And -> conditions.any { it.needsPreviousMetrics() }
-        is RuleCondition.Or -> conditions.any { it.needsPreviousMetrics() }
-        is RuleCondition.Not -> condition.needsPreviousMetrics()
-        else -> false
+    private fun RuleCondition.previousMetrics(): Set<RuleMetric> = when (this) {
+        is RuleCondition.PercentChange -> setOf(metric)
+        is RuleCondition.And -> conditions.flatMap { it.previousMetrics() }.toSet()
+        is RuleCondition.Or -> conditions.flatMap { it.previousMetrics() }.toSet()
+        is RuleCondition.Not -> condition.previousMetrics()
+        else -> emptySet()
     }
 
-    private fun RuleCondition.needsBaselineMetrics(): Boolean = when (this) {
-        is RuleCondition.AbovePersonalBaseline, is RuleCondition.BelowPersonalBaseline -> true
-        is RuleCondition.And -> conditions.any { it.needsBaselineMetrics() }
-        is RuleCondition.Or -> conditions.any { it.needsBaselineMetrics() }
-        is RuleCondition.Not -> condition.needsBaselineMetrics()
-        else -> false
+    private fun RuleCondition.baselineMetrics(): Set<RuleMetric> = when (this) {
+        is RuleCondition.AbovePersonalBaseline, is RuleCondition.BelowPersonalBaseline -> setOf(metric)
+        is RuleCondition.And -> conditions.flatMap { it.baselineMetrics() }.toSet()
+        is RuleCondition.Or -> conditions.flatMap { it.baselineMetrics() }.toSet()
+        is RuleCondition.Not -> condition.baselineMetrics()
+        else -> emptySet()
     }
 
     private fun RuleMetric.label(): String = when (this) {
