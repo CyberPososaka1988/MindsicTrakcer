@@ -30,16 +30,18 @@ A per-day occurrence ordinal is combined with the date, track ID, album ID and a
 - `fullModelsCount=200` requests full track models for a bounded number of history items. Older/overflow items may not have full models in the response and can be skipped by the current parser.
 - Pagination or a complete historical export is not guaranteed by the documented endpoint.
 - Refresh-token handling is not implemented. The current UI accepts an access token; a 401 requires the user to replace it.
-- This integration does not yet schedule background sync.
+- A unique periodic WorkManager worker/scheduler is implemented. The interval is stored in DataStore (default 24 hours, configurable up to 336 hours), constrained to a connected network, and uses exponential retry. Android may defer execution because of Doze and OEM battery management; exact execution time is not guaranteed.
 
 ## Verification still required
 
-1. Validate token and response on a real Yandex account.
-2. Confirm actual `music-history` JSON field casing and model nesting on the current server response.
-3. Compare imported count against Yandex's visible history for the same date tabs.
-4. Repeat sync and verify all rows are reported as duplicates.
-5. Test invalid and revoked tokens.
-6. Run CI and install the generated APK on a physical Android device.
+The user previously confirmed successful token validation and manual history synchronization with a real account. Independent live API validation was not performed during the source audit. Remaining checks:
+
+1. Confirm current `music-history` JSON field casing and model nesting using an anonymized response fixture.
+2. Compare imported count against Yandex's visible history for the same date tabs, accounting for the full-model limit.
+3. Repeat sync and verify unchanged rows are reported as duplicates.
+4. Test invalid/revoked tokens, rate limits, server errors and recovery.
+5. Verify periodic worker behavior on a physical Android device; WorkManager is inexact.
+6. Install the current beta APK on the target Android device.
 
 ## References
 
