@@ -214,6 +214,24 @@ interface CustomRuleDao {
 }
 
 @Dao
+interface NotificationHistoryDao {
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertIfAbsent(item: NotificationHistoryEntity): Long
+
+    @Query("SELECT * FROM notification_history ORDER BY sent_at_epoch_ms DESC LIMIT :limit")
+    fun observeRecent(limit: Int = 25): Flow<List<NotificationHistoryEntity>>
+
+    @Query("UPDATE notification_history SET read = 1 WHERE id = :id")
+    suspend fun markRead(id: String)
+
+    @Query("DELETE FROM notification_history WHERE id = :id")
+    suspend fun deleteById(id: String)
+
+    @Query("SELECT COUNT(*) FROM notification_history WHERE sent_at_epoch_ms >= :startEpochMs")
+    suspend fun countSince(startEpochMs: Long): Int
+}
+
+@Dao
 interface SavedReportDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(report: SavedReportEntity)
