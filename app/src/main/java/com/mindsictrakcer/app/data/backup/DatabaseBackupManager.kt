@@ -93,6 +93,14 @@ object DatabaseBackupManager {
 
         try {
             database.withTransaction {
+                // Establish a read snapshot before copying files. The WAL and main DB
+                // must remain a matched pair even if a checkpoint was recently triggered.
+                database.openHelper.writableDatabase
+                    .query("SELECT COUNT(*) FROM sqlite_master").use { cursor ->
+                        if (!cursor.moveToFirst()) {
+                            throw BackupException("Не удалось зафиксировать SQLite snapshot перед копированием.")
+                        }
+                    }
                 databaseFile.inputStream().buffered().use { input ->
                     snapshotFile.outputStream().buffered().use { output ->
                         input.copyTo(output)
@@ -113,8 +121,14 @@ object DatabaseBackupManager {
                 SQLiteDatabase.OPEN_READWRITE
             ).use { snapshot ->
                 snapshot.rawQuery("PRAGMA wal_checkpoint(TRUNCATE)", null).use { cursor ->
-                    if (!cursor.moveToFirst() || cursor.getInt(0) != 0) {
-                        throw BackupException("Не удалось объединить WAL во временном снимке базы.")
+                    if (!cursor.moveToFirst()) {
+                        throw BackupException("Не удалось получить результат объединения WAL во временном снимке базы.")
+                    }
+                    val busy = cursor.getInt(0)
+                    val logFrames = cursor.getInt(1)
+                    val checkpointedFrames = cursor.getInt(2)
+                    if (busy != 0 || (logFrames >= 0 && checkpointedFrames < logFrames)) {
+                        throw BackupException("Не все WAL-записи удалось объединить во временном снимке базы.")
                     }
                 }
                 snapshot.rawQuery("PRAGMA integrity_check", null).use { cursor ->
@@ -122,6 +136,11 @@ object DatabaseBackupManager {
                         throw BackupException("Снимок базы после объединения WAL не прошёл проверку целостности.")
                     }
                 }
+            }
+            // After a successful TRUNCATE checkpoint and closing the last snapshot
+            // connection, only an empty WAL header may remain. Do not silently drop frames.
+            if (snapshotWal.isFile && snapshotWal.length() > 32L) {
+                throw BackupException("Во временном снимке остались WAL-записи после checkpoint.")
             }
 
             return snapshotFile.readBytes()
