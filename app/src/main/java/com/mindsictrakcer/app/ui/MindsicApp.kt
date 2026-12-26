@@ -1483,17 +1483,106 @@ private fun MoreScreen(
                         Text(preview.sourceFileName, fontSize = 13.sp)
                         Text("Строк с данными: ${preview.totalDataRows}")
                         Text("Будет сохранено: ${preview.acceptedRows.size} · пропущено: ${preview.skippedRows}")
-                        Text("Настроение: ${rangeText(preview.moodRange)}")
-                        Text("Энергия: ${rangeText(preview.energyRange)}")
-                        Text("Стресс: ${rangeText(preview.stressRange)}")
-                        Text("Диапазоны показывают только наблюдаемые значения и не считаются границами исходной шкалы.", fontSize = 11.sp)
+                        if (preview.mappingError != null) {
+                            Text(
+                                "Автоматическое сопоставление требует уточнения. Импорт пока заблокирован, данные не записаны.",
+                                color = MaterialTheme.colorScheme.error,
+                                fontSize = 12.sp
+                            )
+                        } else {
+                            Text("Настроение: ${rangeText(preview.moodRange)}")
+                            Text("Энергия: ${rangeText(preview.energyRange)}")
+                            Text("Стресс: ${rangeText(preview.stressRange)}")
+                            Text("Диапазоны показывают только наблюдаемые значения и не считаются границами исходной шкалы.", fontSize = 11.sp)
+                        }
+                        if (showColumnMappingEditor) {
+                            HorizontalDivider()
+                            Text("Сопоставление колонок", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                            Text(
+                                "Выбери дату и время и хотя бы один показатель. Дополнительные поля CSV не сохраняются.",
+                                fontSize = 11.sp
+                            )
+                            CsvColumnMappingSelector(
+                                label = "Дата и время (одна колонка)",
+                                headers = preview.headers,
+                                selectedIndex = columnMappingDraft.dateTimeIndex
+                            ) { selected ->
+                                columnMappingDraft = columnMappingDraft.copy(
+                                    dateTimeIndex = selected,
+                                    dateIndex = null,
+                                    timeIndex = null
+                                )
+                            }
+                            CsvColumnMappingSelector(
+                                label = "Дата (отдельная колонка)",
+                                headers = preview.headers,
+                                selectedIndex = columnMappingDraft.dateIndex
+                            ) { selected ->
+                                columnMappingDraft = columnMappingDraft.copy(
+                                    dateTimeIndex = null,
+                                    dateIndex = selected
+                                )
+                            }
+                            CsvColumnMappingSelector(
+                                label = "Время (отдельная колонка)",
+                                headers = preview.headers,
+                                selectedIndex = columnMappingDraft.timeIndex
+                            ) { selected ->
+                                columnMappingDraft = columnMappingDraft.copy(
+                                    dateTimeIndex = null,
+                                    timeIndex = selected
+                                )
+                            }
+                            CsvColumnMappingSelector(
+                                label = "Настроение",
+                                headers = preview.headers,
+                                selectedIndex = columnMappingDraft.moodIndex
+                            ) { columnMappingDraft = columnMappingDraft.copy(moodIndex = it) }
+                            CsvColumnMappingSelector(
+                                label = "Энергия",
+                                headers = preview.headers,
+                                selectedIndex = columnMappingDraft.energyIndex
+                            ) { columnMappingDraft = columnMappingDraft.copy(energyIndex = it) }
+                            CsvColumnMappingSelector(
+                                label = "Стресс",
+                                headers = preview.headers,
+                                selectedIndex = columnMappingDraft.stressIndex
+                            ) { columnMappingDraft = columnMappingDraft.copy(stressIndex = it) }
+                            Button(
+                                onClick = { onApplyColumnMapping(columnMappingDraft) },
+                                enabled = !busy,
+                                modifier = Modifier.fillMaxWidth()
+                            ) { Text("Применить сопоставление") }
+                            OutlinedButton(
+                                onClick = {
+                                    columnMappingDraft = preview.columnMapping
+                                    showColumnMappingEditor = false
+                                },
+                                enabled = !busy,
+                                modifier = Modifier.fillMaxWidth()
+                            ) { Text("Отменить настройку колонок") }
+                        } else {
+                            OutlinedButton(
+                                onClick = {
+                                    columnMappingDraft = preview.columnMapping
+                                    showColumnMappingEditor = true
+                                },
+                                enabled = !busy,
+                                modifier = Modifier.fillMaxWidth()
+                            ) { Text("Изменить сопоставление колонок") }
+                        }
                         if (preview.warnings.isNotEmpty()) {
                             HorizontalDivider()
                             Text("Предупреждения", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
                             preview.warnings.take(5).forEach { Text("• $it", fontSize = 11.sp) }
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Button(onClick = onConfirmImport, enabled = !busy, modifier = Modifier.weight(1f)) { Text("Импортировать") }
+                            Button(
+                                onClick = onConfirmImport,
+                                enabled = !busy && !showColumnMappingEditor &&
+                                    preview.mappingError == null && preview.acceptedRows.isNotEmpty(),
+                                modifier = Modifier.weight(1f)
+                            ) { Text("Импортировать") }
                             OutlinedButton(onClick = onCancelPreview, enabled = !busy) { Text("Отмена") }
                         }
                     }
@@ -1582,6 +1671,49 @@ private fun MoreScreen(
         }
         item {
             Text("Версия 0.1.0 · локальное хранение · без облака и внешней AI-обработки", fontSize = 11.sp, color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.55f))
+        }
+    }
+}
+
+@Composable
+private fun CsvColumnMappingSelector(
+    label: String,
+    headers: List<String>,
+    selectedIndex: Int?,
+    onSelect: (Int?) -> Unit
+) {
+    var expanded by remember { mutableStateOf(false) }
+    val selectedLabel = selectedIndex?.let { index ->
+        headers.getOrNull(index)?.let { "${index + 1}. $it" }
+    } ?: "Не выбрано"
+
+    Box {
+        OutlinedButton(
+            onClick = { expanded = true },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("$label: $selectedLabel")
+        }
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false }
+        ) {
+            DropdownMenuItem(
+                text = { Text("Не выбрано") },
+                onClick = {
+                    onSelect(null)
+                    expanded = false
+                }
+            )
+            headers.forEachIndexed { index, header ->
+                DropdownMenuItem(
+                    text = { Text("${index + 1}. $header") },
+                    onClick = {
+                        onSelect(index)
+                        expanded = false
+                    }
+                )
+            }
         }
     }
 }
