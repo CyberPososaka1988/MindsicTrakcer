@@ -56,8 +56,11 @@ interface MoodEntryDao {
     """)
     suspend fun findLatestBySourceFileAndRow(sourceFileName: String, rowNumber: Int): MoodEntryEntity?
 
-    @Update
+    @Update(onConflict = OnConflictStrategy.IGNORE)
     suspend fun update(entry: MoodEntryEntity): Int
+
+    @Query("DELETE FROM mood_entries WHERE id = :id")
+    suspend fun deleteById(id: String)
 
     @Query("DELETE FROM mood_entries")
     suspend fun deleteAll()
