@@ -23,6 +23,16 @@ data class MoodCsvRow(
 
 data class NumericRange(val min: Double, val max: Double, val count: Int)
 
+/** Column indexes are zero-based and refer only to this transient CSV preview. */
+data class CsvColumnMapping(
+    val dateTimeIndex: Int? = null,
+    val dateIndex: Int? = null,
+    val timeIndex: Int? = null,
+    val moodIndex: Int? = null,
+    val energyIndex: Int? = null,
+    val stressIndex: Int? = null
+)
+
 data class CsvImportPreview(
     val sourceFileName: String,
     val delimiter: Char,
@@ -32,7 +42,10 @@ data class CsvImportPreview(
     val warnings: List<String>,
     val moodRange: NumericRange?,
     val energyRange: NumericRange?,
-    val stressRange: NumericRange?
+    val stressRange: NumericRange?,
+    val headers: List<String> = emptyList(),
+    val columnMapping: CsvColumnMapping = CsvColumnMapping(),
+    val mappingError: String? = null
 )
 
 class CsvImportException(message: String) : Exception(message)
@@ -44,53 +57,68 @@ class CsvImportException(message: String) : Exception(message)
 object MindTrackerCsvImporter {
     private val datePatterns = listOf("dd.MM.uuuu", "d.M.uuuu", "uuuu-MM-dd", "dd/MM/uuuu", "d/M/uuuu")
     private val timePatterns = listOf("HH:mm", "H:mm", "HH:mm:ss", "H:mm:ss", "HH:mm:ss.SSS")
-    private val dateTimePatterns = listOf("dd.MM.uuuu HH:mm", "dd.MM.uuuu H:mm", "uuuu-MM-dd HH:mm", "dd/MM/uuuu HH:mm")
+    private val dateTimePatterns = listOf("dd.MM.uuuu HH:mm", "dd.MM.uuuu H:mm", "uuuu-MM-dd HH:mm", "uuuu-MM-dd'T'HH:mm", "dd/MM/uuuu HH:mm")
 
-    fun parse(bytes: ByteArray, fileName: String): CsvImportPreview {
+    fun parse(
+        bytes: ByteArray,
+        fileName: String,
+        mapping: CsvColumnMapping? = null
+    ): CsvImportPreview {
         val text = decode(bytes).removePrefix("\uFEFF")
         if (text.isBlank()) throw CsvImportException("CSV-файл пуст.")
         val delimiter = detectDelimiter(text)
         val records = parseRecords(text, delimiter).filter { row -> row.any { it.isNotBlank() } }
         if (records.size < 2) throw CsvImportException("В CSV нет строк с данными.")
 
-        val headers = records.first().map(::normalizeHeader)
-        val dateIndex = findHeader(headers, setOf("дата", "date", "datetime", "датаивремя", "дативремя"))
-        val timeIndex = findHeader(headers, setOf("время", "time"))
-        val moodIndex = findHeader(headers, setOf("настроение", "mood"))
-        val energyIndex = findHeader(headers, setOf("энергия", "energy"))
-        val stressIndex = findHeader(headers, setOf("стресс", "stress"))
-
-        if (dateIndex == null) throw CsvImportException("Не найден столбец даты. Ожидался заголовок «Дата» или «Date».")
-        if (timeIndex == null && !headers[dateIndex].contains("datetime") && !headers[dateIndex].contains("датаивремя") && !headers[dateIndex].contains("дативремя")) {
-            throw CsvImportException("Не найден столбец времени. Ожидался заголовок «Время» или «Time».")
+        val rawHeaders = records.first()
+        val headers = rawHeaders.mapIndexed { index, header ->
+            header.trim().ifBlank { "Столбец ${index + 1}" }.take(80)
         }
-        if (moodIndex == null && energyIndex == null && stressIndex == null) {
-            throw CsvImportException("Не найдены целевые столбцы: настроение, энергия или стресс.")
+        val normalized = rawHeaders.map(::normalizeHeader)
+        val effectiveMapping = mapping ?: automaticMapping(normalized)
+        val dataRows = records.drop(1)
+        val mappingError = validateMapping(effectiveMapping, headers.size)
+        if (mappingError != null) {
+            return CsvImportPreview(
+                sourceFileName = fileName,
+                delimiter = delimiter,
+                totalDataRows = dataRows.size,
+                acceptedRows = emptyList(),
+                skippedRows = 0,
+                warnings = listOf(mappingError),
+                moodRange = null,
+                energyRange = null,
+                stressRange = null,
+                headers = headers,
+                columnMapping = effectiveMapping,
+                mappingError = mappingError
+            )
         }
 
         val warnings = mutableListOf<String>()
-        if (moodIndex == null) warnings += "Столбец «Настроение» не найден — он останется пустым."
-        if (energyIndex == null) warnings += "Столбец «Энергия» не найден — он останется пустым."
-        if (stressIndex == null) warnings += "Столбец «Стресс» не найден — он останется пустым."
+        if (effectiveMapping.moodIndex == null) warnings += "Столбец «Настроение» не выбран — он останется пустым."
+        if (effectiveMapping.energyIndex == null) warnings += "Столбец «Энергия» не выбран — он останется пустым."
+        if (effectiveMapping.stressIndex == null) warnings += "Столбец «Стресс» не выбран — он останется пустым."
 
         val accepted = mutableListOf<MoodCsvRow>()
         var skipped = 0
-        val dataRows = records.drop(1)
 
         dataRows.forEachIndexed { index, cells ->
             val rowNumber = index + 2
             try {
-                val dateCell = cells.getOrNull(dateIndex).orEmpty().trim()
-                val occurredAt = if (timeIndex != null) {
-                    LocalDateTime.of(parseDate(dateCell), parseTime(cells.getOrNull(timeIndex).orEmpty().trim()))
+                val occurredAt = if (effectiveMapping.dateTimeIndex != null) {
+                    parseDateTime(cells.getOrNull(effectiveMapping.dateTimeIndex).orEmpty().trim())
                 } else {
-                    parseDateTime(dateCell)
+                    LocalDateTime.of(
+                        parseDate(cells.getOrNull(effectiveMapping.dateIndex!!).orEmpty().trim()),
+                        parseTime(cells.getOrNull(effectiveMapping.timeIndex!!).orEmpty().trim())
+                    )
                 }
 
-                fun cell(index: Int?): String? = index?.let { cells.getOrNull(it) }
-                val mood = parseOptionalNumber(cell(moodIndex))
-                val energy = parseOptionalNumber(cell(energyIndex))
-                val stress = parseOptionalNumber(cell(stressIndex))
+                fun cell(column: Int?): String? = column?.let { cells.getOrNull(it) }
+                val mood = parseOptionalNumber(cell(effectiveMapping.moodIndex))
+                val energy = parseOptionalNumber(cell(effectiveMapping.energyIndex))
+                val stress = parseOptionalNumber(cell(effectiveMapping.stressIndex))
 
                 if (mood == null && energy == null && stress == null) {
                     skipped++
@@ -118,8 +146,7 @@ object MindTrackerCsvImporter {
             }
         }
 
-        if (accepted.isEmpty()) throw CsvImportException("Не удалось импортировать ни одной строки с настроением, энергией или стрессом.")
-
+        if (accepted.isEmpty()) throw CsvImportException("Не удалось импортировать ни одной строки с настроением, энергией или стрессом. Проверьте сопоставление колонок и значения.")
         return CsvImportPreview(
             sourceFileName = fileName,
             delimiter = delimiter,
@@ -129,10 +156,52 @@ object MindTrackerCsvImporter {
             warnings = warnings,
             moodRange = accepted.mapNotNull { it.mood }.rangeOrNull(),
             energyRange = accepted.mapNotNull { it.energy }.rangeOrNull(),
-            stressRange = accepted.mapNotNull { it.stress }.rangeOrNull()
+            stressRange = accepted.mapNotNull { it.stress }.rangeOrNull(),
+            headers = headers,
+            columnMapping = effectiveMapping
         )
     }
 
+    private fun automaticMapping(headers: List<String>): CsvColumnMapping {
+        fun unique(aliases: Set<String>): Int? {
+            val matches = headers.indices.filter { headers[it] in aliases }
+            return matches.singleOrNull()
+        }
+        val dateTime = unique(setOf("datetime", "датаивремя", "дативремя"))
+        val date = unique(setOf("дата", "date"))
+        val time = unique(setOf("время", "time"))
+        return CsvColumnMapping(
+            dateTimeIndex = dateTime,
+            dateIndex = if (dateTime == null) date else null,
+            timeIndex = if (dateTime == null) time else null,
+            moodIndex = unique(setOf("настроение", "mood")),
+            energyIndex = unique(setOf("энергия", "energy")),
+            stressIndex = unique(setOf("стресс", "stress"))
+        )
+    }
+
+    private fun validateMapping(mapping: CsvColumnMapping, columnCount: Int): String? {
+        val indexes = listOf(
+            mapping.dateTimeIndex, mapping.dateIndex, mapping.timeIndex,
+            mapping.moodIndex, mapping.energyIndex, mapping.stressIndex
+        ).filterNotNull()
+        if (indexes.any { it !in 0 until columnCount }) {
+            return "Выбрана несуществующая колонка CSV. Выберите столбцы из списка."
+        }
+        if (indexes.distinct().size != indexes.size) {
+            return "Одна колонка назначена нескольким полям. Каждое поле должно иметь отдельный столбец."
+        }
+        if (mapping.dateTimeIndex != null && (mapping.dateIndex != null || mapping.timeIndex != null)) {
+            return "Выберите либо один столбец «Дата и время», либо отдельные столбцы «Дата» и «Время»."
+        }
+        if (mapping.dateTimeIndex == null && (mapping.dateIndex == null || mapping.timeIndex == null)) {
+            return "Не удалось однозначно определить дату и время. Сопоставьте дату и время либо единый столбец даты и времени."
+        }
+        if (mapping.moodIndex == null && mapping.energyIndex == null && mapping.stressIndex == null) {
+            return "Назначьте хотя бы один столбец: настроение, энергия или стресс."
+        }
+        return null
+    }
     private fun decode(bytes: ByteArray): String {
         if (bytes.size >= 2 && bytes[0] == 0xFF.toByte() && bytes[1] == 0xFE.toByte()) {
             return bytes.copyOfRange(2, bytes.size).toString(Charsets.UTF_16LE)
