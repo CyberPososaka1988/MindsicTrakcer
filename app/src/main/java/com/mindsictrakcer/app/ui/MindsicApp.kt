@@ -686,6 +686,7 @@ private fun RecordsScreen(
             }
         }
     }
+    }
 
     pendingDeleteMarker?.let { marker ->
         AlertDialog(
