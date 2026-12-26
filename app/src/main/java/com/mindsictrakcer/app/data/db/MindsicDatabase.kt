@@ -64,6 +64,15 @@ abstract class MindsicDatabase : RoomDatabase() {
             }
         }
 
+        /** Opens the swapped-in database for restore validation without consuming the rollback file. */
+        fun getForRestore(context: Context): MindsicDatabase = instance ?: synchronized(this) {
+            instance ?: Room.databaseBuilder(
+                context.applicationContext,
+                MindsicDatabase::class.java,
+                DATABASE_NAME
+            ).addMigrations(MIGRATION_1_2).build().also { instance = it }
+        }
+
         /**
          * Restore uses a same-directory .previous file as a rollback point. If Android
          * kills the process between the file swap and the final integrity check, recover
