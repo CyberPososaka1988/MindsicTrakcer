@@ -102,7 +102,11 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: MindsicTrakcer-build-diagnostics
-          path: build/ci-audit/
+          path: |
+            build/ci-audit/
+            app/build/reports/androidTests/connected/
+            app/build/outputs/androidTest-results/connected/
+            app/build/reports/tests/
           if-no-files-found: warn
           retention-days: 14
 

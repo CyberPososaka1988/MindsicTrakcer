@@ -64,6 +64,7 @@ dependencies {
     androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.sqlite.framework)
+    androidTestImplementation(libs.kotlin.stdlib)
 
     debugImplementation(libs.androidx.compose.ui.tooling)
 }
