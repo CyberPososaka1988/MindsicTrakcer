@@ -1023,7 +1023,12 @@ private fun RecordsCalendarView(
 }
 
 @Composable
-private fun AnalyticsScreen(entries: List<MoodEntryEntity>, moodMusicDays: List<com.mindsictrakcer.app.data.db.MoodMusicDay>) {
+private fun AnalyticsScreen(
+    entries: List<MoodEntryEntity>,
+    moodMusicDays: List<com.mindsictrakcer.app.data.db.MoodMusicDay>,
+    insights: List<InsightEntity>,
+    onDismissInsight: (String) -> Unit
+) {
     val moodAssociation = remember(moodMusicDays) { StatisticalAnalysis.assess(moodMusicDays.mapNotNull { day -> day.averageMood?.let { day.eventCount.toDouble() to it } }) }
     val energyAssociation = remember(moodMusicDays) { StatisticalAnalysis.assess(moodMusicDays.mapNotNull { day -> day.averageEnergy?.let { day.eventCount.toDouble() to it } }) }
     val stressAssociation = remember(moodMusicDays) { StatisticalAnalysis.assess(moodMusicDays.mapNotNull { day -> day.averageStress?.let { day.eventCount.toDouble() to it } }) }
@@ -1051,6 +1056,7 @@ private fun AnalyticsScreen(entries: List<MoodEntryEntity>, moodMusicDays: List<
         item { MetricAnalyticsCard(summary.energy, entries.map { it.energy }) }
         item { MetricAnalyticsCard(summary.stress, entries.map { it.stress }) }
         item { PersonalBaselineCard(baseline) }
+        item { BaselineInsightsCard(insights.filter { it.status == "NEW" }.take(8), onDismissInsight) }
         item {
             Card(shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -1126,6 +1132,49 @@ private fun BaselineMetricRow(metric: MetricBaselineResult) {
             fontSize = 12.sp
         )
         Text(signalText, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun BaselineInsightsCard(
+    insights: List<InsightEntity>,
+    onDismiss: (String) -> Unit
+) {
+    Card(shape = RoundedCornerShape(18.dp)) {
+        Column(
+            Modifier.fillMaxWidth().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text("Наблюдения по личной базе", fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+            Text(
+                "Показываются только отклонения за пределами квартильных границ при достаточном числе наблюдаемых дней. Это описательные сигналы, не диагнозы и не причинные выводы.",
+                fontSize = 11.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            if (insights.isEmpty()) {
+                Text(
+                    "Пока нет наблюдений, прошедших критерии выборки и устойчивости. При недостатке данных вывод не создаётся.",
+                    fontSize = 12.sp
+                )
+            } else {
+                insights.forEach { insight ->
+                    HorizontalDivider()
+                    Text(insight.title, fontWeight = FontWeight.Medium, fontSize = 14.sp)
+                    Text(insight.description, fontSize = 12.sp)
+                    Text(
+                        "${insight.periodStart} — ${insight.periodEnd} · дней наблюдений: ${insight.sampleSize}",
+                        fontSize = 10.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    insight.limitations?.let {
+                        Text(it, fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                        TextButton(onClick = { onDismiss(insight.id) }) { Text("Скрыть") }
+                    }
+                }
+            }
+        }
     }
 }
 
