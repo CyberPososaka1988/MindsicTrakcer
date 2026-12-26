@@ -2,6 +2,7 @@ package com.mindsictrakcer.app.domain.experiments
 
 import com.mindsictrakcer.app.data.db.ListeningEventEntity
 import com.mindsictrakcer.app.data.db.MoodEntryEntity
+import com.mindsictrakcer.app.domain.analytics.EvidenceLevel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Test
