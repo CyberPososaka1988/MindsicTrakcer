@@ -261,7 +261,7 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
                             try {
                                 val result = withContext(Dispatchers.IO) { MoodImportRepository(database).import(selected) }
                                 preview = null
-                                statusMessage = "Добавлено: ${result.inserted}; дубликаты: ${result.duplicates}; пропущено: ${result.skipped}."
+                                statusMessage = "Добавлено: ${result.inserted}; обновлено: ${result.updated}; дубликаты: ${result.duplicates}; пропущено: ${result.skipped}."
                                 toast(context, statusMessage!!)
                             } catch (e: Exception) {
                                 toast(context, "Ошибка сохранения: ${e.message}")
