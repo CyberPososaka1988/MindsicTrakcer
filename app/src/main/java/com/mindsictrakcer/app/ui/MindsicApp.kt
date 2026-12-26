@@ -738,6 +738,255 @@ private fun RecordsScreen(
 }
 
 @Composable
+private fun RecordsCalendarView(
+    entries: List<MoodEntryEntity>,
+    markers: List<MarkerEntity>,
+    onLoadMusicEvents: suspend (YearMonth) -> List<ListeningEventEntity>
+) {
+    val scope = rememberCoroutineScope()
+    var monthText by rememberSaveable { mutableStateOf(YearMonth.now().toString()) }
+    var selectedDayText by rememberSaveable { mutableStateOf(LocalDate.now().toString()) }
+    var monthEvents by remember { mutableStateOf<List<ListeningEventEntity>>(emptyList()) }
+    var loading by remember { mutableStateOf(false) }
+    var loadError by remember { mutableStateOf<String?>(null) }
+    var reloadKey by remember { mutableIntStateOf(0) }
+    val month = remember(monthText) { YearMonth.parse(monthText) }
+
+    LaunchedEffect(monthText) {
+        val selected = runCatching { LocalDate.parse(selectedDayText) }.getOrNull()
+        if (selected == null || YearMonth.from(selected) != month) {
+            selectedDayText = month.atDay(1).toString()
+        }
+    }
+
+    LaunchedEffect(monthText, reloadKey) {
+        loading = true
+        loadError = null
+        try {
+            monthEvents = onLoadMusicEvents(month)
+        } catch (error: Exception) {
+            monthEvents = emptyList()
+            loadError = error.message ?: "Не удалось загрузить музыкальную историю за месяц."
+        } finally {
+            loading = false
+        }
+    }
+
+    val summaries = remember(month, entries, markers, monthEvents) {
+        RecordsCalendarEngine.buildMonth(month, entries, markers, monthEvents)
+    }
+    val summaryByDate = remember(summaries) { summaries.associateBy { it.date } }
+    val selectedDay = runCatching { LocalDate.parse(selectedDayText) }.getOrDefault(month.atDay(1))
+    val selectedSummary = summaryByDate[selectedDay]
+    val dayMoods = remember(entries, selectedDay) {
+        entries.filter { it.occurredAtLocal.take(10) == selectedDay.toString() }
+    }
+    val dayMarkers = remember(markers, selectedDay) {
+        markers.filter { it.occurredAtLocal.take(10) == selectedDay.toString() }
+    }
+    val dayEvents = remember(monthEvents, selectedDay) {
+        monthEvents.filter { it.occurredDate == selectedDay.toString() }
+    }
+    val slots = remember(month) {
+        buildList<LocalDate?> {
+            repeat(month.atDay(1).dayOfWeek.value - 1) { add(null) }
+            for (day in 1..month.lengthOfMonth()) add(month.atDay(day))
+        }
+    }
+    val weeks = remember(slots) {
+        slots.chunked(7).map { week -> week + List(7 - week.size) { null } }
+    }
+    val weekdayLabels = listOf("Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс")
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        item {
+            Card(shape = RoundedCornerShape(18.dp)) {
+                Column(
+                    Modifier.fillMaxWidth().padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        TextButton(onClick = { monthText = month.minusMonths(1).toString() }) { Text("‹") }
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(
+                                month.atDay(1).format(DateTimeFormatter.ofPattern("LLLL yyyy", Locale("ru"))),
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 17.sp
+                            )
+                            TextButton(
+                                onClick = {
+                                    val today = LocalDate.now()
+                                    monthText = YearMonth.from(today).toString()
+                                    selectedDayText = today.toString()
+                                },
+                                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 0.dp)
+                            ) { Text("Сегодня", fontSize = 11.sp) }
+                        }
+                        TextButton(onClick = { monthText = month.plusMonths(1).toString() }) { Text("›") }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                        weekdayLabels.forEach { label ->
+                            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                                Text(label, fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                    }
+                    weeks.forEach { week ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                            week.forEach { date ->
+                                val daySummary = date?.let { summaryByDate[it] }
+                                val selected = date == selectedDay
+                                val today = date == LocalDate.now()
+                                Box(
+                                    modifier = Modifier.weight(1f)
+                                        .height(54.dp)
+                                        .clip(RoundedCornerShape(9.dp))
+                                        .background(
+                                            when {
+                                                selected -> MaterialTheme.colorScheme.primaryContainer
+                                                today -> MaterialTheme.colorScheme.secondaryContainer
+                                                else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+                                            }
+                                        )
+                                        .clickable(enabled = date != null) {
+                                            date?.let { selectedDayText = it.toString() }
+                                        },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    if (date != null) {
+                                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                            Text(
+                                                date.dayOfMonth.toString(),
+                                                fontSize = 13.sp,
+                                                fontWeight = if (selected || today) FontWeight.SemiBold else FontWeight.Normal
+                                            )
+                                            Text(
+                                                daySummary?.totalItems?.takeIf { it > 0 }?.toString().orEmpty(),
+                                                fontSize = 9.sp,
+                                                color = MaterialTheme.colorScheme.primary
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Text(
+                        "Число под датой — количество записей, меток и событий музыкальной истории.",
+                        fontSize = 10.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    if (loading) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 2.dp)
+                        }
+                    }
+                    loadError?.let { message ->
+                        Text(message, color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
+                        TextButton(onClick = { reloadKey++ }, enabled = !loading) { Text("Повторить загрузку") }
+                    }
+                }
+            }
+        }
+        item {
+            Card(shape = RoundedCornerShape(18.dp)) {
+                Column(
+                    Modifier.fillMaxWidth().padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        selectedDay.format(DateTimeFormatter.ofPattern("d MMMM yyyy", Locale("ru"))),
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 17.sp
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        StatTile("Оценки", (selectedSummary?.moodEntryCount ?: 0).toString(), Modifier.weight(1f))
+                        StatTile("Метки", (selectedSummary?.markerCount ?: 0).toString(), Modifier.weight(1f))
+                        StatTile("Музыка", (selectedSummary?.musicEventCount ?: 0).toString(), Modifier.weight(1f))
+                    }
+                    Text(
+                        "Средние оценки за день: настроение ${selectedSummary?.averageMood?.let(::formatNumber) ?: "—"} · " +
+                            "энергия ${selectedSummary?.averageEnergy?.let(::formatNumber) ?: "—"} · " +
+                            "стресс ${selectedSummary?.averageStress?.let(::formatNumber) ?: "—"}",
+                        fontSize = 11.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+        if (dayMoods.isNotEmpty()) {
+            item {
+                Text("Импортированные оценки", fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            }
+            items(dayMoods, key = { it.id }) { entry ->
+                Card(shape = RoundedCornerShape(14.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(entry.occurredAtLocal, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            ValuePill("Настроение", entry.mood)
+                            ValuePill("Энергия", entry.energy)
+                            ValuePill("Стресс", entry.stress)
+                        }
+                    }
+                }
+            }
+        }
+        if (dayMarkers.isNotEmpty()) {
+            item { Text("Метки и события", fontSize = 15.sp, fontWeight = FontWeight.SemiBold) }
+            items(dayMarkers, key = { it.id }) { marker ->
+                Card(shape = RoundedCornerShape(14.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(marker.title, fontWeight = FontWeight.Medium)
+                        Text(marker.occurredAtLocal, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        marker.description?.takeIf { it.isNotBlank() }?.let { Text(it, fontSize = 12.sp) }
+                    }
+                }
+            }
+        }
+        if (dayEvents.isNotEmpty()) {
+            item {
+                Text("Музыкальная история", fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                Text(
+                    "Показана сохранённая дата события. Точное время не выводится, если его нет в источнике.",
+                    fontSize = 10.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            items(dayEvents, key = { it.id }) { event ->
+                Card(shape = RoundedCornerShape(14.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(event.trackTitle, fontWeight = FontWeight.Medium)
+                        Text(event.artist, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        event.album?.takeIf { it.isNotBlank() }?.let {
+                            Text(it, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+            }
+        }
+        if (dayMoods.isEmpty() && dayMarkers.isEmpty() && dayEvents.isEmpty()) {
+            item {
+                EmptyCard(
+                    "За эту дату записей нет",
+                    "На выбранный день не найдено импортированных оценок, пользовательских меток или музыкальных событий с известной датой."
+                )
+            }
+        }
+    }
+}
+
+@Composable
 private fun AnalyticsScreen(entries: List<MoodEntryEntity>, moodMusicDays: List<com.mindsictrakcer.app.data.db.MoodMusicDay>) {
     val moodAssociation = remember(moodMusicDays) { StatisticalAnalysis.assess(moodMusicDays.mapNotNull { day -> day.averageMood?.let { day.eventCount.toDouble() to it } }) }
     val energyAssociation = remember(moodMusicDays) { StatisticalAnalysis.assess(moodMusicDays.mapNotNull { day -> day.averageEnergy?.let { day.eventCount.toDouble() to it } }) }
