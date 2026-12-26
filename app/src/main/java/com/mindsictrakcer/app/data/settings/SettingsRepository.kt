@@ -15,8 +15,8 @@ class SettingsRepository(private val context: Context) {
         preferences[SYNC_INTERVAL] ?: DEFAULT_SYNC_INTERVAL
     }
 
-    val ruleNotificationsEnabled: Flow<Boolean> = context.mindsicSettings.data.map { preferences ->
-        preferences[RULE_NOTIFICATIONS_ENABLED] ?: false
+    val automaticRuleChecksEnabled: Flow<Boolean> = context.mindsicSettings.data.map { preferences ->
+        preferences[AUTOMATIC_RULE_CHECKS_ENABLED] ?: false
     }
 
     val notificationQuietHoursEnabled: Flow<Boolean> = context.mindsicSettings.data.map { preferences ->
@@ -42,9 +42,9 @@ class SettingsRepository(private val context: Context) {
         }
     }
 
-    suspend fun setRuleNotificationsEnabled(enabled: Boolean) {
+    suspend fun setAutomaticRuleChecksEnabled(enabled: Boolean) {
         context.mindsicSettings.edit { preferences ->
-            preferences[RULE_NOTIFICATIONS_ENABLED] = enabled
+            preferences[AUTOMATIC_RULE_CHECKS_ENABLED] = enabled
         }
     }
 
@@ -71,7 +71,7 @@ class SettingsRepository(private val context: Context) {
         const val DEFAULT_QUIET_HOURS_START = "22:00"
         const val DEFAULT_QUIET_HOURS_END = "08:00"
         private val SYNC_INTERVAL = stringPreferencesKey("yandex_sync_interval")
-        private val RULE_NOTIFICATIONS_ENABLED = androidx.datastore.preferences.core.booleanPreferencesKey("rule_notifications_enabled")
+        private val AUTOMATIC_RULE_CHECKS_ENABLED = androidx.datastore.preferences.core.booleanPreferencesKey("automatic_rule_checks_enabled")
         private val NOTIFICATION_QUIET_HOURS_ENABLED = androidx.datastore.preferences.core.booleanPreferencesKey("notification_quiet_hours_enabled")
         private val NOTIFICATION_QUIET_HOURS_START = stringPreferencesKey("notification_quiet_hours_start")
         private val NOTIFICATION_QUIET_HOURS_END = stringPreferencesKey("notification_quiet_hours_end")
