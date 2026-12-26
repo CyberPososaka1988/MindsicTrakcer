@@ -192,6 +192,7 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
 
     fun loadCsv(uri: Uri, mapping: CsvColumnMapping? = null) {
         pendingCsvUri = uri
+        preview = null
         scope.launch {
             busy = true
             statusMessage = null
@@ -370,6 +371,7 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
                             try {
                                 val result = withContext(Dispatchers.IO) { MoodImportRepository(database).import(selected) }
                                 preview = null
+                                pendingCsvUri = null
                                 statusMessage = "Добавлено: ${result.inserted}; обновлено: ${result.updated}; дубликаты: ${result.duplicates}; пропущено: ${result.skipped}."
                                 toast(context, statusMessage!!)
                             } catch (e: Exception) {
