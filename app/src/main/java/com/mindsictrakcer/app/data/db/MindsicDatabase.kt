@@ -123,10 +123,15 @@ abstract class MindsicDatabase : RoomDatabase() {
             if (!previous.isFile || !isValidDatabase(previous)) throw originalOpenError
 
             deleteDatabaseAndSidecars(current)
-            if (!previous.renameTo(current)) {
+            try {
+                // Keep .previous intact until Room has opened and validated this copy.
+                // If the process is interrupted while copying, the next startup can retry
+                // from the untouched rollback file.
+                previous.copyTo(current, overwrite = true)
+            } catch (copyError: Exception) {
                 throw IllegalStateException(
-                    "Room не открыл восстановленную базу; предыдущая база сохранена, но вернуть её не удалось.",
-                    originalOpenError
+                    "Не удалось вернуть предыдущую базу; rollback-файл сохранён.",
+                    copyError
                 )
             }
 
@@ -184,8 +189,15 @@ abstract class MindsicDatabase : RoomDatabase() {
                 }
                 previousIsValid -> {
                     deleteDatabaseAndSidecars(current)
-                    if (!previous.renameTo(current)) {
-                        throw IllegalStateException("Не удалось восстановить предыдущую базу после прерванного восстановления.")
+                    try {
+                        // Do not consume the rollback file until get() forces Room to
+                        // validate the recovered schema. A partial copy is retryable.
+                        previous.copyTo(current, overwrite = true)
+                    } catch (copyError: Exception) {
+                        throw IllegalStateException(
+                            "Не удалось скопировать предыдущую базу после прерванного восстановления; rollback-файл сохранён.",
+                            copyError
+                        )
                     }
                 }
                 else -> throw IllegalStateException(
