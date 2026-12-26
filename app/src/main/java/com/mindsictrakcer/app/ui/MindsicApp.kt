@@ -86,6 +86,8 @@ import com.mindsictrakcer.app.data.importer.MoodImportRepository
 import com.mindsictrakcer.app.data.importer.SyncInterval
 import com.mindsictrakcer.app.data.settings.SettingsRepository
 import com.mindsictrakcer.app.domain.calendar.RecordsCalendarEngine
+import com.mindsictrakcer.app.domain.music.MusicEraAnalysis
+import com.mindsictrakcer.app.domain.music.MusicEraEngine
 import com.mindsictrakcer.app.domain.analytics.DescriptiveAnalytics
 import com.mindsictrakcer.app.domain.analytics.PersonalBaselineEngine
 import com.mindsictrakcer.app.domain.analytics.PersonalBaselineInsightDetector
@@ -139,7 +141,29 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
     val dailyActivity by listeningDao.observeDailyActivity(30).collectAsState(initial = emptyList())
     val moodMusicDays by listeningDao.observeMoodMusicDays().collectAsState(initial = emptyList())
     val latestYandexSync by database.syncHistoryDao().observeLatestYandex().collectAsState(initial = null)
+    var musicEraAnalysis by remember { mutableStateOf(MusicEraEngine.analyze(emptyList())) }
+    var musicEraLoading by remember { mutableStateOf(false) }
+    var musicEraError by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
+
+    LaunchedEffect(listeningCount, latestYandexSync?.finishedAtEpochMs) {
+        musicEraLoading = true
+        musicEraError = null
+        try {
+            val today = LocalDate.now()
+            val rangeStart = today.minusMonths(35).withDayOfMonth(1)
+            val history = withContext(Dispatchers.IO) {
+                listeningDao.getForPeriod(rangeStart.toString(), today.toString())
+            }
+            musicEraAnalysis = withContext(Dispatchers.Default) {
+                MusicEraEngine.analyze(history)
+            }
+        } catch (error: Exception) {
+            musicEraError = error.message ?: "Не удалось рассчитать музыкальные эпохи."
+        } finally {
+            musicEraLoading = false
+        }
+    }
 
     LaunchedEffect(entries) {
         if (entries.isNotEmpty()) {
@@ -292,8 +316,12 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
                 1 -> MusicScreen(
                     overview = musicOverview, events = musicEvents, totalCount = listeningCount,
                     topArtists = topArtists, topTracks = topTracks, dailyActivity = dailyActivity,
-                    moodMusicDays = moodMusicDays, latestSync = latestYandexSync,
+                    moodMusicDays = moodMusicDays,
+                    latestSync = latestYandexSync,
                     connectionState = yandexState,
+                    musicEraAnalysis = musicEraAnalysis,
+                    musicEraLoading = musicEraLoading,
+                    musicEraError = musicEraError,
                     pageOffset = musicPageOffset,
                     onPage = { musicPageOffset = it },
                     onSync = {
