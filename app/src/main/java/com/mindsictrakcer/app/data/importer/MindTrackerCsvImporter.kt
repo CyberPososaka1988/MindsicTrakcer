@@ -147,7 +147,9 @@ object MindTrackerCsvImporter {
             }
         }
 
-        if (accepted.isEmpty()) throw CsvImportException("Не удалось импортировать ни одной строки с настроением, энергией или стрессом. Проверьте сопоставление колонок и значения.")
+        if (accepted.isEmpty()) {
+            warnings += "Не найдено ни одной строки с корректной датой/временем и хотя бы одной целевой оценкой. Проверьте сопоставление колонок и формат значений."
+        }
         return CsvImportPreview(
             sourceFileName = fileName,
             delimiter = delimiter,
