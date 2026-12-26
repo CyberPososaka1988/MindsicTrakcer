@@ -173,7 +173,11 @@ object DatabaseBackupManager {
         } catch (error: Exception) {
             MindsicDatabase.closeForRestore()
             currentFile.delete()
-            previousFile.renameTo(currentFile)
+            File(currentFile.path + "-wal").delete()
+            File(currentFile.path + "-shm").delete()
+            if (!previousFile.renameTo(currentFile)) {
+                throw BackupException("Не удалось вернуть предыдущую базу после неудачного восстановления.")
+            }
             MindsicDatabase.get(context)
             throw BackupException("Восстановление отменено: ${error.message ?: "ошибка открытия базы"}.")
         }
