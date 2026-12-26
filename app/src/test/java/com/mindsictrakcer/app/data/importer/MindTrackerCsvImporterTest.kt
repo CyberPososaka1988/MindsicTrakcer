@@ -107,6 +107,67 @@ class MindTrackerCsvImporterTest {
     }
 
     @Test
+    fun unrecognizedHeadersReturnPreviewForManualMappingInsteadOfFailingImport() {
+        val csv = "Logged At,Feeling,Activation,Tension\\n2026-02-01T09:10,6,7,3"
+            .toByteArray(Charsets.UTF_8)
+
+        val preview = MindTrackerCsvImporter.parse(csv, "custom.csv")
+
+        assertEquals(1, preview.totalDataRows)
+        assertTrue(preview.acceptedRows.isEmpty())
+        assertTrue(preview.mappingError?.contains("дату и время") == true)
+        assertEquals(listOf("Logged At", "Feeling", "Activation", "Tension"), preview.headers)
+    }
+
+    @Test
+    fun mapsArbitraryColumnsAfterUserSelection() {
+        val csv = "Logged At,Feeling,Activation,Tension\\n2026-02-01T09:10,6,7,3"
+            .toByteArray(Charsets.UTF_8)
+        val mapping = CsvColumnMapping(
+            dateTimeIndex = 0,
+            moodIndex = 1,
+            energyIndex = 2,
+            stressIndex = 3
+        )
+
+        val preview = MindTrackerCsvImporter.parse(csv, "custom.csv", mapping)
+
+        assertEquals(null, preview.mappingError)
+        assertEquals(1, preview.acceptedRows.size)
+        val row = preview.acceptedRows.single()
+        assertEquals("2026-02-01T09:10", row.occurredAtLocal.toString())
+        assertEquals(6.0, row.mood!!, 0.0)
+        assertEquals(7.0, row.energy!!, 0.0)
+        assertEquals(3.0, row.stress!!, 0.0)
+    }
+
+    @Test
+    fun duplicateAutomaticHeadersRequireManualDisambiguation() {
+        val csv = "Date,Time,Mood,Energy,Energy,Stress\\n01.02.2026,09:10,4,5,6,2"
+            .toByteArray(Charsets.UTF_8)
+
+        val preview = MindTrackerCsvImporter.parse(csv, "ambiguous.csv")
+
+        assertTrue(preview.mappingError?.contains("энергия") == true)
+        assertTrue(preview.acceptedRows.isEmpty())
+        assertEquals(null, preview.columnMapping.energyIndex)
+        assertEquals(1, preview.columnMapping.moodIndex)
+        assertEquals(5, preview.columnMapping.stressIndex)
+    }
+
+    @Test
+    fun rejectsReusingOneColumnForMultipleFields() {
+        val csv = "When,Score,Other\\n2026-02-01T09:10,6,3"
+            .toByteArray(Charsets.UTF_8)
+        val mapping = CsvColumnMapping(dateTimeIndex = 0, moodIndex = 1, energyIndex = 1)
+
+        val preview = MindTrackerCsvImporter.parse(csv, "invalid-map.csv", mapping)
+
+        assertTrue(preview.mappingError?.contains("нескольким полям") == true)
+        assertTrue(preview.acceptedRows.isEmpty())
+    }
+
+    @Test
     fun offsetlessCsvKeepsWallClockTimeAcrossDstGapAndOverlap() {
         val csv = """
             Дата,Время,Энергия,Стресс,Настроение
