@@ -199,6 +199,21 @@ interface InsightDao {
 }
 
 @Dao
+interface CustomRuleDao {
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insert(rule: CustomRuleEntity)
+
+    @Query("SELECT * FROM custom_rules ORDER BY created_at_epoch_ms DESC")
+    fun observeAll(): Flow<List<CustomRuleEntity>>
+
+    @Query("UPDATE custom_rules SET enabled = :enabled WHERE id = :id")
+    suspend fun setEnabled(id: String, enabled: Boolean)
+
+    @Query("DELETE FROM custom_rules WHERE id = :id")
+    suspend fun deleteById(id: String)
+}
+
+@Dao
 interface SavedReportDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(report: SavedReportEntity)
