@@ -2,7 +2,7 @@
   "schema_version": 1,
   "updated_at": "2026-12-27",
   "branch": "feature/yandex-music-history",
-  "head_sha": "6983cd40c3c27df2b40182f9bc66d516efe33da1",
+  "head_sha": "5fda106bee1d075c9ef2e5a300353bd7b6986a00",
   "head_sha_semantics": "Last CI-verified application/source commit represented by the build evidence below, not necessarily the live Git branch HEAD. This documentation snapshot does not embed its own commit SHA. Check the live branch ref and PR head before any operation.",
   "pull_request": {
     "number": 2,
@@ -18,28 +18,29 @@
     "workflow_file": ".github/workflows/android.yml",
     "latest_verified_runs": [
       {
-        "run_number": 488,
-        "run_id": 52017770758,
+        "run_number": 506,
+        "run_id": 52020497367,
         "event": "push",
         "status": "completed",
         "conclusion": "success",
-        "head_sha": "6983cd40c3c27df2b40182f9bc66d516efe33da1",
-        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52017770758"
+        "head_sha": "5fda106bee1d075c9ef2e5a300353bd7b6986a00",
+        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52020497367"
       },
       {
-        "run_number": 489,
-        "run_id": 52017774833,
+        "run_number": 507,
+        "run_id": 52020504993,
         "event": "pull_request",
         "status": "completed",
         "conclusion": "success",
-        "head_sha": "6983cd40c3c27df2b40182f9bc66d516efe33da1",
-        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52017774833"
+        "head_sha": "5fda106bee1d075c9ef2e5a300353bd7b6986a00",
+        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52020504993"
       }
     ],
     "verified_steps": [
       "AAR metadata audit",
       "AndroidX/Compose dependency audit",
-      "unit tests (CSV fixture matrix and Yandex model hydration fixtures)",
+      "unit tests",
+      "Android 36 emulator: real SQLite-backed MIGRATION_1_2 instrumentation test",
       "Debug APK assembly",
       "artifact upload",
       "push-only direct beta APK publication"
@@ -47,19 +48,19 @@
   },
   "last_verified_build": {
     "variant": "debug",
-    "source_sha": "6983cd40c3c27df2b40182f9bc66d516efe33da1",
-    "workflow_run_id": 52017770758,
-    "workflow_run_number": 488,
-    "artifact_id": 17939482711,
+    "source_sha": "5fda106bee1d075c9ef2e5a300353bd7b6986a00",
+    "workflow_run_id": 52020497367,
+    "workflow_run_number": 506,
+    "artifact_id": 17940905732,
     "artifact_name": "MindsicTrakcer-debug",
-    "artifact_archive_size_bytes": 19942243,
-    "artifact_expires_at": "2027-01-09T22:31:22Z",
-    "apk_release_tag": "beta-6983cd40c3c2",
-    "apk_asset_id": 948970018,
+    "artifact_archive_size_bytes": 19942246,
+    "artifact_expires_at": "2027-01-09T22:56:07Z",
+    "apk_release_tag": "beta-5fda106bee1d",
+    "apk_asset_id": 949069279,
     "apk_file": "app-debug.apk",
     "apk_size_bytes": 20735774,
-    "apk_sha256": "920422f6a6b2d8467b4988ac3e19b91f62ae848c138fb4f28449b4e15f7afa8d",
-    "apk_url": "https://github.com/CyberPososaka1988/MindsicTrakcer/releases/download/beta-6983cd40c3c2/app-debug.apk",
+    "apk_sha256": "720aa6b57b388b517cf6be80d9eb5b32ad10e0484ddd680d2963218f2c42cfa6",
+    "apk_url": "https://github.com/CyberPososaka1988/MindsicTrakcer/releases/download/beta-5fda106bee1d/app-debug.apk",
     "production_signed_release": false
   },
   "toolchain": {
@@ -75,7 +76,7 @@
     "android_build_tools": "36.0.0",
     "gradle_wrapper_present": false
   },
-  "next_step": "P0 A — add a real SQLite-backed test for Room MIGRATION_1_2 that executes against SQLite and verifies every legacy row survives colliding deduplication keys; then add focused backup export/restore round-trip and interrupted-restore rollback tests. Keep the existing schema and data contracts unchanged. Run the relevant test layer in CI and document any instrumentation/device-only limits.",
+  "next_step": "P0 A — add backup export→restore round-trip instrumentation using a test ContentProvider and a real Room database, verifying persisted records and settings survive the archive cycle. Then simulate an interrupted restore with a valid .previous database and invalid/partial active copy to verify rollback recovery. Keep the schema and data contracts unchanged; afterward add full Room v1→v2 schema/identity-hash validation and schema snapshots.",
   "blockers": [
     "No Gradle Wrapper; local builds require installed Gradle 8.13, JDK 17 and Android SDK 36.",
     "Physical device validation on TECNO CAMON 30 / TECNO CL6 with Android 16 is not verified.",
