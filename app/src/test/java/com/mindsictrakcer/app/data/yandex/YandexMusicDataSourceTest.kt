@@ -3,7 +3,6 @@ package com.mindsictrakcer.app.data.yandex
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -77,6 +76,20 @@ class YandexMusicDataSourceTest {
         val page = source.parseHistory(history)
 
         assertTrue(requests.isEmpty())
+        assertTrue(page.tracks.isEmpty())
+        assertEquals(1, page.unresolvedTrackCount)
+        assertTrue(page.sourceDescription.contains("не удалось разрешить трековых элементов: 1"))
+    }
+
+    @Test
+    fun keepsUnresolvedCountWhenLookupReturnsNoModel() {
+        val history = history("2026-12-26", unresolvedTrack())
+        val requests = source.missingTrackModelRequests(history)
+        val emptyResponse = JSONObject().put("items", JSONArray())
+        val resolvedModels = source.parseResolvedTrackModels(emptyResponse)
+
+        assertEquals(1, requests.size)
+        val page = source.parseHistory(history, resolvedModels)
         assertTrue(page.tracks.isEmpty())
         assertEquals(1, page.unresolvedTrackCount)
         assertTrue(page.sourceDescription.contains("не удалось разрешить трековых элементов: 1"))
