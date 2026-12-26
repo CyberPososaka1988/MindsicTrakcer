@@ -191,7 +191,8 @@ class HttpYandexMusicDataSource(initialToken: String? = null) : YandexMusicDataS
                         ?: data.optJSONObject("full_model")
                         ?: item.optJSONObject("fullModel")
                         ?: item.optJSONObject("full_model")
-                    if (fullModel?.optString("title").isUsableText()) continue
+                    val inlineTitle = fullModel?.optString("title")
+                    if (inlineTitle.isUsableText()) continue
                     val key = trackModelKey(data) ?: continue
                     val itemId = data.optJSONObject("itemId") ?: data.optJSONObject("item_id") ?: continue
                     val trackId = itemId.usableString("trackId") ?: continue
