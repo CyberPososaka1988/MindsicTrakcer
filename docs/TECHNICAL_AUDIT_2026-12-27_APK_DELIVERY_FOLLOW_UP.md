@@ -54,3 +54,18 @@ This keeps the publication job minimal and avoids an unnecessary checkout. It do
 ## Remaining limitations
 
 The published file will be a Debug APK, not a signed production Release APK. No physical installation or TECNO CAMON 30 validation is implied. PR-triggered runs do not publish release assets; only pushes to `feature/yandex-music-history` run the release job.
+
+
+## Follow-up verification — 2026-12-27
+
+The correction was committed as `db42376241b5f102c75da75a40220c96f76fa9ae`.
+
+- Push Run #450 (`52011985850`): success. AAR metadata, dependency audit, unit tests, Debug APK assembly, artifact upload and direct Release asset publication all passed.
+- PR Run #451 (`52011990487`): success. The PR validation workflow passed.
+- The release job downloaded the APK artifact and successfully created prerelease `beta-db42376241b5`.
+- Release asset ID: `948758165`.
+- Asset: `app-debug.apk`, 20,735,774 bytes.
+- Verified direct URL: https://github.com/CyberPososaka1988/MindsicTrakcer/releases/download/beta-db42376241b5/app-debug.apk
+- Actions artifact ID: `17937470502`, 19,938,723 bytes, retained through 2027-01-09.
+
+The direct URL targets the raw APK file, not the Actions ZIP. It is a Debug APK, not a signed production Release APK. No physical-device validation is claimed.
