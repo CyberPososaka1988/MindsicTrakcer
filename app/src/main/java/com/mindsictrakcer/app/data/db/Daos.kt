@@ -199,6 +199,18 @@ interface InsightDao {
 }
 
 @Dao
+interface SavedReportDao {
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insert(report: SavedReportEntity)
+
+    @Query("SELECT * FROM saved_reports ORDER BY created_at_epoch_ms DESC")
+    fun observeAll(): Flow<List<SavedReportEntity>>
+
+    @Query("DELETE FROM saved_reports WHERE id = :id")
+    suspend fun deleteById(id: String)
+}
+
+@Dao
 interface MarkerDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(item: MarkerEntity)
