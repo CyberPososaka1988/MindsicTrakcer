@@ -10,6 +10,7 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -72,6 +73,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mindsictrakcer.app.data.backup.DatabaseBackupManager
 import com.mindsictrakcer.app.data.db.MindsicDatabase
+import com.mindsictrakcer.app.data.db.ListeningEventEntity
 import com.mindsictrakcer.app.data.db.MoodEntryEntity
 import com.mindsictrakcer.app.data.db.MarkerEntity
 import com.mindsictrakcer.app.data.importer.CsvImportPreview
@@ -79,6 +81,7 @@ import com.mindsictrakcer.app.data.importer.MindTrackerCsvImporter
 import com.mindsictrakcer.app.data.importer.MoodImportRepository
 import com.mindsictrakcer.app.data.importer.SyncInterval
 import com.mindsictrakcer.app.data.settings.SettingsRepository
+import com.mindsictrakcer.app.domain.calendar.RecordsCalendarEngine
 import com.mindsictrakcer.app.domain.analytics.DescriptiveAnalytics
 import com.mindsictrakcer.app.domain.analytics.PersonalBaselineEngine
 import com.mindsictrakcer.app.domain.analytics.PersonalBaselineSummary
@@ -99,6 +102,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -283,6 +287,14 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
                 2 -> RecordsScreen(
                     entries = entries,
                     markers = markers,
+                    onLoadMusicEvents = { month ->
+                        withContext(Dispatchers.IO) {
+                            database.listeningEventDao().getForPeriod(
+                                month.atDay(1).toString(),
+                                month.atEndOfMonth().toString()
+                            )
+                        }
+                    },
                     onSaveMarker = { marker ->
                         withContext(Dispatchers.IO) { database.markerDao().insert(marker) }
                     },
@@ -502,6 +514,7 @@ private fun HomeScreen(
 private fun RecordsScreen(
     entries: List<MoodEntryEntity>,
     markers: List<MarkerEntity>,
+    onLoadMusicEvents: suspend (YearMonth) -> List<ListeningEventEntity>,
     onSaveMarker: suspend (MarkerEntity) -> Unit,
     onDeleteMarker: suspend (String) -> Unit
 ) {
