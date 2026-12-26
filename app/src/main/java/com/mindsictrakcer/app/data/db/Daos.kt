@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
 
 data class ListeningOverview(
@@ -44,6 +45,19 @@ interface MoodEntryDao {
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertIgnore(entries: List<MoodEntryEntity>): List<Long>
+
+    @Query("""
+        SELECT mood_entries.* FROM mood_entries
+        INNER JOIN import_batches ON import_batches.id = mood_entries.source_batch_id
+        WHERE import_batches.source_file_name = :sourceFileName
+          AND mood_entries.source_row_number = :rowNumber
+        ORDER BY mood_entries.imported_at_epoch_ms DESC
+        LIMIT 1
+    """)
+    suspend fun findLatestBySourceFileAndRow(sourceFileName: String, rowNumber: Int): MoodEntryEntity?
+
+    @Update
+    suspend fun update(entry: MoodEntryEntity): Int
 
     @Query("DELETE FROM mood_entries")
     suspend fun deleteAll()
