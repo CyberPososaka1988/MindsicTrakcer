@@ -745,6 +745,231 @@ private fun AnalyticsScreen(entries: List<MoodEntryEntity>, moodMusicDays: List<
 }
 
 @Composable
+private fun ReportsScreen(
+    onBuildReport: suspend (LocalDate, LocalDate) -> PeriodReport,
+    onExportReport: (PeriodReport) -> Unit
+) {
+    val scope = rememberCoroutineScope()
+    var startDateInput by rememberSaveable { mutableStateOf(LocalDate.now().minusDays(29).toString()) }
+    var endDateInput by rememberSaveable { mutableStateOf(LocalDate.now().toString()) }
+    var report by remember { mutableStateOf<PeriodReport?>(null) }
+    var loading by remember { mutableStateOf(false) }
+    var errorMessage by remember { mutableStateOf<String?>(null) }
+
+    fun setPreset(days: Long) {
+        val today = LocalDate.now()
+        endDateInput = today.toString()
+        startDateInput = today.minusDays(days - 1).toString()
+        errorMessage = null
+    }
+
+    fun requestReport() {
+        val start = try {
+            LocalDate.parse(startDateInput.trim())
+        } catch (_: Exception) {
+            errorMessage = "Начальная дата должна быть в формате ГГГГ-ММ-ДД."
+            return
+        }
+        val end = try {
+            LocalDate.parse(endDateInput.trim())
+        } catch (_: Exception) {
+            errorMessage = "Конечная дата должна быть в формате ГГГГ-ММ-ДД."
+            return
+        }
+        if (end.isBefore(start)) {
+            errorMessage = "Конечная дата не может быть раньше начальной."
+            return
+        }
+        scope.launch {
+            loading = true
+            errorMessage = null
+            try {
+                report = onBuildReport(start, end)
+            } catch (error: Exception) {
+                errorMessage = "Не удалось сформировать отчёт: ${error.message ?: "ошибка чтения базы"}"
+            } finally {
+                loading = false
+            }
+        }
+    }
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(20.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        item {
+            Text("Отчёты", fontSize = 26.sp, fontWeight = FontWeight.SemiBold)
+            Text(
+                "Сводка по музыкальной истории и эмоциональным записям за выбранный период.",
+                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.65f),
+                fontSize = 13.sp
+            )
+        }
+        item {
+            Card(shape = RoundedCornerShape(20.dp)) {
+                Column(
+                    Modifier.fillMaxWidth().padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(9.dp)
+                ) {
+                    Text("Период отчёта", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                    OutlinedTextField(
+                        value = startDateInput,
+                        onValueChange = { startDateInput = it; errorMessage = null },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        label = { Text("Начало · ГГГГ-ММ-ДД") }
+                    )
+                    OutlinedTextField(
+                        value = endDateInput,
+                        onValueChange = { endDateInput = it; errorMessage = null },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        label = { Text("Конец · ГГГГ-ММ-ДД") }
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(
+                            onClick = { setPreset(7) },
+                            enabled = !loading,
+                            modifier = Modifier.weight(1f)
+                        ) { Text("7 дней") }
+                        OutlinedButton(
+                            onClick = { setPreset(30) },
+                            enabled = !loading,
+                            modifier = Modifier.weight(1f)
+                        ) { Text("30 дней") }
+                    }
+                    errorMessage?.let {
+                        Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
+                    }
+                    Button(
+                        onClick = ::requestReport,
+                        enabled = !loading,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(if (loading) "Формирование…" else "Сформировать отчёт")
+                    }
+                }
+            }
+        }
+        val currentReport = report
+        if (currentReport != null) {
+            item {
+                Card(shape = RoundedCornerShape(20.dp)) {
+                    Column(
+                        Modifier.fillMaxWidth().padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            "${currentReport.startDate} — ${currentReport.endDate}",
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            "Календарных дней: ${currentReport.calendarDays}",
+                            fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            StatTile("События истории", currentReport.historyEvents.toString(), Modifier.weight(1f))
+                            StatTile("Уникальные треки", currentReport.uniqueTracks.toString(), Modifier.weight(1f))
+                        }
+                        StatTile("Исполнители", currentReport.uniqueArtists.toString(), Modifier.fillMaxWidth())
+                        Text(
+                            "Музыкальные события считаются по импортированной истории API. Это не подтверждённое число завершённых прослушиваний и не длительность прослушивания.",
+                            fontSize = 11.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        OutlinedButton(
+                            onClick = { onExportReport(currentReport) },
+                            enabled = !loading,
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text("Экспортировать CSV") }
+                    }
+                }
+            }
+            if (currentReport.historyEvents == 0 &&
+                currentReport.dailyRows.none { it.averageMood != null || it.averageEnergy != null || it.averageStress != null }
+            ) {
+                item {
+                    EmptyCard(
+                        "За этот период данных нет",
+                        "В выбранном интервале не найдено музыкальных событий или эмоциональных оценок."
+                    )
+                }
+            }
+            if (currentReport.topArtists.isNotEmpty()) {
+                item {
+                    Card(shape = RoundedCornerShape(20.dp)) {
+                        Column(
+                            Modifier.fillMaxWidth().padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Text("Топ исполнителей", fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+                            currentReport.topArtists.forEachIndexed { index, item ->
+                                Text("${index + 1}. ${item.first} · ${item.second}")
+                            }
+                        }
+                    }
+                }
+            }
+            if (currentReport.topTracks.isNotEmpty()) {
+                item {
+                    Card(shape = RoundedCornerShape(20.dp)) {
+                        Column(
+                            Modifier.fillMaxWidth().padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Text("Топ треков", fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+                            currentReport.topTracks.forEachIndexed { index, item ->
+                                Text("${index + 1}. ${item.first} · ${item.second}")
+                            }
+                        }
+                    }
+                }
+            }
+            item {
+                Text("Динамика по дням", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                Text(
+                    "Дни без значений сохраняются в отчёте. Прочерк означает отсутствие наблюдений, а не нулевую оценку.",
+                    fontSize = 11.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            items(currentReport.dailyRows.asReversed(), key = { it.date.toString() }) { day ->
+                Card(shape = RoundedCornerShape(16.dp)) {
+                    Column(
+                        Modifier.fillMaxWidth().padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(day.date.toString(), fontWeight = FontWeight.Medium)
+                            Text("Событий: ${day.historyEvents}", fontSize = 12.sp)
+                        }
+                        Text(
+                            "Настроение: ${day.averageMood?.let(::formatNumber) ?: "—"} · " +
+                                "Энергия: ${day.averageEnergy?.let(::formatNumber) ?: "—"} · " +
+                                "Стресс: ${day.averageStress?.let(::formatNumber) ?: "—"}",
+                            fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+        } else if (!loading) {
+            item {
+                EmptyCard(
+                    "Отчёт ещё не сформирован",
+                    "Выбери период и нажми «Сформировать отчёт». Источники данных остаются в локальной базе."
+                )
+            }
+        }
+    }
+}
+
+@Composable
 private fun MoreScreen(
     entryCount: Int,
     latestBatch: com.mindsictrakcer.app.data.db.ImportBatchEntity?,
