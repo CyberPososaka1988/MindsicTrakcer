@@ -55,7 +55,11 @@ class MoodImportRepository(private val database: MindsicDatabase) {
                         // The same source file and row still identify the same local observation.
                         // Preserve its original zone because the CSV has no UTC offset metadata.
                         val corrected = incoming.copy(id = previous.id, timeZoneId = previous.timeZoneId)
-                        if (dao.update(corrected) > 0) updated++ else duplicates++
+                        if (dao.update(corrected) > 0) updated++ else {
+                            // The corrected fingerprint already exists elsewhere; retain one copy.
+                            dao.deleteById(previous.id)
+                            duplicates++
+                        }
                     }
                 } else {
                     // Unknown identity or changed timestamp: keep the existing row and insert
