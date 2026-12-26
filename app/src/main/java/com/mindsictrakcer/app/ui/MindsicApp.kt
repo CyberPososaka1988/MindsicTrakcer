@@ -30,6 +30,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Analytics
+import androidx.compose.material.icons.filled.Assessment
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.MusicNote
@@ -81,6 +82,9 @@ import com.mindsictrakcer.app.data.settings.SettingsRepository
 import com.mindsictrakcer.app.domain.analytics.DescriptiveAnalytics
 import com.mindsictrakcer.app.domain.analytics.StatisticalAnalysis
 import com.mindsictrakcer.app.domain.markers.MarkerInputValidator
+import com.mindsictrakcer.app.domain.reports.PeriodReport
+import com.mindsictrakcer.app.domain.reports.PeriodReportCsvExporter
+import com.mindsictrakcer.app.domain.reports.PeriodReportEngine
 import com.mindsictrakcer.app.security.TokenVault
 import com.mindsictrakcer.app.data.yandex.HttpYandexMusicDataSource
 import com.mindsictrakcer.app.data.yandex.YandexConnectionState
@@ -89,6 +93,7 @@ import com.mindsictrakcer.app.data.yandex.YandexSyncScheduler
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -99,6 +104,7 @@ private val navItems = listOf(
     NavItem("Музыка", Icons.Default.MusicNote),
     NavItem("Записи", Icons.Default.List),
     NavItem("Аналитика", Icons.Default.Analytics),
+    NavItem("Отчёты", Icons.Default.Assessment),
     NavItem("Ещё", Icons.Default.Settings)
 )
 
@@ -148,6 +154,7 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
 
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     var preview by remember { mutableStateOf<CsvImportPreview?>(null) }
+    var pendingReportCsv by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     var statusMessage by remember { mutableStateOf<String?>(null) }
 
@@ -163,7 +170,7 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
                     MindTrackerCsvImporter.parse(bytes, name)
                 }
                 preview = parsed
-                selectedTab = 4
+                selectedTab = 5
                 statusMessage = "Файл проверен. Данные ещё не сохранены."
             } catch (e: Exception) {
                 toast(context, "Ошибка импорта: ${e.message ?: "неизвестная ошибка"}")
@@ -187,6 +194,26 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
             } catch (e: Exception) {
                 toast(context, "Не удалось создать копию: ${e.message}")
             } finally { busy = false }
+        }
+    }
+    val reportExportPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("text/csv")
+    ) { uri ->
+        val csv = pendingReportCsv
+        pendingReportCsv = null
+        if (uri != null && csv != null) scope.launch {
+            try {
+                withContext(Dispatchers.IO) {
+                    val output = context.contentResolver.openOutputStream(uri)
+                        ?: error("Не удалось открыть выбранный файл для записи.")
+                    output.use {
+                        it.write(("\uFEFF" + csv).toByteArray(Charsets.UTF_8))
+                    }
+                }
+                toast(context, "Отчёт сохранён в выбранное место.")
+            } catch (error: Exception) {
+                toast(context, "Не удалось экспортировать отчёт: ${error.message}")
+            }
         }
     }
     val restorePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -227,7 +254,7 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
                 .padding(WindowInsets.navigationBars.asPaddingValues())
         ) {
             when (selectedTab) {
-                0 -> HomeScreen(entries, listeningCount, batches.firstOrNull(), yandexState, latestYandexSync) { selectedTab = 4 }
+                0 -> HomeScreen(entries, listeningCount, batches.firstOrNull(), yandexState, latestYandexSync) { selectedTab = 5 }
                 1 -> MusicScreen(
                     overview = musicOverview, events = musicEvents, totalCount = listeningCount,
                     topArtists = topArtists, topTracks = topTracks, dailyActivity = dailyActivity,
@@ -247,7 +274,7 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
                             } finally { busy = false }
                         }
                     },
-                    onOpenSettings = { selectedTab = 4 }
+                    onOpenSettings = { selectedTab = 5 }
                 )
                 2 -> RecordsScreen(
                     entries = entries,
@@ -260,6 +287,19 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
                     }
                 )
                 3 -> AnalyticsScreen(entries, moodMusicDays)
+                4 -> ReportsScreen(
+                    onBuildReport = { startDate, endDate ->
+                        withContext(Dispatchers.IO) {
+                            val events = database.listeningEventDao().getForPeriod(startDate.toString(), endDate.toString())
+                            val moods = database.moodEntryDao().getForPeriod(startDate.toString(), endDate.toString())
+                            PeriodReportEngine.build(startDate, endDate, events, moods)
+                        }
+                    },
+                    onExportReport = { report ->
+                        pendingReportCsv = PeriodReportCsvExporter.toCsv(report)
+                        reportExportPicker.launch("mindsic-report-${report.startDate}-${report.endDate}.csv")
+                    }
+                )
                 else -> MoreScreen(
                     entryCount = entries.size,
                     latestBatch = batches.firstOrNull(),
