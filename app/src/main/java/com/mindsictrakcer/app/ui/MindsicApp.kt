@@ -78,6 +78,7 @@ import com.mindsictrakcer.app.data.db.MindsicDatabase
 import com.mindsictrakcer.app.data.db.ListeningEventEntity
 import com.mindsictrakcer.app.data.db.InsightEntity
 import com.mindsictrakcer.app.data.db.SavedReportEntity
+import com.mindsictrakcer.app.data.db.CustomRuleEntity
 import com.mindsictrakcer.app.data.db.MoodEntryEntity
 import com.mindsictrakcer.app.data.db.MarkerEntity
 import com.mindsictrakcer.app.data.importer.CsvImportPreview
@@ -101,6 +102,14 @@ import com.mindsictrakcer.app.domain.reports.PeriodReport
 import com.mindsictrakcer.app.domain.reports.PeriodReportCsvExporter
 import com.mindsictrakcer.app.domain.reports.PeriodReportEngine
 import com.mindsictrakcer.app.domain.reports.PeriodReportSnapshotCodec
+import com.mindsictrakcer.app.domain.rules.RuleCondition
+import com.mindsictrakcer.app.domain.rules.RuleDefinition
+import com.mindsictrakcer.app.domain.rules.RuleDefinitionCodec
+import com.mindsictrakcer.app.domain.rules.RuleDefinitionValidator
+import com.mindsictrakcer.app.domain.rules.RuleExecutionEngine
+import com.mindsictrakcer.app.domain.rules.RuleExecutionResult
+import com.mindsictrakcer.app.domain.rules.RuleMetric
+import com.mindsictrakcer.app.domain.rules.NumericOperator
 import com.mindsictrakcer.app.security.TokenVault
 import com.mindsictrakcer.app.data.yandex.HttpYandexMusicDataSource
 import com.mindsictrakcer.app.data.yandex.YandexConnectionState
@@ -116,6 +125,12 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 private data class NavItem(val title: String, val icon: androidx.compose.ui.graphics.vector.ImageVector)
+private data class RuleConditionDraft(
+    val metric: String = RuleMetric.MOOD.name,
+    val kind: String = "COMPARE",
+    val operator: String = NumericOperator.GREATER_THAN.name,
+    val threshold: String = "5"
+)
 private val navItems = listOf(
     NavItem("Главная", Icons.Default.Home),
     NavItem("Музыка", Icons.Default.MusicNote),
@@ -133,6 +148,7 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
     val markers by database.markerDao().observeAll().collectAsState(initial = emptyList())
     val insights by database.insightDao().observeAll().collectAsState(initial = emptyList())
     val savedReports by database.savedReportDao().observeAll().collectAsState(initial = emptyList())
+    val customRules by database.customRuleDao().observeAll().collectAsState(initial = emptyList())
     val batches by database.importBatchDao().observeAll().collectAsState(initial = emptyList())
     val listeningDao = database.listeningEventDao()
     val musicOverview by listeningDao.observeOverview().collectAsState(initial = com.mindsictrakcer.app.data.db.ListeningOverview(0, 0, 0))
@@ -410,6 +426,7 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
                     entryCount = entries.size,
                     latestBatch = batches.firstOrNull(),
                     preview = preview,
+                    customRules = customRules,
                     busy = busy,
                     statusMessage = statusMessage,
                     onChooseCsv = { importPicker.launch(arrayOf("text/*", "application/vnd.ms-excel", "application/octet-stream")) },
@@ -431,6 +448,33 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
                     onCancelPreview = { preview = null; pendingCsvUri = null; statusMessage = null },
                     onApplyColumnMapping = { mapping ->
                         pendingCsvUri?.let { uri -> loadCsv(uri, mapping) }
+                    },
+                    onSaveRule = { definition ->
+                        val rule = CustomRuleEntity(
+                            id = java.util.UUID.randomUUID().toString(),
+                            name = definition.name.trim(),
+                            conditionJson = RuleDefinitionCodec.encode(definition),
+                            actionJson = """{"type":"EVALUATE_ONLY"}""",
+                            enabled = true,
+                            createdAtEpochMs = System.currentTimeMillis()
+                        )
+                        withContext(Dispatchers.IO) { database.customRuleDao().insert(rule) }
+                    },
+                    onDeleteRule = { id ->
+                        withContext(Dispatchers.IO) { database.customRuleDao().deleteById(id) }
+                    },
+                    onSetRuleEnabled = { id, enabled ->
+                        withContext(Dispatchers.IO) { database.customRuleDao().setEnabled(id, enabled) }
+                    },
+                    onRunRules = {
+                        withContext(Dispatchers.IO) {
+                            val end = LocalDate.now()
+                            val start = end.minusDays(36)
+                            val events = database.listeningEventDao().getForPeriod(start.toString(), end.toString())
+                            val moods = database.moodEntryDao().getForPeriod(start.toString(), end.toString())
+                            val execution = RuleExecutionEngine.buildContext(events, moods, end)
+                            RuleExecutionEngine.evaluate(customRules, execution)
+                        }
                     },
                     onCreateBackup = { backupPicker.launch("mindsic-backup.zip") },
                     onRestoreBackup = { restorePicker.launch(arrayOf("application/zip", "application/octet-stream", "*/*")) },
