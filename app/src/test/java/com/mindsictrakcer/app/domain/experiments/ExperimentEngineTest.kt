@@ -57,6 +57,28 @@ class ExperimentEngineTest {
     }
 
     @Test
+    fun suppressesCoefficientsUntilUserDefinedSampleThresholdIsMet() {
+        val stricter = definition.copy(minimumSampleDays = 12)
+        val events = buildList {
+            for (day in 0..8) {
+                repeat(day + 1) { index ->
+                    add(event("music-$day-$index", firstMusicDay.plusDays(day.toLong())))
+                }
+            }
+        }
+        val moods = (1..9).map { day ->
+            mood("mood-$day", firstMusicDay.plusDays(day.toLong()), day.toDouble())
+        }
+
+        val result = ExperimentEngine.run(stricter, events, moods)
+
+        assertEquals(9, result.sampleSize)
+        assertEquals(ExperimentResultStatus.INSUFFICIENT_DATA, result.status)
+        assertEquals(null, result.pearson)
+        assertEquals(null, result.spearman)
+    }
+
+    @Test
     fun reportsNoVariabilityWhenPredictorIsConstant() {
         val events = (0..7).map { event("e$it", firstMusicDay.plusDays(it.toLong())) }
         val moods = (1..8).map { mood("m$it", firstMusicDay.plusDays(it.toLong()), it.toDouble()) }
