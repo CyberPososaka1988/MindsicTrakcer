@@ -9,6 +9,8 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.workDataOf
 import com.mindsictrakcer.app.data.importer.SyncInterval
+import com.mindsictrakcer.app.domain.notifications.NotificationTimePolicy
+import com.mindsictrakcer.app.domain.notifications.QuietHoursWindow
 import java.time.LocalDateTime
 import java.util.concurrent.TimeUnit
 
@@ -53,6 +55,6 @@ object RuleEvaluationScheduler {
     }
 
     fun cancelPeriodic(context: Context) {
-        WorkManager.getInstance(context.applicationContext).cancelUniquePeriodicWork(PERIODIC_WORK_NAME)
+        WorkManager.getInstance(context.applicationContext).cancelUniqueWork(PERIODIC_WORK_NAME)
     }
 }
