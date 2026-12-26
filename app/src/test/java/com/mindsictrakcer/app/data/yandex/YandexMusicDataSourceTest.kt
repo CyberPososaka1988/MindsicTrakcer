@@ -6,7 +6,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class YandexMusicDataSourceTest {
@@ -52,7 +51,7 @@ class YandexMusicDataSourceTest {
 
     private fun history(date: String, vararg tracks: JSONObject): JSONObject {
         val trackArray = JSONArray()
-        tracks.forEach(trackArray::put)
+        tracks.forEach { trackArray.put(it) }
         val group = JSONObject().put("tracks", trackArray)
         val tab = JSONObject()
             .put("date", date)
