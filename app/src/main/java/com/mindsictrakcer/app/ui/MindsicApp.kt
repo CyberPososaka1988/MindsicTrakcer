@@ -3,6 +3,8 @@ package com.mindsictrakcer.app.ui
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
+import android.content.Intent
+import android.os.Build
 import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -75,6 +77,7 @@ import com.mindsictrakcer.app.data.importer.MoodImportRepository
 import com.mindsictrakcer.app.data.importer.SyncInterval
 import com.mindsictrakcer.app.data.settings.SettingsRepository
 import com.mindsictrakcer.app.domain.analytics.DescriptiveAnalytics
+import com.mindsictrakcer.app.domain.analytics.StatisticalAnalysis
 import com.mindsictrakcer.app.security.TokenVault
 import com.mindsictrakcer.app.data.yandex.HttpYandexMusicDataSource
 import com.mindsictrakcer.app.data.yandex.YandexConnectionState
@@ -243,7 +246,7 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
                     onOpenSettings = { selectedTab = 4 }
                 )
                 2 -> RecordsScreen(entries)
-                3 -> AnalyticsScreen(entries)
+                3 -> AnalyticsScreen(entries, moodMusicDays)
                 else -> MoreScreen(
                     entryCount = entries.size,
                     latestBatch = batches.firstOrNull(),
@@ -268,6 +271,7 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
                     onCancelPreview = { preview = null; statusMessage = null },
                     onCreateBackup = { backupPicker.launch("mindsic-backup.zip") },
                     onRestoreBackup = { restorePicker.launch(arrayOf("application/zip", "application/octet-stream", "*/*")) },
+                    onReportError = { shareDiagnosticReport(context, entries.size, listeningCount, latestYandexSync) },
                     yandexState = yandexState,
                     hasSavedYandexToken = !savedYandexToken.isNullOrBlank(),
                     syncInterval = syncInterval,
@@ -465,7 +469,10 @@ private fun RecordsScreen(entries: List<MoodEntryEntity>) {
 }
 
 @Composable
-private fun AnalyticsScreen(entries: List<MoodEntryEntity>) {
+private fun AnalyticsScreen(entries: List<MoodEntryEntity>, moodMusicDays: List<com.mindsictrakcer.app.data.db.MoodMusicDay>) {
+    val moodAssociation = remember(moodMusicDays) { StatisticalAnalysis.assess(moodMusicDays.mapNotNull { day -> day.averageMood?.let { day.eventCount.toDouble() to it } }) }
+    val energyAssociation = remember(moodMusicDays) { StatisticalAnalysis.assess(moodMusicDays.mapNotNull { day -> day.averageEnergy?.let { day.eventCount.toDouble() to it } }) }
+    val stressAssociation = remember(moodMusicDays) { StatisticalAnalysis.assess(moodMusicDays.mapNotNull { day -> day.averageStress?.let { day.eventCount.toDouble() to it } }) }
     val summary = remember(entries) { DescriptiveAnalytics.summarize(entries) }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -492,10 +499,14 @@ private fun AnalyticsScreen(entries: List<MoodEntryEntity>) {
             Card(shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("Корреляции с музыкой", fontWeight = FontWeight.SemiBold)
-                    Text(
-                        "Количественные выводы пока не рассчитываются: музыкальная история ещё не импортирована. Корреляции не будут подменяться анализом одних только эмоциональных оценок.",
-                        fontSize = 13.sp
-                    )
+                    if (moodMusicDays.isEmpty()) {
+                        Text("Для сопоставления нужны музыкальные события и эмоциональные оценки в одни календарные дни. Сейчас подходящих дней нет.", fontSize = 13.sp)
+                    } else {
+                        Text("Связь дневного количества импортированных музыкальных событий с эмоциональными оценками. Это описательная ассоциация, не причинность; точное время прослушивания неизвестно.", fontSize = 12.sp)
+                        AssociationRow("Настроение", moodAssociation)
+                        AssociationRow("Энергия", energyAssociation)
+                        AssociationRow("Стресс", stressAssociation)
+                    }
                 }
             }
         }
@@ -514,6 +525,7 @@ private fun MoreScreen(
     onCancelPreview: () -> Unit,
     onCreateBackup: () -> Unit,
     onRestoreBackup: () -> Unit,
+    onReportError: () -> Unit,
     yandexState: YandexConnectionState,
     hasSavedYandexToken: Boolean,
     syncInterval: String,
@@ -596,6 +608,15 @@ private fun MoreScreen(
                     Text("Архив содержит локальную SQLite-базу целиком и проверяется по SHA-256 перед восстановлением.", fontSize = 13.sp)
                     Button(onClick = onCreateBackup, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text("Создать резервную копию") }
                     OutlinedButton(onClick = onRestoreBackup, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text("Восстановить из копии") }
+                }
+            }
+        }
+        item {
+            Card(shape = RoundedCornerShape(20.dp)) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Отчёт об ошибке", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Сформировать технический отчёт для отправки через приложение на устройстве. Токен, музыкальная история и эмоциональные оценки не включаются.", fontSize = 12.sp)
+                    OutlinedButton(onClick = onReportError, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text("Сформировать отчёт об ошибке") }
                 }
             }
         }
@@ -737,6 +758,58 @@ private fun EmptyCard(title: String, subtitle: String) {
             Text(subtitle, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f))
         }
     }
+}
+
+
+@Composable
+private fun AssociationRow(
+    label: String,
+    result: com.mindsictrakcer.app.domain.analytics.AssociationResult
+) {
+    val evidence = when (result.evidenceLevel) {
+        com.mindsictrakcer.app.domain.analytics.EvidenceLevel.INSUFFICIENT -> "недостаточно наблюдений"
+        com.mindsictrakcer.app.domain.analytics.EvidenceLevel.PRELIMINARY -> "предварительное наблюдение"
+        com.mindsictrakcer.app.domain.analytics.EvidenceLevel.EXPLORATORY -> "исследовательский анализ"
+        com.mindsictrakcer.app.domain.analytics.EvidenceLevel.STABILITY_REVIEW -> "требуется проверка устойчивости"
+    }
+    Text("$label · n=${result.sampleSize} · $evidence", fontSize = 12.sp, fontWeight = FontWeight.Medium)
+    if (result.pearson != null) {
+        Text("Pearson ${formatNumber(result.pearson)} · Spearman ${result.spearman?.let(::formatNumber) ?: "—"}", fontSize = 13.sp)
+    } else {
+        Text("Численный коэффициент не показывается до 8 совпадающих дней.", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+private fun shareDiagnosticReport(
+    context: Context,
+    moodEntryCount: Int,
+    musicEventCount: Int,
+    latestSync: com.mindsictrakcer.app.data.db.SyncHistoryEntity?
+) {
+    val version = runCatching {
+        context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "unknown"
+    }.getOrDefault("unknown")
+    val report = buildString {
+        appendLine("MindsicTrakcer — технический отчёт")
+        appendLine("Время: ${java.time.Instant.now()}")
+        appendLine("Версия приложения: $version")
+        appendLine("Устройство: ${Build.MANUFACTURER} ${Build.MODEL}")
+        appendLine("Android API: ${Build.VERSION.SDK_INT}")
+        appendLine("Количество локальных эмоциональных записей: $moodEntryCount")
+        appendLine("Количество импортированных музыкальных событий: $musicEventCount")
+        appendLine("Последняя синхронизация: ${latestSync?.status ?: "нет данных"}")
+        appendLine("Источник последней синхронизации: ${latestSync?.source ?: "—"}")
+        appendLine("Код отчёта: MINDSIC-DIAGNOSTIC")
+        appendLine()
+        appendLine("Отчёт не содержит OAuth-токенов, названий треков, исполнителей или значений эмоциональных оценок.")
+        appendLine("Описание ошибки пользователь добавляет самостоятельно.")
+    }
+    val sendIntent = Intent(Intent.ACTION_SEND).apply {
+        type = "text/plain"
+        putExtra(Intent.EXTRA_SUBJECT, "MindsicTrakcer — отчёт об ошибке")
+        putExtra(Intent.EXTRA_TEXT, report)
+    }
+    context.startActivity(Intent.createChooser(sendIntent, "Отправить отчёт об ошибке"))
 }
 
 private fun formatDateTime(value: String): String = runCatching {
