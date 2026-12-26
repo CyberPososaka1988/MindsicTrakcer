@@ -163,7 +163,7 @@ object DatabaseBackupManager {
         }
 
         try {
-            val restoredDb = MindsicDatabase.get(context)
+            val restoredDb = MindsicDatabase.getForRestore(context)
             restoredDb.openHelper.readableDatabase.query("PRAGMA integrity_check").use { cursor ->
                 if (!cursor.moveToFirst() || cursor.getString(0) != "ok") {
                     throw BackupException("Восстановленная база не прошла проверку целостности.")
