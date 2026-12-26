@@ -1711,6 +1711,10 @@ private fun MoreScreen(
     preview: CsvImportPreview?,
     customRules: List<CustomRuleEntity>,
     notificationHistory: List<NotificationHistoryEntity>,
+    experiments: List<ExperimentEntity>,
+    onSaveExperiment: suspend (String?, ExperimentDefinition) -> Unit,
+    onRunExperiment: suspend (ExperimentEntity) -> Unit,
+    onDeleteExperiment: suspend (String) -> Unit,
     onSaveRule: suspend (RuleDefinition) -> Unit,
     onDeleteRule: suspend (String) -> Unit,
     onSetRuleEnabled: suspend (String, Boolean) -> Unit,
@@ -1780,6 +1784,14 @@ private fun MoreScreen(
                 items = notificationHistory,
                 onMarkRead = onMarkNotificationRead,
                 onDelete = onDeleteNotification
+            )
+        }
+        item {
+            ExperimentManagerCard(
+                experiments = experiments,
+                onSaveExperiment = onSaveExperiment,
+                onRunExperiment = onRunExperiment,
+                onDeleteExperiment = onDeleteExperiment
             )
         }
         item {
@@ -2511,6 +2523,353 @@ private fun NotificationCenterCard(
             )
         }
     }
+}
+
+@Composable
+private fun ExperimentManagerCard(
+    experiments: List<ExperimentEntity>,
+    onSaveExperiment: suspend (String?, ExperimentDefinition) -> Unit,
+    onRunExperiment: suspend (ExperimentEntity) -> Unit,
+    onDeleteExperiment: suspend (String) -> Unit
+) {
+    val scope = rememberCoroutineScope()
+    var editingId by rememberSaveable { mutableStateOf<String?>(null) }
+    var title by rememberSaveable { mutableStateOf("") }
+    var hypothesis by rememberSaveable { mutableStateOf("") }
+    var startDate by rememberSaveable { mutableStateOf(LocalDate.now().minusDays(29).toString()) }
+    var endDate by rememberSaveable { mutableStateOf(LocalDate.now().toString()) }
+    var predictor by rememberSaveable { mutableStateOf(ExperimentPredictor.LISTENING_EVENTS.name) }
+    var outcome by rememberSaveable { mutableStateOf(ExperimentOutcome.MOOD.name) }
+    var lagDays by rememberSaveable { mutableStateOf("0") }
+    var minSample by rememberSaveable { mutableStateOf(ExperimentEngine.MIN_SAMPLE_DAYS.toString()) }
+    var minimumSpearman by rememberSaveable { mutableStateOf("0.30") }
+    var saving by remember { mutableStateOf(false) }
+    var runningId by remember { mutableStateOf<String?>(null) }
+    var deletingId by remember { mutableStateOf<String?>(null) }
+    var pendingDelete by remember { mutableStateOf<ExperimentEntity?>(null) }
+    var errorMessage by remember { mutableStateOf<String?>(null) }
+
+    fun clearForm() {
+        editingId = null
+        title = ""
+        hypothesis = ""
+        startDate = LocalDate.now().minusDays(29).toString()
+        endDate = LocalDate.now().toString()
+        predictor = ExperimentPredictor.LISTENING_EVENTS.name
+        outcome = ExperimentOutcome.MOOD.name
+        lagDays = "0"
+        minSample = ExperimentEngine.MIN_SAMPLE_DAYS.toString()
+        minimumSpearman = "0.30"
+        errorMessage = null
+    }
+
+    fun buildDefinition(): ExperimentDefinition? {
+        val start = runCatching { LocalDate.parse(startDate.trim()) }.getOrNull()
+            ?: run {
+                errorMessage = "Начальная дата должна быть в формате ГГГГ-ММ-ДД."
+                return null
+            }
+        val end = runCatching { LocalDate.parse(endDate.trim()) }.getOrNull()
+            ?: run {
+                errorMessage = "Конечная дата должна быть в формате ГГГГ-ММ-ДД."
+                return null
+            }
+        val lag = lagDays.trim().toIntOrNull()
+            ?: run {
+                errorMessage = "Лаг должен быть целым числом дней."
+                return null
+            }
+        val sample = minSample.trim().toIntOrNull()
+            ?: run {
+                errorMessage = "Минимум наблюдений должен быть целым числом."
+                return null
+            }
+        val threshold = minimumSpearman.trim().replace(',', '.').toDoubleOrNull()
+            ?: run {
+                errorMessage = "Порог Spearman должен быть числом от 0 до 1."
+                return null
+            }
+        val predictorValue = runCatching { ExperimentPredictor.valueOf(predictor) }.getOrNull()
+            ?: run {
+                errorMessage = "Неизвестный музыкальный признак."
+                return null
+            }
+        val outcomeValue = runCatching { ExperimentOutcome.valueOf(outcome) }.getOrNull()
+            ?: run {
+                errorMessage = "Неизвестная эмоциональная метрика."
+                return null
+            }
+        val definition = ExperimentDefinition(
+            title = title.trim(),
+            hypothesis = hypothesis.trim(),
+            startDate = start,
+            endDate = end,
+            predictor = predictorValue,
+            outcome = outcomeValue,
+            lagDays = lag,
+            minimumSampleDays = sample,
+            minimumAbsoluteSpearman = threshold
+        )
+        val validation = ExperimentEngine.validate(definition)
+        if (validation != null) {
+            errorMessage = validation
+            return null
+        }
+        return definition
+    }
+
+    Card(shape = RoundedCornerShape(20.dp)) {
+        Column(
+            Modifier.fillMaxWidth().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text("Эксперименты", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+            Text(
+                "Сохраняй гипотезу, период, признак, лаг и критерий. Результат строится по сопоставленным календарным дням и не означает причинность.",
+                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            OutlinedTextField(
+                value = title,
+                onValueChange = { title = it; errorMessage = null },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                label = { Text("Название эксперимента") }
+            )
+            OutlinedTextField(
+                value = hypothesis,
+                onValueChange = { hypothesis = it; errorMessage = null },
+                modifier = Modifier.fillMaxWidth(),
+                minLines = 2,
+                label = { Text("Гипотеза") }
+            )
+            OutlinedTextField(
+                value = startDate,
+                onValueChange = { startDate = it; errorMessage = null },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                label = { Text("Начало периода · ГГГГ-ММ-ДД") }
+            )
+            OutlinedTextField(
+                value = endDate,
+                onValueChange = { endDate = it; errorMessage = null },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                label = { Text("Конец периода · ГГГГ-ММ-ДД") }
+            )
+            RuleDropdown(
+                label = "Музыкальный признак",
+                selected = predictor,
+                options = listOf(
+                    ExperimentPredictor.LISTENING_EVENTS.name to "Число музыкальных событий",
+                    ExperimentPredictor.UNIQUE_TRACKS.name to "Уникальные треки",
+                    ExperimentPredictor.UNIQUE_ARTISTS.name to "Уникальные исполнители"
+                ),
+                onSelect = { predictor = it }
+            )
+            RuleDropdown(
+                label = "Эмоциональный результат",
+                selected = outcome,
+                options = listOf(
+                    ExperimentOutcome.MOOD.name to "Настроение",
+                    ExperimentOutcome.ENERGY.name to "Энергия",
+                    ExperimentOutcome.STRESS.name to "Стресс"
+                ),
+                onSelect = { outcome = it }
+            )
+            OutlinedTextField(
+                value = lagDays,
+                onValueChange = { lagDays = it; errorMessage = null },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                label = { Text("Лаг в календарных днях (−30…+30)") },
+                supportingText = { Text("Положительный лаг: музыка предшествует эмоциональной оценке.") }
+            )
+            OutlinedTextField(
+                value = minSample,
+                onValueChange = { minSample = it; errorMessage = null },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                label = { Text("Минимум сопоставленных дней (8…365)") }
+            )
+            OutlinedTextField(
+                value = minimumSpearman,
+                onValueChange = { minimumSpearman = it; errorMessage = null },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                label = { Text("Минимальный |Spearman| (0…1)") }
+            )
+            errorMessage?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp) }
+            Button(
+                onClick = {
+                    errorMessage = null
+                    val definition = buildDefinition()
+                    if (definition != null && !saving) {
+                        scope.launch {
+                            saving = true
+                            try {
+                                onSaveExperiment(editingId, definition)
+                                clearForm()
+                            } catch (error: Exception) {
+                                errorMessage = "Не удалось сохранить эксперимент: ${error.message ?: "ошибка базы данных"}"
+                            } finally {
+                                saving = false
+                            }
+                        }
+                    }
+                },
+                enabled = !saving,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    when {
+                        saving -> "Сохранение…"
+                        editingId == null -> "Сохранить эксперимент"
+                        else -> "Сохранить изменения"
+                    }
+                )
+            }
+            if (editingId != null) {
+                TextButton(onClick = ::clearForm, enabled = !saving, modifier = Modifier.fillMaxWidth()) { Text("Отмена редактирования") }
+            }
+            HorizontalDivider()
+            Text("Сохранённые эксперименты · ${experiments.size}", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+            if (experiments.isEmpty()) {
+                Text(
+                    "Экспериментов пока нет. Сохрани гипотезу и параметры, затем запусти её из списка.",
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            } else {
+                experiments.forEach { experiment ->
+                    val snapshot = runCatching { ExperimentSnapshotCodec.decode(experiment.configurationJson) }.getOrNull()
+                    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Text(experiment.title, fontWeight = FontWeight.Medium, fontSize = 13.sp)
+                        Text(
+                            experiment.hypothesis,
+                            fontSize = 11.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(
+                            "${experiment.periodStart ?: "—"} — ${experiment.periodEnd ?: "—"} · статус: ${experimentStatusLabel(snapshot?.result?.status, experiment.status)}",
+                            fontSize = 11.sp
+                        )
+                        if (snapshot?.result != null) {
+                            val result = snapshot.result
+                            Text(
+                                "n=${result.sampleSize} · Pearson ${result.pearson?.let(::formatNumber) ?: "—"} · " +
+                                    "Spearman ${result.spearman?.let(::formatNumber) ?: "—"} · ${evidenceLabel(result.evidenceLevel)}",
+                                fontSize = 11.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Text(result.explanation, fontSize = 11.sp)
+                        } else if (snapshot == null) {
+                            Text(
+                                "Снимок эксперимента не удалось прочитать. Его исходные поля сохранены.",
+                                fontSize = 11.sp,
+                                color = MaterialTheme.colorScheme.error
+                            )
+                        } else {
+                            Text(
+                                "Параметры сохранены, результат ещё не рассчитан.",
+                                fontSize = 11.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            TextButton(
+                                enabled = snapshot != null && runningId == null && saving,
+                                onClick = {
+                                    val def = snapshot?.definition ?: return@TextButton
+                                    editingId = experiment.id
+                                    title = def.title
+                                    hypothesis = def.hypothesis
+                                    startDate = def.startDate.toString()
+                                    endDate = def.endDate.toString()
+                                    predictor = def.predictor.name
+                                    outcome = def.outcome.name
+                                    lagDays = def.lagDays.toString()
+                                    minSample = def.minimumSampleDays.toString()
+                                    minimumSpearman = def.minimumAbsoluteSpearman.toString()
+                                    errorMessage = null
+                                }
+                            ) { Text("Изменить") }
+                            TextButton(
+                                enabled = snapshot != null && runningId == null,
+                                onClick = {
+                                    if (runningId == null) scope.launch {
+                                        runningId = experiment.id
+                                        errorMessage = null
+                                        try {
+                                            onRunExperiment(experiment)
+                                        } catch (error: Exception) {
+                                            errorMessage = "Не удалось выполнить эксперимент: ${error.message ?: "ошибка анализа"}"
+                                        } finally {
+                                            runningId = null
+                                        }
+                                    }
+                                }
+                            ) { Text(if (runningId == experiment.id) "Расчёт…" else "Запустить / пересчитать") }
+                            TextButton(
+                                enabled = deletingId == null && runningId == null,
+                                onClick = { pendingDelete = experiment }
+                            ) { Text("Удалить", color = MaterialTheme.colorScheme.error) }
+                        }
+                        HorizontalDivider()
+                    }
+                }
+            }
+        }
+    }
+
+    pendingDelete?.let { experiment ->
+        AlertDialog(
+            onDismissRequest = { if (deletingId != experiment.id) pendingDelete = null },
+            title = { Text("Удалить эксперимент?") },
+            text = { Text("«${experiment.title}» и его сохранённый результат будут удалены. Исходные данные не изменятся.") },
+            confirmButton = {
+                TextButton(
+                    enabled = deletingId != experiment.id,
+                    onClick = {
+                        scope.launch {
+                            deletingId = experiment.id
+                            errorMessage = null
+                            try {
+                                onDeleteExperiment(experiment.id)
+                                if (editingId == experiment.id) clearForm()
+                                pendingDelete = null
+                            } catch (error: Exception) {
+                                errorMessage = error.message ?: "Не удалось удалить эксперимент."
+                            } finally {
+                                deletingId = null
+                            }
+                        }
+                    }
+                ) { Text("Удалить", color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = {
+                TextButton(
+                    enabled = deletingId != experiment.id,
+                    onClick = { pendingDelete = null }
+                ) { Text("Отмена") }
+            }
+        )
+    }
+}
+
+private fun experimentStatusLabel(result: ExperimentResultStatus?, storedStatus: String): String = when (result) {
+    ExperimentResultStatus.INSUFFICIENT_DATA -> "недостаточно данных"
+    ExperimentResultStatus.NO_VARIABILITY -> "нет вариации"
+    ExperimentResultStatus.CRITERION_MET -> "критерий выполнен"
+    ExperimentResultStatus.CRITERION_NOT_MET -> "критерий не достигнут"
+    null -> if (storedStatus == "DRAFT") "черновик" else storedStatus
+}
+
+private fun evidenceLabel(level: com.mindsictrakcer.app.domain.analytics.EvidenceLevel): String = when (level) {
+    com.mindsictrakcer.app.domain.analytics.EvidenceLevel.INSUFFICIENT -> "недостаточно"
+    com.mindsictrakcer.app.domain.analytics.EvidenceLevel.PRELIMINARY -> "предварительно"
+    com.mindsictrakcer.app.domain.analytics.EvidenceLevel.EXPLORATORY -> "исследовательский"
+    com.mindsictrakcer.app.domain.analytics.EvidenceLevel.STABILITY_REVIEW -> "нужна проверка стабильности"
 }
 
 @Composable
