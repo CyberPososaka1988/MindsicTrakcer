@@ -3,6 +3,7 @@ package com.mindsictrakcer.app.data.importer
 import androidx.room.withTransaction
 import com.mindsictrakcer.app.data.db.ImportBatchEntity
 import com.mindsictrakcer.app.data.db.MindsicDatabase
+import com.mindsictrakcer.app.data.db.MoodEntryDao
 import com.mindsictrakcer.app.data.db.MoodEntryEntity
 import java.time.ZoneId
 import java.util.UUID
@@ -14,6 +15,22 @@ data class ImportResult(
     val skipped: Int,
     val batchId: String
 )
+
+internal enum class MoodCorrectionOutcome {
+    UPDATED,
+    RETAINED_PREVIOUS_ON_CONFLICT
+}
+
+/** A unique-key collision is not proof of event identity; never delete the prior observation. */
+internal suspend fun updateCorrectedMoodEntry(
+    dao: MoodEntryDao,
+    corrected: MoodEntryEntity
+): MoodCorrectionOutcome =
+    if (dao.update(corrected) > 0) {
+        MoodCorrectionOutcome.UPDATED
+    } else {
+        MoodCorrectionOutcome.RETAINED_PREVIOUS_ON_CONFLICT
+    }
 
 class MoodImportRepository(private val database: MindsicDatabase) {
     suspend fun import(preview: CsvImportPreview, timeZoneId: String = ZoneId.systemDefault().id): ImportResult {
@@ -55,13 +72,9 @@ class MoodImportRepository(private val database: MindsicDatabase) {
                         // The same source file and row still identify the same local observation.
                         // Preserve its original zone because the CSV has no UTC offset metadata.
                         val corrected = incoming.copy(id = previous.id, timeZoneId = previous.timeZoneId)
-                        if (dao.update(corrected) > 0) {
-                            updated++
-                        } else {
-                            // The corrected fingerprint already exists on another row.
-                            // This does not prove that the old observation is the same event:
-                            // retain it rather than deleting user data to satisfy the unique index.
-                            duplicates++
+                        when (updateCorrectedMoodEntry(dao, corrected)) {
+                            MoodCorrectionOutcome.UPDATED -> updated++
+                            MoodCorrectionOutcome.RETAINED_PREVIOUS_ON_CONFLICT -> duplicates++
                         }
                     }
                 } else {
