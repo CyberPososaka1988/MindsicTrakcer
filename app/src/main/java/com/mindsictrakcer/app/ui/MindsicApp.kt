@@ -74,6 +74,7 @@ import androidx.compose.ui.unit.sp
 import com.mindsictrakcer.app.data.backup.DatabaseBackupManager
 import com.mindsictrakcer.app.data.db.MindsicDatabase
 import com.mindsictrakcer.app.data.db.ListeningEventEntity
+import com.mindsictrakcer.app.data.db.InsightEntity
 import com.mindsictrakcer.app.data.db.MoodEntryEntity
 import com.mindsictrakcer.app.data.db.MarkerEntity
 import com.mindsictrakcer.app.data.importer.CsvImportPreview
@@ -84,6 +85,7 @@ import com.mindsictrakcer.app.data.settings.SettingsRepository
 import com.mindsictrakcer.app.domain.calendar.RecordsCalendarEngine
 import com.mindsictrakcer.app.domain.analytics.DescriptiveAnalytics
 import com.mindsictrakcer.app.domain.analytics.PersonalBaselineEngine
+import com.mindsictrakcer.app.domain.analytics.PersonalBaselineInsightDetector
 import com.mindsictrakcer.app.domain.analytics.PersonalBaselineSummary
 import com.mindsictrakcer.app.domain.analytics.MetricBaselineResult
 import com.mindsictrakcer.app.domain.analytics.BaselineSignal
@@ -122,6 +124,7 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
     val database = remember { MindsicDatabase.get(context) }
     val entries by database.moodEntryDao().observeAll().collectAsState(initial = emptyList())
     val markers by database.markerDao().observeAll().collectAsState(initial = emptyList())
+    val insights by database.insightDao().observeAll().collectAsState(initial = emptyList())
     val batches by database.importBatchDao().observeAll().collectAsState(initial = emptyList())
     val listeningDao = database.listeningEventDao()
     val musicOverview by listeningDao.observeOverview().collectAsState(initial = com.mindsictrakcer.app.data.db.ListeningOverview(0, 0, 0))
@@ -134,6 +137,23 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
     val moodMusicDays by listeningDao.observeMoodMusicDays().collectAsState(initial = emptyList())
     val latestYandexSync by database.syncHistoryDao().observeLatestYandex().collectAsState(initial = null)
     val scope = rememberCoroutineScope()
+
+    LaunchedEffect(entries) {
+        if (entries.isNotEmpty()) {
+            val detected = withContext(Dispatchers.IO) {
+                PersonalBaselineInsightDetector.detect(
+                    entries = entries,
+                    asOfDate = LocalDate.now(),
+                    detectedAtEpochMs = System.currentTimeMillis()
+                )
+            }
+            if (detected.isNotEmpty()) {
+                withContext(Dispatchers.IO) {
+                    detected.forEach { database.insightDao().insertIfAbsent(it) }
+                }
+            }
+        }
+    }
     val tokenVault = remember { TokenVault(context) }
     val settingsRepository = remember { SettingsRepository(context) }
     val syncInterval by settingsRepository.syncInterval.collectAsState(initial = SettingsRepository.DEFAULT_SYNC_INTERVAL)
@@ -302,7 +322,22 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
                         withContext(Dispatchers.IO) { database.markerDao().deleteById(id) }
                     }
                 )
-                3 -> AnalyticsScreen(entries, moodMusicDays)
+                3 -> AnalyticsScreen(
+                    entries = entries,
+                    moodMusicDays = moodMusicDays,
+                    insights = insights,
+                    onDismissInsight = { id ->
+                        scope.launch {
+                            try {
+                                withContext(Dispatchers.IO) {
+                                    database.insightDao().updateStatus(id, "DISMISSED")
+                                }
+                            } catch (error: Exception) {
+                                toast(context, error.message ?: "Не удалось скрыть наблюдение.")
+                            }
+                        }
+                    }
+                )
                 4 -> ReportsScreen(
                     onBuildReport = { startDate, endDate ->
                         withContext(Dispatchers.IO) {
