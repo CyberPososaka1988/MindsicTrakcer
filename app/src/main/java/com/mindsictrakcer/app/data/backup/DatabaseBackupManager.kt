@@ -5,8 +5,11 @@ import android.os.Build
 import android.database.sqlite.SQLiteDatabase
 import android.net.Uri
 import com.mindsictrakcer.app.data.db.MindsicDatabase
+import com.mindsictrakcer.app.data.importer.SyncInterval
+import com.mindsictrakcer.app.data.settings.SettingsRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.flow.first
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -55,11 +58,13 @@ object DatabaseBackupManager {
         } finally {
             snapshotFile.delete()
         }
+        val syncInterval = SettingsRepository(context).syncInterval.first()
         val manifest = JSONObject()
             .put("formatVersion", FORMAT_VERSION)
             .put("databaseVersion", database.openHelper.readableDatabase.version)
             .put("createdAtEpochMs", System.currentTimeMillis())
             .put("databaseEntry", DATABASE_ENTRY)
+            .put("syncInterval", syncInterval)
             .put("sha256", sha256(bytes))
             .toString()
 
@@ -131,6 +136,13 @@ object DatabaseBackupManager {
             throw BackupException("Неподдерживаемая версия базы в резервной копии: DB $databaseVersion. Поддерживаются DB 1–2.")
         }
         val manifestDatabaseVersion = manifest.optInt("databaseVersion", -1)
+        val restoredSyncInterval = manifest.optString("syncInterval", SettingsRepository.DEFAULT_SYNC_INTERVAL)
+        try {
+            SyncInterval.parse(restoredSyncInterval)
+        } catch (_: Exception) {
+            tempFile.delete()
+            throw BackupException("В резервной копии сохранён некорректный интервал синхронизации.")
+        }
         if (manifestDatabaseVersion != databaseVersion) {
             tempFile.delete()
             throw BackupException("Версия базы не совпадает с манифестом резервной копии.")
@@ -157,6 +169,7 @@ object DatabaseBackupManager {
                     throw BackupException("Восстановленная база не прошла проверку целостности.")
                 }
             }
+            SettingsRepository(context).setSyncInterval(restoredSyncInterval)
         } catch (error: Exception) {
             MindsicDatabase.closeForRestore()
             currentFile.delete()
