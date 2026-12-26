@@ -80,6 +80,7 @@ import com.mindsictrakcer.app.data.db.InsightEntity
 import com.mindsictrakcer.app.data.db.SavedReportEntity
 import com.mindsictrakcer.app.data.db.CustomRuleEntity
 import com.mindsictrakcer.app.data.db.NotificationHistoryEntity
+import com.mindsictrakcer.app.data.db.ExperimentEntity
 import com.mindsictrakcer.app.data.db.MoodEntryEntity
 import com.mindsictrakcer.app.data.db.MarkerEntity
 import com.mindsictrakcer.app.data.importer.CsvImportPreview
@@ -112,6 +113,13 @@ import com.mindsictrakcer.app.domain.rules.RuleExecutionResult
 import com.mindsictrakcer.app.domain.rules.RuleMetric
 import com.mindsictrakcer.app.domain.rules.NumericOperator
 import com.mindsictrakcer.app.domain.notifications.LocalNotificationPolicy
+import com.mindsictrakcer.app.domain.experiments.ExperimentDefinition
+import com.mindsictrakcer.app.domain.experiments.ExperimentEngine
+import com.mindsictrakcer.app.domain.experiments.ExperimentOutcome
+import com.mindsictrakcer.app.domain.experiments.ExperimentPredictor
+import com.mindsictrakcer.app.domain.experiments.ExperimentResultStatus
+import com.mindsictrakcer.app.domain.experiments.ExperimentSnapshot
+import com.mindsictrakcer.app.domain.experiments.ExperimentSnapshotCodec
 import com.mindsictrakcer.app.security.TokenVault
 import com.mindsictrakcer.app.data.yandex.HttpYandexMusicDataSource
 import com.mindsictrakcer.app.data.yandex.YandexConnectionState
@@ -151,6 +159,7 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
     val insights by database.insightDao().observeAll().collectAsState(initial = emptyList())
     val savedReports by database.savedReportDao().observeAll().collectAsState(initial = emptyList())
     val customRules by database.customRuleDao().observeAll().collectAsState(initial = emptyList())
+    val experiments by database.experimentDao().observeAll().collectAsState(initial = emptyList())
     val notificationHistory by database.notificationHistoryDao().observeRecent(LocalNotificationPolicy.NOTIFICATION_CENTER_LIMIT).collectAsState(initial = emptyList())
     val batches by database.importBatchDao().observeAll().collectAsState(initial = emptyList())
     val listeningDao = database.listeningEventDao()
@@ -431,6 +440,7 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
                     preview = preview,
                     customRules = customRules,
                     notificationHistory = notificationHistory,
+                    experiments = experiments,
                     busy = busy,
                     statusMessage = statusMessage,
                     onChooseCsv = { importPicker.launch(arrayOf("text/*", "application/vnd.ms-excel", "application/octet-stream")) },
@@ -475,6 +485,42 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
                     },
                     onDeleteNotification = { id ->
                         withContext(Dispatchers.IO) { database.notificationHistoryDao().deleteById(id) }
+                    },
+                    onSaveExperiment = { existingId, definition ->
+                        withContext(Dispatchers.IO) {
+                            val existing = existingId?.let { id -> experiments.firstOrNull { it.id == id } }
+                            val snapshot = ExperimentSnapshot(definition, null)
+                            database.experimentDao().insert(
+                                ExperimentEntity(
+                                    id = existing?.id ?: java.util.UUID.randomUUID().toString(),
+                                    title = definition.title.trim(),
+                                    hypothesis = definition.hypothesis.trim(),
+                                    configurationJson = ExperimentSnapshotCodec.encode(snapshot),
+                                    periodStart = definition.startDate.toString(),
+                                    periodEnd = definition.endDate.toString(),
+                                    status = "DRAFT",
+                                    createdAtEpochMs = existing?.createdAtEpochMs ?: System.currentTimeMillis()
+                                )
+                            )
+                        }
+                    },
+                    onRunExperiment = { experiment ->
+                        withContext(Dispatchers.IO) {
+                            val definition = ExperimentSnapshotCodec.decode(experiment.configurationJson).definition
+                            val musicStart = definition.startDate.minusDays(definition.lagDays.toLong())
+                            val musicEnd = definition.endDate.minusDays(definition.lagDays.toLong())
+                            val events = database.listeningEventDao().getForPeriod(musicStart.toString(), musicEnd.toString())
+                            val moods = database.moodEntryDao().getForPeriod(definition.startDate.toString(), definition.endDate.toString())
+                            val result = ExperimentEngine.run(definition, events, moods)
+                            database.experimentDao().updateSnapshot(
+                                experiment.id,
+                                ExperimentSnapshotCodec.encode(ExperimentSnapshot(definition, result)),
+                                result.status.name
+                            )
+                        }
+                    },
+                    onDeleteExperiment = { id ->
+                        withContext(Dispatchers.IO) { database.experimentDao().deleteById(id) }
                     },
                     onRunRules = {
                         withContext(Dispatchers.IO) {
