@@ -93,26 +93,27 @@ object DatabaseBackupManager {
 
         try {
             database.withTransaction {
-                // Establish a read snapshot before copying files. The WAL and main DB
-                // must remain a matched pair even if a checkpoint was recently triggered.
+                // Keep the read cursor open during both file copies. Its WAL end mark
+                // prevents a concurrent checkpoint from advancing the main-file snapshot
+                // past the point represented by the copied WAL.
                 database.openHelper.writableDatabase
-                    .query("SELECT COUNT(*) FROM sqlite_master").use { cursor ->
-                        if (!cursor.moveToFirst()) {
+                    .query("SELECT COUNT(*) FROM sqlite_master").use { snapshotCursor ->
+                        if (!snapshotCursor.moveToFirst()) {
                             throw BackupException("Не удалось зафиксировать SQLite snapshot перед копированием.")
                         }
-                    }
-                databaseFile.inputStream().buffered().use { input ->
-                    snapshotFile.outputStream().buffered().use { output ->
-                        input.copyTo(output)
-                    }
-                }
-                if (sourceWal.isFile) {
-                    sourceWal.inputStream().buffered().use { input ->
-                        snapshotWal.outputStream().buffered().use { output ->
-                            input.copyTo(output)
+                        databaseFile.inputStream().buffered().use { input ->
+                            snapshotFile.outputStream().buffered().use { output ->
+                                input.copyTo(output)
+                            }
+                        }
+                        if (sourceWal.isFile) {
+                            sourceWal.inputStream().buffered().use { input ->
+                                snapshotWal.outputStream().buffered().use { output ->
+                                    input.copyTo(output)
+                                }
+                            }
                         }
                     }
-                }
             }
 
             SQLiteDatabase.openDatabase(
