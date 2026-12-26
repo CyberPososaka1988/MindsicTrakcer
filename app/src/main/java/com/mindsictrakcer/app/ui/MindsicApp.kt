@@ -1664,10 +1664,13 @@ private fun MoreScreen(
     latestBatch: com.mindsictrakcer.app.data.db.ImportBatchEntity?,
     preview: CsvImportPreview?,
     customRules: List<CustomRuleEntity>,
+    notificationHistory: List<NotificationHistoryEntity>,
     onSaveRule: suspend (RuleDefinition) -> Unit,
     onDeleteRule: suspend (String) -> Unit,
     onSetRuleEnabled: suspend (String, Boolean) -> Unit,
     onRunRules: suspend () -> List<RuleExecutionResult>,
+    onMarkNotificationRead: suspend (String) -> Unit,
+    onDeleteNotification: suspend (String) -> Unit,
     busy: Boolean,
     statusMessage: String?,
     onChooseCsv: () -> Unit,
@@ -1724,6 +1727,13 @@ private fun MoreScreen(
                 onDeleteRule = onDeleteRule,
                 onSetRuleEnabled = onSetRuleEnabled,
                 onRunRules = onRunRules
+            )
+        }
+        item {
+            NotificationCenterCard(
+                items = notificationHistory,
+                onMarkRead = onMarkNotificationRead,
+                onDelete = onDeleteNotification
             )
         }
         item {
@@ -2351,6 +2361,110 @@ private fun ruleOperatorLabel(operator: NumericOperator): String = when (operato
     NumericOperator.LESS_THAN -> "<"
     NumericOperator.LESS_OR_EQUAL -> "≤"
     NumericOperator.EQUAL -> "="
+}
+
+@Composable
+private fun NotificationCenterCard(
+    items: List<NotificationHistoryEntity>,
+    onMarkRead: suspend (String) -> Unit,
+    onDelete: suspend (String) -> Unit
+) {
+    val scope = rememberCoroutineScope()
+    var busyId by remember { mutableStateOf<String?>(null) }
+    var errorMessage by remember { mutableStateOf<String?>(null) }
+    val unreadCount = items.count { !it.read }
+
+    Card(shape = RoundedCornerShape(20.dp)) {
+        Column(
+            Modifier.fillMaxWidth().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text("Центр уведомлений", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+            Text(
+                "Последние ${LocalNotificationPolicy.NOTIFICATION_CENTER_LIMIT} локальных сообщений · непрочитано: $unreadCount",
+                fontSize = 11.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            if (items.isEmpty()) {
+                Text(
+                    "Пока нет сообщений. Совпадения пользовательских правил появляются здесь после ручного запуска.",
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            } else {
+                items.forEach { notification ->
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                notification.title,
+                                fontWeight = if (notification.read) FontWeight.Normal else FontWeight.SemiBold,
+                                fontSize = 13.sp,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Text(
+                                if (notification.read) "Прочитано" else "Новое",
+                                color = if (notification.read) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
+                                fontSize = 10.sp
+                            )
+                        }
+                        Text(notification.body, fontSize = 11.sp)
+                        Text(
+                            "${notification.category} · ${formatSavedReportTime(notification.sentAtEpochMs)}",
+                            fontSize = 10.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            if (!notification.read) {
+                                TextButton(
+                                    enabled = busyId == null,
+                                    onClick = {
+                                        scope.launch {
+                                            busyId = notification.id
+                                            errorMessage = null
+                                            try {
+                                                onMarkRead(notification.id)
+                                            } catch (error: Exception) {
+                                                errorMessage = error.message ?: "Не удалось отметить сообщение."
+                                            } finally {
+                                                busyId = null
+                                            }
+                                        }
+                                    }
+                                ) { Text("Прочитано") }
+                            }
+                            TextButton(
+                                enabled = busyId == null,
+                                onClick = {
+                                    scope.launch {
+                                        busyId = notification.id
+                                        errorMessage = null
+                                        try {
+                                            onDelete(notification.id)
+                                        } catch (error: Exception) {
+                                            errorMessage = error.message ?: "Не удалось удалить сообщение."
+                                        } finally {
+                                            busyId = null
+                                        }
+                                    }
+                                }
+                            ) { Text("Удалить", color = MaterialTheme.colorScheme.error) }
+                        }
+                        HorizontalDivider()
+                    }
+                }
+            }
+            errorMessage?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 11.sp) }
+            Text(
+                "Сейчас это локальный центр внутри приложения. Android-каналы, системная доставка и фоновое расписание ещё не включены.",
+                fontSize = 10.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
 }
 
 @Composable
