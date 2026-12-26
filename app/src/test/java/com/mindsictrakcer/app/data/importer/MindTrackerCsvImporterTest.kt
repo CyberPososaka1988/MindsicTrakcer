@@ -108,7 +108,7 @@ class MindTrackerCsvImporterTest {
 
     @Test
     fun unrecognizedHeadersReturnPreviewForManualMappingInsteadOfFailingImport() {
-        val csv = "Logged At,Feeling,Activation,Tension\\n2026-02-01T09:10,6,7,3"
+        val csv = "Logged At,Feeling,Activation,Tension\n2026-02-01T09:10,6,7,3"
             .toByteArray(Charsets.UTF_8)
 
         val preview = MindTrackerCsvImporter.parse(csv, "custom.csv")
@@ -121,7 +121,7 @@ class MindTrackerCsvImporterTest {
 
     @Test
     fun mapsArbitraryColumnsAfterUserSelection() {
-        val csv = "Logged At,Feeling,Activation,Tension\\n2026-02-01T09:10,6,7,3"
+        val csv = "Logged At,Feeling,Activation,Tension\n2026-02-01T09:10,6,7,3"
             .toByteArray(Charsets.UTF_8)
         val mapping = CsvColumnMapping(
             dateTimeIndex = 0,
@@ -143,7 +143,7 @@ class MindTrackerCsvImporterTest {
 
     @Test
     fun duplicateAutomaticHeadersRequireManualDisambiguation() {
-        val csv = "Date,Time,Mood,Energy,Energy,Stress\\n01.02.2026,09:10,4,5,6,2"
+        val csv = "Date,Time,Mood,Energy,Energy,Stress\n01.02.2026,09:10,4,5,6,2"
             .toByteArray(Charsets.UTF_8)
 
         val preview = MindTrackerCsvImporter.parse(csv, "ambiguous.csv")
@@ -151,13 +151,13 @@ class MindTrackerCsvImporterTest {
         assertTrue(preview.mappingError?.contains("энергия") == true)
         assertTrue(preview.acceptedRows.isEmpty())
         assertEquals(null, preview.columnMapping.energyIndex)
-        assertEquals(1, preview.columnMapping.moodIndex)
+        assertEquals(2, preview.columnMapping.moodIndex)
         assertEquals(5, preview.columnMapping.stressIndex)
     }
 
     @Test
     fun rejectsReusingOneColumnForMultipleFields() {
-        val csv = "When,Score,Other\\n2026-02-01T09:10,6,3"
+        val csv = "When,Score,Other\n2026-02-01T09:10,6,3"
             .toByteArray(Charsets.UTF_8)
         val mapping = CsvColumnMapping(dateTimeIndex = 0, moodIndex = 1, energyIndex = 1)
 
