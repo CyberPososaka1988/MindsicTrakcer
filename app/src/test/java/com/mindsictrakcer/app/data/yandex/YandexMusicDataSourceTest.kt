@@ -6,6 +6,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class YandexMusicDataSourceTest {
@@ -22,7 +23,9 @@ class YandexMusicDataSourceTest {
         assertNull(event.exactPlayedAtEpochMs)
         assertEquals(180_000L, event.trackDurationMs)
         assertEquals("Artist", event.artists.single())
-        assertFalse(page.hasMore)
+        assertNull(page.hasMore)
+        assertEquals(0, page.unresolvedTrackCount)
+        assertTrue(page.sourceDescription.contains("полнота истории не подтверждена"))
     }
 
     @Test
@@ -36,6 +39,59 @@ class YandexMusicDataSourceTest {
         assertNotEquals(first[0].eventId, first[1].eventId)
         assertEquals(first.map { it.eventId }, second.map { it.eventId })
         assertEquals(first.map { it.trackId }, listOf("42", "42"))
+    }
+
+    @Test
+    fun resolvesMissingFullModelsByTrackAndAlbumIdsAndPreservesOccurrences() {
+        val history = history("2026-12-26", unresolvedTrack(), unresolvedTrack())
+
+        val requests = source.missingTrackModelRequests(history)
+        assertEquals(1, requests.size)
+        val requestedId = requests.single()
+            .getJSONObject("data")
+            .getJSONObject("itemId")
+        assertEquals("42", requestedId.getString("trackId"))
+        assertEquals("7", requestedId.getString("albumId"))
+
+        val resolvedResponse = JSONObject().put("items", JSONArray().put(resolvedTrack()))
+        val resolvedModels = source.parseResolvedTrackModels(resolvedResponse)
+        val page = source.parseHistory(history, resolvedModels)
+
+        assertEquals(2, page.tracks.size)
+        assertEquals(0, page.unresolvedTrackCount)
+        assertEquals(listOf("Example track", "Example track"), page.tracks.map { it.title })
+        assertEquals(listOf("42", "42"), page.tracks.map { it.trackId })
+        assertNotEquals(page.tracks[0].eventId, page.tracks[1].eventId)
+        assertEquals(TimePrecision.DAY_ONLY, page.tracks.first().timePrecision)
+        assertNull(page.tracks.first().exactPlayedAtEpochMs)
+    }
+
+    @Test
+    fun countsTrackItemsThatCannotBeResolvedInsteadOfSilentlyClaimingCompleteness() {
+        val missingIdentity = JSONObject()
+            .put("type", "track")
+            .put("data", JSONObject())
+        val history = history("2026-12-26", missingIdentity)
+
+        val requests = source.missingTrackModelRequests(history)
+        val page = source.parseHistory(history)
+
+        assertTrue(requests.isEmpty())
+        assertTrue(page.tracks.isEmpty())
+        assertEquals(1, page.unresolvedTrackCount)
+        assertTrue(page.sourceDescription.contains("не удалось разрешить трековых элементов: 1"))
+    }
+
+    @Test
+    fun doesNotImportNonTrackHistoryItemsAsTrackEvents() {
+        val albumItem = JSONObject()
+            .put("type", "album")
+            .put("data", JSONObject().put("fullModel", fullModel()))
+
+        val page = source.parseHistory(history("2026-12-26", albumItem))
+
+        assertTrue(page.tracks.isEmpty())
+        assertEquals(0, page.unresolvedTrackCount)
     }
 
     @Test
@@ -59,17 +115,46 @@ class YandexMusicDataSourceTest {
         return JSONObject().put("historyTabs", JSONArray().put(tab))
     }
 
-    private fun track(): JSONObject {
-        val fullModel = JSONObject()
+    private fun track(): JSONObject =
+        JSONObject().put(
+            "type",
+            "track"
+        ).put(
+            "data",
+            JSONObject()
+                .put("itemId", itemId())
+                .put("fullModel", fullModel())
+        )
+
+    private fun unresolvedTrack(): JSONObject =
+        JSONObject().put(
+            "type",
+            "track"
+        ).put(
+            "data",
+            JSONObject().put("itemId", itemId())
+        )
+
+    private fun resolvedTrack(): JSONObject =
+        JSONObject().put(
+            "type",
+            "track"
+        ).put(
+            "data",
+            JSONObject()
+                .put("itemId", itemId())
+                .put("fullModel", fullModel())
+        )
+
+    private fun itemId(): JSONObject =
+        JSONObject().put("trackId", "42").put("albumId", "7")
+
+    private fun fullModel(): JSONObject =
+        JSONObject()
             .put("id", 42)
             .put("title", "Example track")
             .put("artists", JSONArray().put(JSONObject().put("name", "Artist")))
             .put("albums", JSONArray().put(JSONObject().put("id", 7).put("title", "Album")))
             .put("genre", "rock")
             .put("durationMs", 180_000)
-        return JSONObject().put(
-            "data",
-            JSONObject().put("fullModel", fullModel)
-        )
-    }
 }
