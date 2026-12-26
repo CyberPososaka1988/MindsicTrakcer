@@ -36,6 +36,7 @@ abstract class MindsicDatabase : RoomDatabase() {
     abstract fun syncHistoryDao(): SyncHistoryDao
     abstract fun insightDao(): InsightDao
     abstract fun customRuleDao(): CustomRuleDao
+    abstract fun notificationHistoryDao(): NotificationHistoryDao
     abstract fun savedReportDao(): SavedReportDao
     abstract fun markerDao(): MarkerDao
 
