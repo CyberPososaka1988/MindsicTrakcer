@@ -65,7 +65,7 @@ class PersonalBaselineInsightDetectorTest {
     fun createsBelowBaselineInsightForStressWhenRecentValuesAreLower() {
         val entries = buildList {
             for (daysAgo in 7L..36L) {
-                val value = (37L - daysAgo).toDouble()
+                val value = 10.0 + ((daysAgo - 7L) % 10L).toDouble()
                 add(entry("base-$daysAgo", asOf.minusDays(daysAgo), null, null, value))
             }
             add(entry("recent-1", asOf.minusDays(1), null, null, 0.0))
