@@ -5,6 +5,7 @@ import android.os.Build
 import android.database.sqlite.SQLiteDatabase
 import android.net.Uri
 import com.mindsictrakcer.app.data.db.MindsicDatabase
+import androidx.room.withTransaction
 import com.mindsictrakcer.app.data.importer.SyncInterval
 import com.mindsictrakcer.app.data.settings.SettingsRepository
 import kotlinx.coroutines.Dispatchers
@@ -46,12 +47,7 @@ object DatabaseBackupManager {
                 if (!snapshotFile.isFile) throw BackupException("SQLite не создала файл снимка базы.")
                 snapshotFile.readBytes()
             } else {
-                database.openHelper.writableDatabase.query("PRAGMA wal_checkpoint(FULL)").use { cursor ->
-                    if (cursor.moveToFirst() && cursor.getInt(0) != 0) {
-                        throw BackupException("Не удалось полностью синхронизировать WAL перед резервным копированием.")
-                    }
-                }
-                databaseFile.readBytes()
+                snapshotLegacyDatabase(database, databaseFile, snapshotFile)
             }
         } catch (error: Exception) {
             throw BackupException("Не удалось получить согласованный снимок базы: ${error.message ?: "ошибка SQLite"}.")
@@ -78,6 +74,61 @@ object DatabaseBackupManager {
                 zip.closeEntry()
             }
         } ?: throw BackupException("Не удалось открыть файл назначения для записи.")
+    }
+
+    /**
+     * API 26–28 may not support VACUUM INTO. Capture the database and its WAL while a
+     * Room write transaction holds SQLite's writer lock, then merge the copied WAL into
+     * the private snapshot. Copying only the live main file after a checkpoint could miss
+     * commits written to WAL between checkpoint completion and file read.
+     */
+    private suspend fun snapshotLegacyDatabase(
+        database: MindsicDatabase,
+        databaseFile: File,
+        snapshotFile: File
+    ): ByteArray {
+        val sourceWal = File(databaseFile.path + "-wal")
+        val snapshotWal = File(snapshotFile.path + "-wal")
+        val snapshotShm = File(snapshotFile.path + "-shm")
+
+        try {
+            database.withTransaction {
+                databaseFile.inputStream().buffered().use { input ->
+                    snapshotFile.outputStream().buffered().use { output ->
+                        input.copyTo(output)
+                    }
+                }
+                if (sourceWal.isFile) {
+                    sourceWal.inputStream().buffered().use { input ->
+                        snapshotWal.outputStream().buffered().use { output ->
+                            input.copyTo(output)
+                        }
+                    }
+                }
+            }
+
+            SQLiteDatabase.openDatabase(
+                snapshotFile.absolutePath,
+                null,
+                SQLiteDatabase.OPEN_READWRITE
+            ).use { snapshot ->
+                snapshot.rawQuery("PRAGMA wal_checkpoint(TRUNCATE)", null).use { cursor ->
+                    if (!cursor.moveToFirst() || cursor.getInt(0) != 0) {
+                        throw BackupException("Не удалось объединить WAL во временном снимке базы.")
+                    }
+                }
+                snapshot.rawQuery("PRAGMA integrity_check", null).use { cursor ->
+                    if (!cursor.moveToFirst() || cursor.getString(0) != "ok") {
+                        throw BackupException("Снимок базы после объединения WAL не прошёл проверку целостности.")
+                    }
+                }
+            }
+
+            return snapshotFile.readBytes()
+        } finally {
+            snapshotWal.delete()
+            snapshotShm.delete()
+        }
     }
 
     suspend fun restore(context: Context, source: Uri): BackupRestoreResult = withContext(Dispatchers.IO) {
