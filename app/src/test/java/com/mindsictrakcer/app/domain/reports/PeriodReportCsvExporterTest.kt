@@ -36,7 +36,7 @@ class PeriodReportCsvExporterTest {
         assertTrue(csv.contains("summary,2026-12-01,2026-12-02,1,1,1"))
         assertTrue(csv.contains("day,2026-12-01,,1"))
         assertTrue(csv.contains("top_artist,,\"Artist, A\",1"))
-        assertTrue(csv.contains("top_track,,\"Track, \"\"Live\"\"",1"))
+        assertTrue(csv.contains("""top_track,,"Track, ""Live""",1"""))
         assertTrue(csv.contains("day,2026-12-02,,0"))
     }
 }
