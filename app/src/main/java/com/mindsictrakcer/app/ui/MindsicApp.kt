@@ -298,6 +298,15 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
         systemNotificationsAllowed.value = AndroidNotificationDispatcher.hasPermission(context)
     }
 
+    LaunchedEffect(
+        notificationQuietHoursEnabled,
+        notificationQuietHoursStart,
+        notificationQuietHoursEnd,
+        systemNotificationsAllowed.value
+    ) {
+        runCatching { RuleNotificationService.flushPending(context, database) }
+    }
+
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     var preview by remember { mutableStateOf<CsvImportPreview?>(null) }
     var pendingCsvUri by remember { mutableStateOf<Uri?>(null) }
@@ -2656,6 +2665,12 @@ private fun RuleAutomationSettingsCard(
     }
 }
 
+private fun notificationCategoryLabel(category: String): String = when (category) {
+    "RULE_PENDING" -> "Правило · ожидает системной доставки"
+    "RULE" -> "Правило · доставлено"
+    else -> category
+}
+
 @Composable
 private fun NotificationCenterCard(
     items: List<NotificationHistoryEntity>,
@@ -2706,7 +2721,7 @@ private fun NotificationCenterCard(
                         }
                         Text(notification.body, fontSize = 11.sp)
                         Text(
-                            "${notification.category} · ${formatSavedReportTime(notification.sentAtEpochMs)}",
+                            "${notificationCategoryLabel(notification.category)} · ${formatSavedReportTime(notification.sentAtEpochMs)}",
                             fontSize = 10.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
