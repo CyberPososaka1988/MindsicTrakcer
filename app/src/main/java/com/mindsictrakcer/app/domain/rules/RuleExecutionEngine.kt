@@ -67,10 +67,15 @@ object RuleExecutionEngine {
             val tracks = rows.map { (_, event) ->
                 event.trackId?.takeIf { it.isNotBlank() } ?: "${event.trackTitle}|${event.artist}"
             }.distinct()
+            val artistCoverage = if (rows.isEmpty()) 0.0 else {
+                rows.count { (_, event) -> event.artist.split(',').any { it.isNotBlank() } }.toDouble() / rows.size
+            }
             if (activeDays >= MIN_OBSERVED_DAYS) {
                 target[RuleMetric.LISTENING_EVENTS] = rows.size.toDouble()
                 target[RuleMetric.UNIQUE_TRACKS] = tracks.size.toDouble()
-                target[RuleMetric.UNIQUE_ARTISTS] = artists.size.toDouble()
+                if (artistCoverage >= 0.60 && artists.isNotEmpty()) {
+                    target[RuleMetric.UNIQUE_ARTISTS] = artists.size.toDouble()
+                }
             }
             listOf(RuleMetric.LISTENING_EVENTS, RuleMetric.UNIQUE_TRACKS, RuleMetric.UNIQUE_ARTISTS).forEach { metric ->
                 val old = evidence[metric] ?: RuleMetricEvidence(0, 0, 0)
