@@ -85,12 +85,6 @@ object ExperimentEngine {
 
         val musicByDay = events.mapNotNull { event ->
             val day = parseDate(event.occurredDate) ?: return@mapNotNull null
-            val key = when (definition.predictor) {
-                ExperimentPredictor.LISTENING_EVENTS -> day to 1.0
-                ExperimentPredictor.UNIQUE_TRACKS -> day to (event.trackId?.takeIf { it.isNotBlank() } ?: "${event.trackTitle}|${event.artist}")
-                ExperimentPredictor.UNIQUE_ARTISTS -> day to event.artist.split(',')
-                    .map(String::trim).filter(String::isNotBlank).distinct()
-            }
             day to event
         }.groupBy({ it.first }, { it.second })
 
