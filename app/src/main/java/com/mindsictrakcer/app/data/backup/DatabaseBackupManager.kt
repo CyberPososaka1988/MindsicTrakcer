@@ -1,6 +1,7 @@
 package com.mindsictrakcer.app.data.backup
 
 import android.content.Context
+import android.os.Build
 import android.database.sqlite.SQLiteDatabase
 import android.net.Uri
 import com.mindsictrakcer.app.data.db.MindsicDatabase
@@ -13,6 +14,7 @@ import java.security.MessageDigest
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
+import java.util.UUID
 
 class BackupException(message: String) : Exception(message)
 
@@ -30,13 +32,29 @@ object DatabaseBackupManager {
         val databaseFile = context.getDatabasePath(MindsicDatabase.DATABASE_NAME)
         if (!databaseFile.isFile) throw BackupException("Файл локальной базы не найден.")
 
-        // Flush the WAL so the copied database file is self-contained.
-        database.openHelper.writableDatabase.query("PRAGMA wal_checkpoint(FULL)").use { cursor ->
-            if (cursor.moveToFirst() && cursor.getInt(0) != 0) {
-                throw BackupException("Не удалось полностью синхронизировать WAL перед резервным копированием.")
+        // Android 10+ ships SQLite with VACUUM INTO support. It creates a transactionally
+        // consistent snapshot even while the live database remains open for app operations.
+        // Older Android versions retain the WAL-checkpoint fallback for API 26–28.
+        val snapshotFile = File(databaseFile.parentFile, "mindsic-backup-${UUID.randomUUID()}.db")
+        val bytes = try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                val escapedPath = snapshotFile.absolutePath.replace("'", "''")
+                database.openHelper.writableDatabase.execSQL("VACUUM INTO '$escapedPath'")
+                if (!snapshotFile.isFile) throw BackupException("SQLite не создала файл снимка базы.")
+                snapshotFile.readBytes()
+            } else {
+                database.openHelper.writableDatabase.query("PRAGMA wal_checkpoint(FULL)").use { cursor ->
+                    if (cursor.moveToFirst() && cursor.getInt(0) != 0) {
+                        throw BackupException("Не удалось полностью синхронизировать WAL перед резервным копированием.")
+                    }
+                }
+                databaseFile.readBytes()
             }
+        } catch (error: Exception) {
+            throw BackupException("Не удалось получить согласованный снимок базы: ${error.message ?: "ошибка SQLite"}.")
+        } finally {
+            snapshotFile.delete()
         }
-        val bytes = databaseFile.readBytes()
         val manifest = JSONObject()
             .put("formatVersion", FORMAT_VERSION)
             .put("databaseVersion", database.openHelper.readableDatabase.version)
