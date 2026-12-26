@@ -1,9 +1,11 @@
 package com.mindsictrakcer.app.ui
 
+import android.Manifest
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Build
 import android.net.Uri
 import android.widget.Toast
@@ -51,6 +53,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -69,6 +72,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -81,6 +85,9 @@ import com.mindsictrakcer.app.data.db.SavedReportEntity
 import com.mindsictrakcer.app.data.db.CustomRuleEntity
 import com.mindsictrakcer.app.data.db.NotificationHistoryEntity
 import com.mindsictrakcer.app.data.db.ExperimentEntity
+import com.mindsictrakcer.app.data.notifications.AndroidNotificationDispatcher
+import com.mindsictrakcer.app.data.notifications.RuleEvaluationScheduler
+import com.mindsictrakcer.app.data.notifications.RuleNotificationService
 import com.mindsictrakcer.app.data.db.MoodEntryEntity
 import com.mindsictrakcer.app.data.db.MarkerEntity
 import com.mindsictrakcer.app.data.importer.CsvImportPreview
@@ -113,6 +120,7 @@ import com.mindsictrakcer.app.domain.rules.RuleExecutionResult
 import com.mindsictrakcer.app.domain.rules.RuleMetric
 import com.mindsictrakcer.app.domain.rules.NumericOperator
 import com.mindsictrakcer.app.domain.notifications.LocalNotificationPolicy
+import com.mindsictrakcer.app.domain.notifications.QuietHoursWindow
 import com.mindsictrakcer.app.domain.experiments.ExperimentDefinition
 import com.mindsictrakcer.app.domain.experiments.ExperimentEngine
 import com.mindsictrakcer.app.domain.experiments.ExperimentOutcome
@@ -130,6 +138,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.LocalTime
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -215,6 +224,22 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
     val tokenVault = remember { TokenVault(context) }
     val settingsRepository = remember { SettingsRepository(context) }
     val syncInterval by settingsRepository.syncInterval.collectAsState(initial = SettingsRepository.DEFAULT_SYNC_INTERVAL)
+    val automaticRuleChecksEnabled by settingsRepository.automaticRuleChecksEnabled.collectAsState(initial = false)
+    val ruleCheckInterval by settingsRepository.ruleCheckInterval.collectAsState(initial = SettingsRepository.DEFAULT_RULE_CHECK_INTERVAL)
+    val notificationQuietHoursEnabled by settingsRepository.notificationQuietHoursEnabled.collectAsState(initial = true)
+    val notificationQuietHoursStart by settingsRepository.notificationQuietHoursStart.collectAsState(initial = SettingsRepository.DEFAULT_QUIET_HOURS_START)
+    val notificationQuietHoursEnd by settingsRepository.notificationQuietHoursEnd.collectAsState(initial = SettingsRepository.DEFAULT_QUIET_HOURS_END)
+    val systemNotificationsAllowed = remember { mutableStateOf(AndroidNotificationDispatcher.hasPermission(context)) }
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        systemNotificationsAllowed.value = granted
+        if (granted) {
+            scope.launch {
+                runCatching { RuleNotificationService.flushPending(context, database) }
+                    .onFailure { toast(context, it.message ?: "Не удалось отправить ожидающие уведомления.") }
+            }
+        }
+        toast(context, if (granted) "Системные уведомления разрешены." else "Системные уведомления отключены; сообщения останутся в центре приложения.")
+    }
     val savedYandexToken = remember { runCatching { tokenVault.readYandexToken() }.getOrNull() }
     val yandexSource = remember(savedYandexToken) { HttpYandexMusicDataSource(savedYandexToken) }
     var yandexState by remember { mutableStateOf<YandexConnectionState>(
@@ -236,6 +261,35 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
         } else {
             YandexSyncScheduler.cancel(context)
         }
+    }
+
+    LaunchedEffect(
+        automaticRuleChecksEnabled,
+        ruleCheckInterval,
+        notificationQuietHoursEnabled,
+        notificationQuietHoursStart,
+        notificationQuietHoursEnd
+    ) {
+        if (automaticRuleChecksEnabled) {
+            val interval = runCatching { SyncInterval.parse(ruleCheckInterval) }.getOrNull()
+            val start = runCatching { LocalTime.parse(notificationQuietHoursStart) }.getOrNull()
+            val end = runCatching { LocalTime.parse(notificationQuietHoursEnd) }.getOrNull()
+            if (interval != null && start != null && end != null && start != end) {
+                RuleEvaluationScheduler.schedule(
+                    context,
+                    interval,
+                    QuietHoursWindow(notificationQuietHoursEnabled, start, end)
+                )
+            } else {
+                RuleEvaluationScheduler.cancelPeriodic(context)
+            }
+        } else {
+            RuleEvaluationScheduler.cancelPeriodic(context)
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        systemNotificationsAllowed.value = AndroidNotificationDispatcher.hasPermission(context)
     }
 
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
