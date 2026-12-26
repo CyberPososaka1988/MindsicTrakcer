@@ -495,6 +495,24 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
                     customRules = customRules,
                     notificationHistory = notificationHistory,
                     experiments = experiments,
+                    automaticRuleChecksEnabled = automaticRuleChecksEnabled,
+                    ruleCheckInterval = ruleCheckInterval,
+                    notificationQuietHoursEnabled = notificationQuietHoursEnabled,
+                    notificationQuietHoursStart = notificationQuietHoursStart,
+                    notificationQuietHoursEnd = notificationQuietHoursEnd,
+                    systemNotificationsAllowed = systemNotificationsAllowed.value,
+                    onSaveRuleAutomationSettings = { enabled, quietEnabled, quietStart, quietEnd, interval ->
+                        settingsRepository.setRuleAutomationSettings(enabled, quietEnabled, quietStart, quietEnd, interval)
+                        if (!enabled) toast(context, "Автоматическая проверка правил выключена.")
+                        else toast(context, "Расписание проверки правил сохранено.")
+                    },
+                    onRequestNotificationPermission = {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        } else {
+                            scope.launch { RuleNotificationService.flushPending(context, database) }
+                        }
+                    },
                     busy = busy,
                     statusMessage = statusMessage,
                     onChooseCsv = { importPicker.launch(arrayOf("text/*", "application/vnd.ms-excel", "application/octet-stream")) },
@@ -584,28 +602,7 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
                             val moods = database.moodEntryDao().getForPeriod(start.toString(), end.toString())
                             val execution = RuleExecutionEngine.buildContext(events, moods, end)
                             val results = RuleExecutionEngine.evaluate(customRules, execution)
-                            val matched = results.filter { it.matched }
-                            if (matched.isNotEmpty()) {
-                                val dayStartEpochMs = end.atStartOfDay(java.time.ZoneId.systemDefault())
-                                    .toInstant().toEpochMilli()
-                                val remaining = LocalNotificationPolicy.remainingForToday(
-                                    database.notificationHistoryDao().countSince(dayStartEpochMs)
-                                )
-                                matched.take(remaining).forEach { result ->
-                                    database.notificationHistoryDao().insertIfAbsent(
-                                        NotificationHistoryEntity(
-                                            id = java.util.UUID.randomUUID().toString(),
-                                            category = "RULE",
-                                            title = result.ruleName,
-                                            body = result.explanation,
-                                            sentAtEpochMs = System.currentTimeMillis(),
-                                            read = false,
-                                            deduplicationKey = LocalNotificationPolicy.ruleDeduplicationKey(result.ruleId, end),
-                                            insightId = null
-                                        )
-                                    )
-                                }
-                            }
+                            RuleNotificationService.persistMatchesAndFlush(context, database, results)
                             results
                         }
                     },
