@@ -28,7 +28,7 @@ Last implementation follow-up: 2026-12-27. Code SHA validated by CI: a842f6d1ad5
 | WorkManager | Частично выполнено | Added unique periodic Yandex worker with connected-network constraint, exponential retry, 24-hour default schedule and cancel on disconnect. User-configurable DataStore interval UI exists; physical device timing and battery behavior remain unverified. |
 | Backup/restore | Частично выполнено | ZIP database v1, manifest, SHA-256, bounded extraction, SQLite integrity check and rollback. Export and Restore enforce the same 512 MiB DB limit; `DatabaseBackupManagerTest` covers under-limit, over-limit and empty snapshots. Android 10+ uses VACUUM INTO; API 26–28 copy DB+WAL under a Room transaction while retaining the read cursor, checkpoint only the private copy and verify all WAL frames plus integrity_check. Restore/recovery copy .previous and retain the original until Room validates the replacement. Legacy manifests without syncInterval preserve the current DataStore value. No password encryption, crash-injection round-trip or proven cross-device restore. |
 | Privacy | Частично выполнено | Local-first, Keystore token, allowBackup=false, no AI/ads/analytics SDK observed. Backup not encrypted; no complete security review. |
-| CI / APK | Автоматически проверено на branch HEAD `db42376241b5f102c75da75a40220c96f76fa9ae` | Push Run #450 (run ID 52011985850) and PR Run #451 (run ID 52011990487) succeeded: AAR metadata, AndroidX/Compose audit, unit tests, Debug APK assembly and artifact upload. Push artifact ID 17937470502, size 19,938,723 bytes; expires 2027-01-09. The push-only release job published the raw `app-debug.apk` as prerelease asset ID 948758165, size 20,735,774 bytes: [direct APK](https://github.com/CyberPososaka1988/MindsicTrakcer/releases/download/beta-db42376241b5/app-debug.apk). This is a Debug APK, not a signed production Release APK. Physical installation on the target device is not verified. No Gradle wrapper. |
+| CI / APK | Автоматически проверено на branch HEAD `d08f74483d329f269fc6e3664f20b32b2fce2467` | Push Run #458 (run ID `52014816397`) and PR Run #459 (run ID `52014823271`) both succeeded on the same source SHA. AAR metadata, AndroidX/Compose audit, unit tests, Debug APK assembly and artifact upload all passed. Push artifact ID `17938196379` (ZIP, 19,938,711 bytes; expires 2027-01-09). Published prerelease asset [app-debug.apk](https://github.com/CyberPososaka1988/MindsicTrakcer/releases/download/beta-d08f74483d32/app-debug.apk), 20,735,774 bytes, SHA-256 `b8c60188f8dc6ada19bb82dd3caab1557983342d8b0d1eb2882c506b2c35cc26`. Debug only, not signed production Release. Device installation not verified. No Gradle wrapper. |
 | Diagnostic report | Частично выполнено | More screen provides a share action and optional user description. The report includes app/device/Android version, record counts and latest sync status; token, track metadata and emotional values are excluded. No automatic crash-log collection or remote submission. |
 | Device validation | Не подтверждено | No physical TECNO CL6 / Android 16 test evidence. |
 
@@ -55,13 +55,42 @@ Last implementation follow-up: 2026-12-27. Code SHA validated by CI: a842f6d1ad5
 
 See the unified completion plan and the 2026-12-27 status-correction audit. Remaining work includes CSV scale metadata/normalization; stable Yandex event identity and API response fixtures; Paging for large datasets; period-based music analytics and more robust time-series inference; broader Insights Engine and Music Eras refinements; marker period comparisons; richer experiment scenarios; expanded rule actions; notification/device delivery validation; configurable dashboard; backup/restore instrumentation and cross-device validation; full UI/load/device tests. The diagnostic report share flow still needs physical-device verification.
 
+## Evidence-backed verification ledger
+
+| Area | Status | Definition of done | Current evidence | Remaining limitation |
+|---|---|---|---|---|
+| CSV parser | Частично проверено | Fixture-based JVM tests for encodings, delimiters, quoting, multiline fields, duplicate headers and stable fingerprints | Existing parser tests cover headers, nulls, multiline quotes, delimiters, UTF-16LE BOM and fingerprint behavior; repository status also records manual mapping tests | No complete fixture matrix for UTF-8, UTF-16 variants and Windows-1251 is evidenced here; no full importer/Room round-trip |
+| Room migration | Частично проверено | Instrumentation test against real SQLite/Room plus schema snapshot and legacy-row preservation | `MindsicDatabaseMigrationTest` verifies emitted SQL and row-key preservation logic | Does not execute a real Room migration; instrumentation/schema snapshot outstanding |
+| Backup/restore | Частично проверено | Export→restore round-trip, interrupted restore recovery and cross-device compatibility tests | `DatabaseBackupManagerTest` covers size limits and empty snapshots; code validates SHA-256 and SQLite integrity | Crash-injection, full round-trip and cross-device restore not proven |
+| Yandex history | Частично проверено | Stable source identity/completeness behavior and deterministic response fixtures; no synthetic source events | Adapter and mapping code; previous user-confirmed real-token sync | Unofficial API, day precision, pagination/completeness and current live revalidation not established |
+| CI Debug build | Успешно проверено | Terminal-success CI run on the exact source SHA with unit tests, APK assembly and uploaded artifact | Runs #458 (push) and #459 (PR), both success on `d08f74483d329f269fc6e3664f20b32b2fce2467`; see [BUILD.md](BUILD.md) | Debug artifact is not a signed production Release |
+| Physical device | Не проверено | Install and exercise the app on TECNO CAMON 30 / TECNO CL6, Android 16, with recorded results | No device evidence in the current audit | Device validation remains outstanding |
+
+## CSV fixture matrix — planned, not yet implemented
+
+The following is a test specification, not a claim that fixtures or tests were added in this documentation-only change:
+
+| Fixture | Expected parser behavior | Required assertion |
+|---|---|---|
+| UTF-8 (with and without BOM) | Decode and parse without changing field values | Header/value round-trip |
+| UTF-16 LE/BE with BOM | Detect BOM and decode correctly | Cyrillic headers and values preserved |
+| Windows-1251 | Decode using the supported fallback | Cyrillic text preserved |
+| Comma, semicolon and tab | Select the actual delimiter without splitting quoted values | Stable column count |
+| Quoted fields with embedded delimiters/quotes | Apply CSV escaping rules | Exact field content |
+| Multiline quoted field | Keep embedded newline inside one cell | One logical record |
+| Duplicate/ambiguous headers | Preserve source columns and require disambiguation where needed | No silent wrong-column mapping |
+| Identical rows / repeated import | Preserve current SHA-256 fingerprint semantics | Deterministic duplicate classification |
+
+Required test layers: pure JVM parser fixtures first; importer/repository/Room round-trip separately. Keep expected outputs explicit. Do not change import semantics or the existing conservative correction policy merely to satisfy a fixture.
+
 ## Validation state
 
-Unit tests cover CSV parsing and manual column mapping (including ambiguous headers and offsetless DST dates), CSV correction-conflict handling at the DAO boundary, migration SQL preservation behavior, marker validation, bounded backup snapshot sizes, descriptive analytics, Pearson/Spearman and lag alignment, notification templates/time policy, typed rule evaluation/execution, period report aggregation/snapshot codec/CSV export, personal-baseline windows and insight detection, experiment engine/snapshot codec, Music Eras segmentation, and monthly calendar aggregation. On branch HEAD code SHA `acaa9314b80c2a133b50af4159295df9a2f72c27`, GitHub Actions PR Run #447 (run ID 52010778343) passed AAR metadata, AndroidX/Compose audit, unit tests, Debug APK assembly and artifact upload. Artifact ID 17936423890 expires 2027-01-09. This is a Debug Actions ZIP, not a signed release. Unit tests and CI do not replace Room migration/restore instrumentation or physical-device validation.
+Latest verified application/source SHA: `d08f74483d329f269fc6e3664f20b32b2fce2467`. Push Run #458 (run ID `52014816397`) and PR Run #459 (run ID `52014823271`) both reached terminal `success`. Both completed AAR metadata validation, AndroidX/Compose dependency audit, unit tests, Debug APK assembly and artifact upload. The push run also published a raw Debug APK prerelease asset. Exact run IDs, artifact IDs, size, expiry and APK SHA-256 are recorded in [BUILD.md](BUILD.md). These results do not prove a signed Release build, physical-device behavior, Room instrumentation migration, or full backup/restore round-trip.
+
 
 ## Development continuity
 
 - Mandatory agent workflow: [docs/DEVELOPMENT_CONTINUITY_PROTOCOL.md](DEVELOPMENT_CONTINUITY_PROTOCOL.md).
 - Repository-level agent instructions: [AGENTS.md](../AGENTS.md).
-- Current verified app-source SHA: `acaa9314b80c2a133b50af4159295df9a2f72c27`; application source is unchanged through branch HEAD `db42376241b5f102c75da75a40220c96f76fa9ae`. Push Run #450 and PR Run #451 both passed, including the corrected direct-APK publication workflow. Raw prerelease asset: [app-debug.apk](https://github.com/CyberPososaka1988/MindsicTrakcer/releases/download/beta-db42376241b5/app-debug.apk).
+- Latest verified application/source SHA: `d08f74483d329f269fc6e3664f20b32b2fce2467`. Push Run #458 and PR Run #459 both passed. Raw Debug APK prerelease asset: [app-debug.apk](https://github.com/CyberPososaka1988/MindsicTrakcer/releases/download/beta-d08f74483d32/app-debug.apk). Documentation updates are kept separate from the application-source verification SHA.
 - PR #2 remains Open + Draft. Do not merge. `main`, PR #1 and the base branch remain untouched.

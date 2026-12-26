@@ -1,0 +1,85 @@
+{
+  "schema_version": 1,
+  "updated_at": "2026-12-27",
+  "branch": "feature/yandex-music-history",
+  "head_sha": "d08f74483d329f269fc6e3664f20b32b2fce2467",
+  "head_sha_semantics": "Last verified application/source commit represented by the CI evidence below. Documentation snapshot changes are intentionally not represented by a self-referential commit SHA; consult the live branch ref for the current documentation HEAD.",
+  "pull_request": {
+    "number": 2,
+    "state": "open",
+    "draft": true,
+    "merged": false,
+    "head": "feature/yandex-music-history",
+    "base": "fix/androidx-api36-aar-metadata",
+    "head_sha": "d08f74483d329f269fc6e3664f20b32b2fce2467",
+    "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/pull/2"
+  },
+  "ci": {
+    "workflow": "MindsicTrakcer Android Build",
+    "workflow_file": ".github/workflows/android.yml",
+    "latest_verified_runs": [
+      {
+        "run_number": 458,
+        "run_id": 52014816397,
+        "event": "push",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "d08f74483d329f269fc6e3664f20b32b2fce2467",
+        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52014816397"
+      },
+      {
+        "run_number": 459,
+        "run_id": 52014823271,
+        "event": "pull_request",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "d08f74483d329f269fc6e3664f20b32b2fce2467",
+        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52014823271"
+      }
+    ],
+    "verified_steps": [
+      "AAR metadata audit",
+      "AndroidX/Compose dependency audit",
+      "unit tests",
+      "Debug APK assembly",
+      "artifact upload"
+    ]
+  },
+  "last_verified_build": {
+    "variant": "debug",
+    "source_sha": "d08f74483d329f269fc6e3664f20b32b2fce2467",
+    "workflow_run_id": 52014816397,
+    "workflow_run_number": 458,
+    "artifact_id": 17938196379,
+    "artifact_name": "MindsicTrakcer-debug",
+    "artifact_archive_size_bytes": 19938711,
+    "artifact_expires_at": "2027-01-09T22:03:11Z",
+    "apk_release_tag": "beta-d08f74483d32",
+    "apk_asset_id": 948858306,
+    "apk_file": "app-debug.apk",
+    "apk_size_bytes": 20735774,
+    "apk_sha256": "b8c60188f8dc6ada19bb82dd3caab1557983342d8b0d1eb2882c506b2c35cc26",
+    "apk_url": "https://github.com/CyberPososaka1988/MindsicTrakcer/releases/download/beta-d08f74483d32/app-debug.apk",
+    "production_signed_release": false
+  },
+  "toolchain": {
+    "jdk": "17",
+    "gradle": "8.13",
+    "agp": "8.13.2",
+    "kotlin": "2.2.21",
+    "ksp": "2.2.21-2.0.4",
+    "compose_bom": "2026.06.01",
+    "compile_sdk": 36,
+    "target_sdk": 36,
+    "min_sdk": 26,
+    "android_build_tools": "36.0.0",
+    "gradle_wrapper_present": false
+  },
+  "next_step": "Add the planned CSV parser fixture matrix and JVM tests for UTF-8, UTF-16 variants, Windows-1251, delimiters, multiline quoting, duplicate headers and SHA-256 duplicate semantics. This documentation-only update does not add fixtures or tests.",
+  "blockers": [
+    "No Gradle Wrapper; local builds require installed Gradle 8.13, JDK 17 and Android SDK 36.",
+    "Physical device validation on TECNO CAMON 30 / TECNO CL6 with Android 16 is not verified.",
+    "Room migration instrumentation and full backup/restore round-trip tests remain outstanding."
+  ],
+  "scope_note": "Snapshot describes the verified application/source revision and CI evidence. PR and branch status must be checked live before relying on this snapshot."
+}
