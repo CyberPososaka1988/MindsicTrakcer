@@ -44,8 +44,7 @@ object DatabaseBackupManager {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 val escapedPath = snapshotFile.absolutePath.replace("'", "''")
                 database.openHelper.writableDatabase.execSQL("VACUUM INTO '$escapedPath'")
-                if (!snapshotFile.isFile) throw BackupException("SQLite не создала файл снимка базы.")
-                snapshotFile.readBytes()
+                readSnapshotBounded(snapshotFile, MAX_DATABASE_BYTES)
             } else {
                 snapshotLegacyDatabase(database, databaseFile, snapshotFile)
             }
@@ -144,11 +143,26 @@ object DatabaseBackupManager {
                 throw BackupException("Во временном снимке остались WAL-записи после checkpoint.")
             }
 
-            return snapshotFile.readBytes()
+            return readSnapshotBounded(snapshotFile, MAX_DATABASE_BYTES)
         } finally {
             snapshotWal.delete()
             snapshotShm.delete()
         }
+    }
+
+    internal fun readSnapshotBounded(file: File, maxBytes: Long): ByteArray {
+        require(maxBytes > 0) { "Maximum snapshot size must be positive." }
+        if (!file.isFile) throw BackupException("Файл снимка базы не найден.")
+        val expectedSize = file.length()
+        if (expectedSize <= 0L || expectedSize > maxBytes) {
+            throw BackupException("Размер снимка базы превышает допустимый предел или файл пуст.")
+        }
+
+        val bytes = file.readBytes()
+        if (bytes.size.toLong() != expectedSize || bytes.size.toLong() > maxBytes) {
+            throw BackupException("Размер снимка базы изменился во время чтения или превысил допустимый предел.")
+        }
+        return bytes
     }
 
     suspend fun restore(context: Context, source: Uri): BackupRestoreResult = withContext(Dispatchers.IO) {
