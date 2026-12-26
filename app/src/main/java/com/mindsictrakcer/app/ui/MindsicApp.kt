@@ -41,6 +41,8 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -78,6 +80,7 @@ import com.mindsictrakcer.app.data.db.InsightEntity
 import com.mindsictrakcer.app.data.db.MoodEntryEntity
 import com.mindsictrakcer.app.data.db.MarkerEntity
 import com.mindsictrakcer.app.data.importer.CsvImportPreview
+import com.mindsictrakcer.app.data.importer.CsvColumnMapping
 import com.mindsictrakcer.app.data.importer.MindTrackerCsvImporter
 import com.mindsictrakcer.app.data.importer.MoodImportRepository
 import com.mindsictrakcer.app.data.importer.SyncInterval
@@ -182,11 +185,13 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
 
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     var preview by remember { mutableStateOf<CsvImportPreview?>(null) }
+    var pendingCsvUri by remember { mutableStateOf<Uri?>(null) }
     var pendingReportCsv by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     var statusMessage by remember { mutableStateOf<String?>(null) }
 
-    fun loadCsv(uri: Uri) {
+    fun loadCsv(uri: Uri, mapping: CsvColumnMapping? = null) {
+        pendingCsvUri = uri
         scope.launch {
             busy = true
             statusMessage = null
@@ -195,7 +200,7 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
                     val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
                         ?: error("Не удалось прочитать выбранный файл.")
                     val name = queryDisplayName(context, uri) ?: uri.lastPathSegment?.substringAfterLast('/') ?: "mind-tracker.csv"
-                    MindTrackerCsvImporter.parse(bytes, name)
+                    MindTrackerCsvImporter.parse(bytes, name, mapping)
                 }
                 preview = parsed
                 selectedTab = 5
@@ -372,7 +377,10 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
                             } finally { busy = false }
                         }
                     },
-                    onCancelPreview = { preview = null; statusMessage = null },
+                    onCancelPreview = { preview = null; pendingCsvUri = null; statusMessage = null },
+                    onApplyColumnMapping = { mapping ->
+                        pendingCsvUri?.let { uri -> loadCsv(uri, mapping) }
+                    },
                     onCreateBackup = { backupPicker.launch("mindsic-backup.zip") },
                     onRestoreBackup = { restorePicker.launch(arrayOf("application/zip", "application/octet-stream", "*/*")) },
                     onReportError = { description -> shareDiagnosticReport(context, entries.size, listeningCount, latestYandexSync, description) },
@@ -1413,6 +1421,7 @@ private fun MoreScreen(
     onChooseCsv: () -> Unit,
     onConfirmImport: () -> Unit,
     onCancelPreview: () -> Unit,
+    onApplyColumnMapping: (CsvColumnMapping) -> Unit,
     onCreateBackup: () -> Unit,
     onRestoreBackup: () -> Unit,
     onReportError: (String) -> Unit,
@@ -1429,6 +1438,8 @@ private fun MoreScreen(
     var replaceToken by rememberSaveable { mutableStateOf(false) }
     var intervalInput by rememberSaveable(syncInterval) { mutableStateOf(syncInterval) }
     var intervalError by remember { mutableStateOf<String?>(null) }
+    var showColumnMappingEditor by remember(preview) { mutableStateOf(preview?.mappingError != null) }
+    var columnMappingDraft by remember(preview) { mutableStateOf(preview?.columnMapping ?: CsvColumnMapping()) }
     var errorDescription by rememberSaveable { mutableStateOf("") }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
