@@ -21,14 +21,14 @@ The community-maintained API reference documents history as day tabs (`MusicHist
 - `event_time_precision`: `DAY_ONLY`.
 - `played_duration_ms`: `NULL`.
 
-A per-day occurrence ordinal is combined with the date, track ID, album ID and artist list to produce a SHA-256 event key. This retains repeated plays of the same track within a day when they appear as separate ordered items, and makes re-import of an unchanged response idempotent. If Yandex changes the order or contents of a history tab, this key cannot guarantee perfect event identity; the API does not expose a documented immutable play-event ID.
+A per-day occurrence ordinal is combined with the date, track ID, album ID and artist list to produce a SHA-256 event key. The `itemId` track/album pair is an entity lookup key, not a unique play-event ID. This retains repeated plays of the same track within a day when they appear as separate ordered items, and makes re-import of an unchanged response idempotent. If Yandex changes the order or contents of a history tab, this key cannot guarantee perfect event identity; the API does not expose a documented immutable play-event ID. Track items that remain unresolved after lookup are counted and included in the sync source description rather than silently treated as imported.
 
 ## Known constraints
 
 - The Yandex Music API is unofficial and undocumented by Yandex. Endpoints and JSON fields may change.
 - `music-history` is a day-grouped history endpoint, not a timestamped playback ledger.
-- `fullModelsCount=200` requests full track models for a bounded number of history items. Older/overflow items may not have full models in the response and can be skipped by the current parser.
-- Pagination or a complete historical export is not guaranteed by the documented endpoint.
+- `fullModelsCount=200` controls how many full models are inlined; it is not a history-page size or pagination cursor. Track items without an inline full model are looked up through `POST /music-history/items` using `data.itemId.trackId` + `data.itemId.albumId`, deduplicated and sent in batches of 100. Returned models are joined to the original occurrences, preserving the history order and repeated plays.
+- Pagination or a complete historical export is not guaranteed by the documented endpoint. `YandexHistoryPage.hasMore` is `null` because the API exposes no verified has-more signal; the adapter does not claim completeness.
 - Refresh-token handling is not implemented. The current UI accepts an access token; a 401 requires the user to replace it.
 - A unique periodic WorkManager worker/scheduler is implemented. The interval is stored in DataStore (default 24 hours, configurable up to 336 hours), constrained to a connected network, and uses exponential retry. Android may defer execution because of Doze and OEM battery management; exact execution time is not guaranteed.
 
@@ -36,7 +36,7 @@ A per-day occurrence ordinal is combined with the date, track ID, album ID and a
 
 The user previously confirmed successful token validation and manual history synchronization with a real account. Independent live API validation was not performed during the source audit. Remaining checks:
 
-1. Confirm current `music-history` JSON field casing and model nesting using an anonymized response fixture.
+1. Confirm current `music-history` JSON field casing and model nesting using an anonymized live response fixture. Current JVM fixtures are synthetic and based on the community OpenAPI model.
 2. Compare imported count against Yandex's visible history for the same date tabs, accounting for the full-model limit.
 3. Repeat sync and verify unchanged rows are reported as duplicates.
 4. Test invalid/revoked tokens, rate limits, server errors and recovery.
