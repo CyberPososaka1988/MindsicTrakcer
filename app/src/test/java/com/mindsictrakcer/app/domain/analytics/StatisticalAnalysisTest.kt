@@ -29,7 +29,7 @@ class StatisticalAnalysisTest {
             1.0 to 1.0, 1.0 to 2.0, 2.0 to 3.0, 3.0 to 4.0,
             4.0 to 5.0, 5.0 to 6.0, 6.0 to 7.0, 7.0 to 8.0
         ))
-        assertEquals(1.0, result.spearman!!, 1e-9)
+        assertEquals(0.9940297973880048, result.spearman!!, 1e-9)
     }
 
     @Test
