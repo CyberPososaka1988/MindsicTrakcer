@@ -12,8 +12,8 @@ import java.security.MessageDigest
 /**
  * Unofficial, read-only Yandex Music API adapter.
  *
- * The documented music-history response contains day tabs, not reliable per-play timestamps.
- * We intentionally retain the date-only precision instead of inventing a time.
+ * History is grouped by day and does not provide a guaranteed timestamp per play.
+ * We retain day-only precision and never infer an exact playback time.
  */
 data class YandexTrackSummary(
     val trackId: String?,
@@ -33,7 +33,12 @@ enum class TimePrecision { EXACT_EVENT_TIME, DAY_ONLY, UNKNOWN }
 data class YandexHistoryPage(
     val tracks: List<YandexTrackSummary>,
     val sourceDescription: String,
-    val hasMore: Boolean
+    /**
+     * null means the upstream API did not provide a pagination/completeness signal.
+     * It must not be interpreted as "the history is complete".
+     */
+    val hasMore: Boolean?,
+    val unresolvedTrackCount: Int = 0
 )
 
 sealed interface YandexConnectionState {
@@ -55,7 +60,7 @@ class YandexApiException(
 
 /**
  * Calls api.music.yandex.net directly. No token is written to logs or URLs.
- * This API is unofficial and can change without notice.
+ * The API is unofficial and may change without notice.
  */
 class HttpYandexMusicDataSource(initialToken: String? = null) : YandexMusicDataSource {
     @Volatile private var accessToken: String? = initialToken?.takeIf { it.isNotBlank() }
@@ -86,8 +91,10 @@ class HttpYandexMusicDataSource(initialToken: String? = null) : YandexMusicDataS
     override suspend fun fetchHistory(): YandexHistoryPage {
         val token = accessToken ?: throw YandexApiException(401, "Сначала подключите аккаунт Яндекс Музыки.")
         return withContext(Dispatchers.IO) {
-            val result = requestJson("/music-history?fullModelsCount=200", token)
-            parseHistory(result)
+            val history = requestJson("/music-history?fullModelsCount=200", token)
+            val missingModels = missingTrackModelRequests(history)
+            val resolvedModels = fetchResolvedTrackModels(missingModels, token)
+            parseHistory(history, resolvedModels)
         }
     }
 
@@ -95,20 +102,50 @@ class HttpYandexMusicDataSource(initialToken: String? = null) : YandexMusicDataS
         accessToken = null
     }
 
-    private fun requestJson(path: String, token: String): JSONObject {
+    private fun fetchResolvedTrackModels(
+        requests: List<JSONObject>,
+        token: String
+    ): Map<String, JSONObject> {
+        if (requests.isEmpty()) return emptyMap()
+        val resolved = linkedMapOf<String, JSONObject>()
+        for (batch in requests.chunked(ITEM_LOOKUP_BATCH_SIZE)) {
+            val body = JSONObject().put("items", JSONArray().apply {
+                batch.forEach { put(it) }
+            })
+            val response = requestJson("/music-history/items", token, method = "POST", body = body)
+            resolved.putAll(parseResolvedTrackModels(response))
+        }
+        return resolved
+    }
+
+    private fun requestJson(
+        path: String,
+        token: String,
+        method: String = "GET",
+        body: JSONObject? = null
+    ): JSONObject {
         val connection = (URL("$BASE_URL$path").openConnection() as HttpURLConnection).apply {
-            requestMethod = "GET"
+            requestMethod = method
             connectTimeout = CONNECT_TIMEOUT_MS
             readTimeout = READ_TIMEOUT_MS
+            doOutput = body != null
             setRequestProperty("Authorization", "OAuth $token")
             setRequestProperty("X-Yandex-Music-Client", CLIENT_HEADER)
             setRequestProperty("User-Agent", "MindsicTrakcer/0.2 Android")
             setRequestProperty("Accept", "application/json")
+            if (body != null) {
+                setRequestProperty("Content-Type", "application/json; charset=utf-8")
+            }
         }
         try {
+            if (body != null) {
+                connection.outputStream.use { output ->
+                    output.write(body.toString().toByteArray(Charsets.UTF_8))
+                }
+            }
             val status = connection.responseCode
             val stream = if (status in 200..299) connection.inputStream else connection.errorStream
-            val body = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+            val responseBody = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
             if (status !in 200..299) {
                 val message = when (status) {
                     401 -> "Токен Яндекс Музыки недействителен или отозван."
@@ -120,7 +157,7 @@ class HttpYandexMusicDataSource(initialToken: String? = null) : YandexMusicDataS
                 }
                 throw YandexApiException(status, message)
             }
-            val envelope = runCatching { JSONObject(body) }
+            val envelope = runCatching { JSONObject(responseBody) }
                 .getOrElse { throw IOException("Яндекс вернул некорректный JSON.") }
             val apiError = envelope.optJSONObject("error")
             if (apiError != null) {
@@ -135,45 +172,120 @@ class HttpYandexMusicDataSource(initialToken: String? = null) : YandexMusicDataS
         }
     }
 
-    internal fun parseHistory(result: JSONObject): YandexHistoryPage {
-        val tabs = result.optJSONArray("historyTabs")
-            ?: result.optJSONArray("history_tabs")
+    internal fun missingTrackModelRequests(history: JSONObject): List<JSONObject> {
+        val tabs = history.optJSONArray("historyTabs")
+            ?: history.optJSONArray("history_tabs")
             ?: JSONArray()
-        val output = mutableListOf<YandexTrackSummary>()
-        val occurrences = mutableMapOf<String, Int>()
-
+        val uniqueRequests = linkedMapOf<String, JSONObject>()
         for (tabIndex in 0 until tabs.length()) {
             val tab = tabs.optJSONObject(tabIndex) ?: continue
-            val date = tab.optString("date").takeIf { it.matches(Regex("\\d{4}-\\d{2}-\\d{2}")) }
             val groups = tab.optJSONArray("items") ?: JSONArray()
             for (groupIndex in 0 until groups.length()) {
                 val group = groups.optJSONObject(groupIndex) ?: continue
                 val tracks = group.optJSONArray("tracks") ?: continue
                 for (trackIndex in 0 until tracks.length()) {
                     val item = tracks.optJSONObject(trackIndex) ?: continue
+                    if (item.optString("type") != "track") continue
+                    val data = item.optJSONObject("data") ?: continue
+                    val fullModel = data.optJSONObject("fullModel")
+                        ?: data.optJSONObject("full_model")
+                        ?: item.optJSONObject("fullModel")
+                        ?: item.optJSONObject("full_model")
+                    if (fullModel?.optString("title").isUsableText()) continue
+                    val key = trackModelKey(data) ?: continue
+                    val itemId = data.optJSONObject("itemId") ?: data.optJSONObject("item_id") ?: continue
+                    val trackId = itemId.usableString("trackId") ?: continue
+                    val albumId = itemId.usableString("albumId") ?: continue
+                    uniqueRequests.putIfAbsent(
+                        key,
+                        JSONObject()
+                            .put("type", "track")
+                            .put(
+                                "data",
+                                JSONObject().put(
+                                    "itemId",
+                                    JSONObject().put("trackId", trackId).put("albumId", albumId)
+                                )
+                            )
+                    )
+                }
+            }
+        }
+        return uniqueRequests.values.toList()
+    }
+
+    internal fun parseResolvedTrackModels(result: JSONObject): Map<String, JSONObject> {
+        val items = result.optJSONArray("items") ?: JSONArray()
+        val models = linkedMapOf<String, JSONObject>()
+        for (index in 0 until items.length()) {
+            val item = items.optJSONObject(index) ?: continue
+            if (item.optString("type") != "track") continue
+            val data = item.optJSONObject("data") ?: continue
+            val model = data.optJSONObject("fullModel") ?: data.optJSONObject("full_model") ?: continue
+            if (!model.optString("title").isUsableText()) continue
+            val key = trackModelKey(data) ?: continue
+            models[key] = model
+        }
+        return models
+    }
+
+    internal fun parseHistory(
+        result: JSONObject,
+        resolvedModels: Map<String, JSONObject> = emptyMap()
+    ): YandexHistoryPage {
+        val tabs = result.optJSONArray("historyTabs")
+            ?: result.optJSONArray("history_tabs")
+            ?: JSONArray()
+        val output = mutableListOf<YandexTrackSummary>()
+        val occurrences = mutableMapOf<String, Int>()
+        var unresolvedTrackCount = 0
+
+        for (tabIndex in 0 until tabs.length()) {
+            val tab = tabs.optJSONObject(tabIndex) ?: continue
+            val rawDate = tab.optString("date")
+            val date = rawDate.takeIf { it.matches(Regex("\\d{4}-\\d{2}-\\d{2}")) }
+            val groups = tab.optJSONArray("items") ?: JSONArray()
+            for (groupIndex in 0 until groups.length()) {
+                val group = groups.optJSONObject(groupIndex) ?: continue
+                val tracks = group.optJSONArray("tracks") ?: continue
+                for (trackIndex in 0 until tracks.length()) {
+                    val item = tracks.optJSONObject(trackIndex) ?: continue
+                    if (item.optString("type") != "track") continue
                     val data = item.optJSONObject("data")
-                    val fullModel = data?.optJSONObject("fullModel")
+                    val itemId = data?.optJSONObject("itemId") ?: data?.optJSONObject("item_id")
+                    val itemTrackId = itemId?.usableString("trackId")
+                    val itemAlbumId = itemId?.usableString("albumId")
+                    val inlineModel = data?.optJSONObject("fullModel")
                         ?: data?.optJSONObject("full_model")
                         ?: item.optJSONObject("fullModel")
                         ?: item.optJSONObject("full_model")
-                        ?: continue
-                    val title = fullModel.optString("title").takeIf { it.isNotBlank() && it != "null" } ?: continue
-                    val id = fullModel.opt("id")?.toString()?.takeIf { it.isNotBlank() && it != "null" }
+                    val fullModel = inlineModel?.takeIf { it.optString("title").isUsableText() }
+                        ?: data?.let(::trackModelKey)?.let(resolvedModels::get)
+                    if (fullModel == null) {
+                        unresolvedTrackCount++
+                        continue
+                    }
+                    val title = fullModel.optString("title").takeIf { it.isUsableText() }
+                    if (title == null) {
+                        unresolvedTrackCount++
+                        continue
+                    }
+                    val id = fullModel.usableString("id") ?: itemTrackId
                     val artistArray = fullModel.optJSONArray("artists") ?: JSONArray()
                     val artists = (0 until artistArray.length()).mapNotNull { index ->
                         artistArray.optJSONObject(index)?.optString("name")
-                            ?.takeIf { it.isNotBlank() && it != "null" }
+                            ?.takeIf { it.isUsableText() }
                     }
                     val albums = fullModel.optJSONArray("albums") ?: JSONArray()
                     val album = albums.optJSONObject(0)
-                    val albumTitle = album?.optString("title")?.takeIf { it.isNotBlank() && it != "null" }
-                    val albumId = album?.opt("id")?.toString().orEmpty()
-                    val genre = fullModel.optString("genre").takeIf { it.isNotBlank() && it != "null" }
+                    val albumTitle = album?.optString("title")?.takeIf { it.isUsableText() }
+                    val albumId = album?.usableString("id") ?: itemAlbumId.orEmpty()
+                    val genre = fullModel.optString("genre").takeIf { it.isUsableText() }
                     val duration = fullModel.optLong("durationMs").takeIf { it > 0L }
-                    val occurrenceBase = "${date.orEmpty()}|${id ?: title}|${albumId}|${artists.joinToString(",")}"
+                    val occurrenceBase = date.orEmpty() + "|" + (id ?: title) + "|" + albumId + "|" + artists.joinToString(",")
                     val occurrence = occurrences.getOrDefault(occurrenceBase, 0)
                     occurrences[occurrenceBase] = occurrence + 1
-                    val eventId = sha256("$occurrenceBase|$occurrence")
+                    val eventId = sha256(occurrenceBase + "|" + occurrence)
                     output += YandexTrackSummary(
                         trackId = id,
                         title = title,
@@ -189,12 +301,32 @@ class HttpYandexMusicDataSource(initialToken: String? = null) : YandexMusicDataS
                 }
             }
         }
+        val description = buildString {
+            append("Yandex Music music-history; даты без точного времени; полнота истории не подтверждена")
+            if (unresolvedTrackCount > 0) {
+                append("; не удалось разрешить трековых элементов: ")
+                append(unresolvedTrackCount)
+            }
+        }
         return YandexHistoryPage(
             tracks = output,
-            sourceDescription = "Yandex Music music-history; дата без точного времени воспроизведения",
-            hasMore = false
+            sourceDescription = description,
+            hasMore = null,
+            unresolvedTrackCount = unresolvedTrackCount
         )
     }
+
+    private fun trackModelKey(data: JSONObject): String? {
+        val itemId = data.optJSONObject("itemId") ?: data.optJSONObject("item_id") ?: return null
+        val trackId = itemId.usableString("trackId") ?: return null
+        val albumId = itemId.usableString("albumId") ?: return null
+        return "$trackId|$albumId"
+    }
+
+    private fun JSONObject.usableString(key: String): String? =
+        opt(key)?.toString()?.takeIf { it.isNotBlank() && it != "null" }
+
+    private fun String?.isUsableText(): Boolean = !this.isNullOrBlank() && this != "null"
 
     private fun sha256(value: String): String =
         MessageDigest.getInstance("SHA-256")
@@ -205,6 +337,7 @@ class HttpYandexMusicDataSource(initialToken: String? = null) : YandexMusicDataS
         const val BASE_URL = "https://api.music.yandex.net"
         const val CONNECT_TIMEOUT_MS = 12_000
         const val READ_TIMEOUT_MS = 20_000
+        const val ITEM_LOOKUP_BATCH_SIZE = 100
         const val CLIENT_HEADER = "YandexMusicAndroid/24023621"
     }
 }
