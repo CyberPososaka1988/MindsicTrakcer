@@ -191,7 +191,7 @@ class MindTrackerCsvImporterTest {
 
     @Test
     fun supportsUtf8WithAndWithoutBom() {
-        val text = "Дата,Время,Энергия,Стресс,Настроение\\n01.02.2026,09:10,5,2,4"
+        val text = "Дата,Время,Энергия,Стресс,Настроение\n01.02.2026,09:10,5,2,4"
         val plain = MindTrackerCsvImporter.parse(text.toByteArray(Charsets.UTF_8), "utf8.csv")
         val withBom = MindTrackerCsvImporter.parse(
             byteArrayOf(0xEF.toByte(), 0xBB.toByte(), 0xBF.toByte()) + text.toByteArray(Charsets.UTF_8),
@@ -206,7 +206,7 @@ class MindTrackerCsvImporterTest {
 
     @Test
     fun supportsUtf16BeCsvWithBom() {
-        val text = "Дата,Время,Энергия,Стресс,Настроение\\n01.02.2026,09:10,5,2,4"
+        val text = "Дата,Время,Энергия,Стресс,Настроение\n01.02.2026,09:10,5,2,4"
         val bytes = byteArrayOf(0xFE.toByte(), 0xFF.toByte()) + text.toByteArray(Charsets.UTF_16BE)
 
         val preview = MindTrackerCsvImporter.parse(bytes, "utf16be.csv")
@@ -218,7 +218,7 @@ class MindTrackerCsvImporterTest {
 
     @Test
     fun fallsBackToWindows1251ForCyrillicCsv() {
-        val text = "Дата,Время,Энергия,Стресс,Настроение,Заметка\\n01.02.2026,09:10,5,2,4,самочувствие"
+        val text = "Дата,Время,Энергия,Стресс,Настроение,Заметка\n01.02.2026,09:10,5,2,4,самочувствие"
         val bytes = text.toByteArray(java.nio.charset.Charset.forName("windows-1251"))
 
         val preview = MindTrackerCsvImporter.parse(bytes, "windows-1251.csv")
@@ -230,27 +230,27 @@ class MindTrackerCsvImporterTest {
 
     @Test
     fun supportsTabDelimiterAndQuotedTabInsideNonTargetField() {
-        val csv = "Дата\\tВремя\\tЭнергия\\tСтресс\\tНастроение\\tЗаметка\\n" +
-            "01.02.2026\\t09:10\\t5\\t2\\t4\\t\\"текст\\tс табуляцией\\""
+        val csv = "Дата\tВремя\tЭнергия\tСтресс\tНастроение\tЗаметка\n" +
+            "01.02.2026\t09:10\t5\t2\t4\t\"текст\tс табуляцией\""
 
         val preview = MindTrackerCsvImporter.parse(csv.toByteArray(Charsets.UTF_8), "tab.csv")
 
-        assertEquals('\\t', preview.delimiter)
+        assertEquals('\t', preview.delimiter)
         assertEquals(1, preview.acceptedRows.size)
         assertEquals(4.0, preview.acceptedRows.single().mood!!, 0.0)
     }
 
     @Test
     fun preservesQuotedDelimiterAndEscapedQuotesWithoutImportingNote() {
-        val csv = "Дата,Время,Энергия,Стресс,Настроение,Заметка\\n" +
-            "01.02.2026,09:10,5,2,4,\\"текст, с запятой и \\"\\"кавычками\\"\\"\\""
+        val note = "\"" + "текст, с запятой и " + "\"\"" + "кавычками" + "\"\"\""
+        val csv = "Дата,Время,Энергия,Стресс,Настроение,Заметка\n" +
+            "01.02.2026,09:10,5,2,4," + note
 
         val preview = MindTrackerCsvImporter.parse(csv.toByteArray(Charsets.UTF_8), "quoted.csv")
 
         assertEquals(1, preview.acceptedRows.size)
         assertEquals(5.0, preview.acceptedRows.single().energy!!, 0.0)
-        assertEquals(5, preview.headers.size)
+        assertEquals(6, preview.headers.size)
     }
-
 
 }
