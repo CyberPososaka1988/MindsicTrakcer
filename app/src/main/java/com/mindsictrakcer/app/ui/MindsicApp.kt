@@ -374,7 +374,7 @@ private fun HomeScreen(
         item {
             Card(shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
                 Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(if (entries.isEmpty()) "Начнём с твоих данных" else "Данные уже на месте", fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+                    Text(if (entries.isEmpty()) "Добро пожаловать в Mindsic Trakcer!" else "С возвращением!", fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
                     Text(
                         if (entries.isEmpty()) "Импортируй экспорт Mind Tracker. Сохраним только настроение, энергию и стресс."
                         else "В локальной базе ${entries.size} записей Mind Tracker.",
