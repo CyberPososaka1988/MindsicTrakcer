@@ -106,4 +106,21 @@ class MindTrackerCsvImporterTest {
         assertEquals(preview.acceptedRows[0].sourceKey, preview.acceptedRows[1].sourceKey)
     }
 
+    @Test
+    fun offsetlessCsvKeepsWallClockTimeAcrossDstGapAndOverlap() {
+        val csv = """
+            Дата,Время,Энергия,Стресс,Настроение
+            30.03.2025,02:30,5,2,4
+            26.10.2025,02:30,6,3,5
+        """.trimIndent().toByteArray(Charsets.UTF_8)
+
+        val preview = MindTrackerCsvImporter.parse(csv, "dst-local-time.csv")
+
+        // CSV has no UTC offset. The imported wall-clock value must not be silently
+        // shifted or resolved to an arbitrary instant in the device's current zone.
+        assertEquals("2025-03-30T02:30", preview.acceptedRows[0].occurredAtLocal.toString())
+        assertEquals("2025-10-26T02:30", preview.acceptedRows[1].occurredAtLocal.toString())
+    }
+
+
 }

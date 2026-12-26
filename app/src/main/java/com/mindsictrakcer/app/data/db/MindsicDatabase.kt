@@ -38,11 +38,14 @@ abstract class MindsicDatabase : RoomDatabase() {
     companion object {
         const val DATABASE_NAME = "mindsic.db"
 
-        private val MIGRATION_1_2 = object : Migration(1, 2) {
+        internal val MIGRATION_1_2 = object : Migration(1, 2) {
             override fun migrate(database: SupportSQLiteDatabase) {
+                // A matching key is not proof that two legacy rows are the same real-world event.
+                // Keep every row; make only the additional colliding keys unique before indexing.
                 database.execSQL(
-                    "DELETE FROM listening_events WHERE rowid NOT IN " +
-                        "(SELECT MIN(rowid) FROM listening_events GROUP BY deduplication_key)"
+                    "UPDATE listening_events SET deduplication_key = " +
+                        "deduplication_key || '#migration-preserved:' || rowid " +
+                        "WHERE rowid NOT IN (SELECT MIN(rowid) FROM listening_events GROUP BY deduplication_key)"
                 )
                 database.execSQL(
                     "CREATE UNIQUE INDEX IF NOT EXISTS index_listening_events_deduplication_key " +
@@ -55,28 +58,96 @@ abstract class MindsicDatabase : RoomDatabase() {
 
         fun get(context: Context): MindsicDatabase = instance ?: synchronized(this) {
             instance ?: run {
-                recoverInterruptedRestore(context.applicationContext)
-                Room.databaseBuilder(
-                    context.applicationContext,
-                    MindsicDatabase::class.java,
-                    DATABASE_NAME
-                ).addMigrations(MIGRATION_1_2).build().also { instance = it }
+                val appContext = context.applicationContext
+                recoverInterruptedRestore(appContext)
+                val opened = try {
+                    buildAndValidate(appContext)
+                } catch (openError: Exception) {
+                    rollbackToPreviousAndOpen(appContext, openError)
+                }
+                completeRestoreRecovery(appContext)
+                opened.also { instance = it }
             }
         }
 
-        /** Opens the swapped-in database for restore validation without consuming the rollback file. */
+        /** Opens and validates a staged restore without discarding its rollback file. */
         fun getForRestore(context: Context): MindsicDatabase = instance ?: synchronized(this) {
-            instance ?: Room.databaseBuilder(
-                context.applicationContext,
-                MindsicDatabase::class.java,
-                DATABASE_NAME
-            ).addMigrations(MIGRATION_1_2).build().also { instance = it }
+            instance ?: buildAndValidate(context.applicationContext).also { instance = it }
         }
 
         /**
          * Restore uses a same-directory .previous file as a rollback point. If Android
          * kills the process between the file swap and the final integrity check, recover
          * that previous database before Room opens the database on the next launch.
+         */
+        private fun buildAndValidate(context: Context): MindsicDatabase {
+            val database = Room.databaseBuilder(
+                context.applicationContext,
+                MindsicDatabase::class.java,
+                DATABASE_NAME
+            ).addMigrations(MIGRATION_1_2).build()
+            return try {
+                // Room validates its identity hash and schema only when the helper is opened.
+                // Do this before the old database is allowed to be discarded.
+                database.openHelper.writableDatabase
+                database
+            } catch (error: Exception) {
+                database.close()
+                throw error
+            }
+        }
+
+        private fun rollbackToPreviousAndOpen(
+            context: Context,
+            originalOpenError: Exception
+        ): MindsicDatabase {
+            val current = context.getDatabasePath(DATABASE_NAME)
+            val previous = File(current.parentFile, "$DATABASE_NAME.previous")
+            if (!previous.isFile || !isValidDatabase(previous)) throw originalOpenError
+
+            deleteDatabaseAndSidecars(current)
+            if (!previous.renameTo(current)) {
+                throw IllegalStateException(
+                    "Room не открыл восстановленную базу; предыдущая база сохранена, но вернуть её не удалось.",
+                    originalOpenError
+                )
+            }
+
+            return try {
+                buildAndValidate(context)
+            } catch (rollbackError: Exception) {
+                throw IllegalStateException(
+                    "Предыдущая база возвращена на место, но Room не смог её открыть. Файл базы сохранён.",
+                    rollbackError
+                )
+            }
+        }
+
+        private fun deleteDatabaseAndSidecars(database: File) {
+            listOf(
+                File(database.path + "-wal"),
+                File(database.path + "-shm"),
+                File(database.path + "-journal")
+            ).forEach { sidecar ->
+                if (sidecar.exists() && !sidecar.delete()) {
+                    throw IllegalStateException("Не удалось удалить временный файл базы данных: ${sidecar.name}.")
+                }
+            }
+            if (database.exists() && !database.delete()) {
+                throw IllegalStateException("Не удалось удалить невалидный файл базы данных.")
+            }
+        }
+
+        private fun completeRestoreRecovery(context: Context) {
+            val current = context.getDatabasePath(DATABASE_NAME)
+            File(current.parentFile, "$DATABASE_NAME.previous").delete()
+            File(current.parentFile, "$DATABASE_NAME.restore.tmp").delete()
+        }
+
+        /**
+         * If the replacement passes SQLite integrity, keep .previous until Room has opened
+         * it and validated the schema. A SQLite-valid file can still have an incompatible
+         * Room schema or identity hash.
          */
         private fun recoverInterruptedRestore(context: Context) {
             val current = context.getDatabasePath(DATABASE_NAME)
@@ -91,11 +162,11 @@ abstract class MindsicDatabase : RoomDatabase() {
             val currentIsValid = current.isFile && isValidDatabase(current)
             val previousIsValid = isValidDatabase(previous)
             when {
-                currentIsValid -> previous.delete()
+                currentIsValid -> {
+                    // Keep the rollback file until buildAndValidate() succeeds.
+                }
                 previousIsValid -> {
-                    current.delete()
-                    File(current.path + "-wal").delete()
-                    File(current.path + "-shm").delete()
+                    deleteDatabaseAndSidecars(current)
                     if (!previous.renameTo(current)) {
                         throw IllegalStateException("Не удалось восстановить предыдущую базу после прерванного восстановления.")
                     }
