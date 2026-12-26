@@ -187,6 +187,13 @@ interface InsightDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(item: InsightEntity)
 
+    /** Keeps a previously dismissed deterministic insight dismissed on subsequent scans. */
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertIfAbsent(item: InsightEntity): Long
+
+    @Query("UPDATE insights SET status = :status WHERE id = :id")
+    suspend fun updateStatus(id: String, status: String)
+
     @Query("SELECT * FROM insights ORDER BY detected_at_epoch_ms DESC")
     fun observeAll(): Flow<List<InsightEntity>>
 }
