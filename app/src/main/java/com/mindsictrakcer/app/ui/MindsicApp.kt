@@ -1485,6 +1485,13 @@ private fun MoreScreen(
                         Text(preview.sourceFileName, fontSize = 13.sp)
                         Text("Строк с данными: ${preview.totalDataRows}")
                         Text("Будет сохранено: ${preview.acceptedRows.size} · пропущено: ${preview.skippedRows}")
+                        if (preview.acceptedRows.isEmpty() && preview.mappingError == null) {
+                            Text(
+                                "Нет пригодных строк для импорта. Проверьте выбранные колонки и формат даты/времени; импортировать пустой результат нельзя.",
+                                color = MaterialTheme.colorScheme.error,
+                                fontSize = 12.sp
+                            )
+                        }
                         if (preview.mappingError != null) {
                             Text(
                                 "Автоматическое сопоставление требует уточнения. Импорт пока заблокирован, данные не записаны.",
