@@ -59,7 +59,7 @@ class ExperimentEngineTest {
 
     @Test
     fun suppressesCoefficientsUntilUserDefinedSampleThresholdIsMet() {
-        val stricter = definition.copy(minimumSampleDays = 12)
+        val stricter = definition.copy(endDate = firstMusicDay.plusDays(9), minimumSampleDays = 12)
         val events = buildList {
             for (day in 0..8) {
                 repeat(day + 1) { index ->
