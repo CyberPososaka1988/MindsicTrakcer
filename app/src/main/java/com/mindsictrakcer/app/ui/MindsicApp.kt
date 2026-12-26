@@ -1830,6 +1830,18 @@ private fun MoreScreen(
             }
         }
         item {
+            RuleAutomationSettingsCard(
+                automaticEnabled = automaticRuleChecksEnabled,
+                interval = ruleCheckInterval,
+                quietHoursEnabled = notificationQuietHoursEnabled,
+                quietStart = notificationQuietHoursStart,
+                quietEnd = notificationQuietHoursEnd,
+                systemNotificationsAllowed = systemNotificationsAllowed,
+                onSave = onSaveRuleAutomationSettings,
+                onRequestPermission = onRequestNotificationPermission
+            )
+        }
+        item {
             RulesManagerCard(
                 rules = customRules,
                 onSaveRule = onSaveRule,
@@ -2478,6 +2490,151 @@ private fun ruleOperatorLabel(operator: NumericOperator): String = when (operato
     NumericOperator.LESS_THAN -> "<"
     NumericOperator.LESS_OR_EQUAL -> "≤"
     NumericOperator.EQUAL -> "="
+}
+
+@Composable
+private fun RuleAutomationSettingsCard(
+    automaticEnabled: Boolean,
+    interval: String,
+    quietHoursEnabled: Boolean,
+    quietStart: String,
+    quietEnd: String,
+    systemNotificationsAllowed: Boolean,
+    onSave: suspend (Boolean, Boolean, String, String, String) -> Unit,
+    onRequestPermission: () -> Unit
+) {
+    val scope = rememberCoroutineScope()
+    var enabled by rememberSaveable(automaticEnabled) { mutableStateOf(automaticEnabled) }
+    var intervalInput by rememberSaveable(interval) { mutableStateOf(interval) }
+    var quietEnabled by rememberSaveable(quietHoursEnabled) { mutableStateOf(quietHoursEnabled) }
+    var startInput by rememberSaveable(quietStart) { mutableStateOf(quietStart) }
+    var endInput by rememberSaveable(quietEnd) { mutableStateOf(quietEnd) }
+    var saving by remember { mutableStateOf(false) }
+    var errorMessage by remember { mutableStateOf<String?>(null) }
+    var savedMessage by remember { mutableStateOf<String?>(null) }
+
+    Card(shape = RoundedCornerShape(20.dp)) {
+        Column(
+            Modifier.fillMaxWidth().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text("Автоматические правила и уведомления", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+            Text(
+                "Периодическая проверка работает локально, без сети. WorkManager запускается приблизительно и может быть отложен Android в энергосбережении.",
+                fontSize = 11.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text("Проверять правила по расписанию", fontWeight = FontWeight.Medium, fontSize = 13.sp)
+                    Text("По умолчанию выключено", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Switch(checked = enabled, onCheckedChange = { enabled = it; savedMessage = null })
+            }
+            OutlinedTextField(
+                value = intervalInput,
+                onValueChange = { intervalInput = it; errorMessage = null; savedMessage = null },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                label = { Text("Интервал проверки · HH:MM:SS") }
+            )
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("Тихие часы", fontWeight = FontWeight.Medium, fontSize = 13.sp)
+                Switch(
+                    checked = quietEnabled,
+                    onCheckedChange = { quietEnabled = it; savedMessage = null }
+                )
+            }
+            if (quietEnabled) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = startInput,
+                        onValueChange = { startInput = it; errorMessage = null; savedMessage = null },
+                        modifier = Modifier.weight(1f),
+                        singleLine = true,
+                        label = { Text("Начало · HH:mm") }
+                    )
+                    OutlinedTextField(
+                        value = endInput,
+                        onValueChange = { endInput = it; errorMessage = null; savedMessage = null },
+                        modifier = Modifier.weight(1f),
+                        singleLine = true,
+                        label = { Text("Конец · HH:mm") }
+                    )
+                }
+            }
+            Text(
+                if (systemNotificationsAllowed) {
+                    "Разрешение Android на системные уведомления выдано."
+                } else {
+                    "Системные уведомления пока запрещены. Совпадения всё равно сохраняются в центре приложения."
+                },
+                fontSize = 11.sp,
+                color = if (systemNotificationsAllowed) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            if (!systemNotificationsAllowed) {
+                OutlinedButton(
+                    onClick = onRequestPermission,
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("Разрешить системные уведомления") }
+            }
+            errorMessage?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp) }
+            savedMessage?.let { Text(it, color = MaterialTheme.colorScheme.primary, fontSize = 11.sp) }
+            Button(
+                onClick = {
+                    errorMessage = null
+                    val parsedInterval = runCatching { SyncInterval.parse(intervalInput.trim()) }
+                    val parsedStart = runCatching { LocalTime.parse(startInput.trim()) }
+                    val parsedEnd = runCatching { LocalTime.parse(endInput.trim()) }
+                    when {
+                        parsedInterval.isFailure -> errorMessage = parsedInterval.exceptionOrNull()?.message ?: "Некорректный интервал."
+                        parsedStart.isFailure -> errorMessage = "Начало тихих часов должно быть в формате HH:mm."
+                        parsedEnd.isFailure -> errorMessage = "Конец тихих часов должно быть в формате HH:mm."
+                        quietEnabled && parsedStart.getOrNull() == parsedEnd.getOrNull() ->
+                            errorMessage = "Начало и конец тихих часов должны отличаться."
+                        else -> scope.launch {
+                            saving = true
+                            errorMessage = null
+                            savedMessage = null
+                            try {
+                                onSave(
+                                    enabled,
+                                    quietEnabled,
+                                    startInput.trim(),
+                                    endInput.trim(),
+                                    intervalInput.trim()
+                                )
+                                savedMessage = if (enabled) {
+                                    "Настройки сохранены. Следующий запуск назначен приблизительно по интервалу."
+                                } else {
+                                    "Настройки сохранены. Автоматическая проверка выключена."
+                                }
+                            } catch (error: Exception) {
+                                errorMessage = error.message ?: "Не удалось сохранить настройки."
+                            } finally {
+                                saving = false
+                            }
+                        }
+                    }
+                },
+                enabled = !saving,
+                modifier = Modifier.fillMaxWidth()
+            ) { Text(if (saving) "Сохранение…" else "Сохранить настройки автоматизации") }
+            Text(
+                "Тихие часы откладывают системную доставку до конца выбранного окна. Локальные сообщения остаются в истории. Максимум — 3 системных уведомления в сутки.",
+                fontSize = 10.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
 }
 
 @Composable
