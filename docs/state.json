@@ -2,7 +2,7 @@
   "schema_version": 1,
   "updated_at": "2026-12-27",
   "branch": "feature/yandex-music-history",
-  "head_sha": "ccf71da3d6e4948d401116ae8b0a19a1d30a3280",
+  "head_sha": "6983cd40c3c27df2b40182f9bc66d516efe33da1",
   "head_sha_semantics": "Last CI-verified application/source commit represented by the build evidence below, not necessarily the live Git branch HEAD. This documentation snapshot does not embed its own commit SHA. Check the live branch ref and PR head before any operation.",
   "pull_request": {
     "number": 2,
@@ -18,28 +18,28 @@
     "workflow_file": ".github/workflows/android.yml",
     "latest_verified_runs": [
       {
-        "run_number": 466,
-        "run_id": 52016451462,
+        "run_number": 488,
+        "run_id": 52017770758,
         "event": "push",
         "status": "completed",
         "conclusion": "success",
-        "head_sha": "ccf71da3d6e4948d401116ae8b0a19a1d30a3280",
-        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52016451462"
+        "head_sha": "6983cd40c3c27df2b40182f9bc66d516efe33da1",
+        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52017770758"
       },
       {
-        "run_number": 467,
-        "run_id": 52016457537,
+        "run_number": 489,
+        "run_id": 52017774833,
         "event": "pull_request",
         "status": "completed",
         "conclusion": "success",
-        "head_sha": "ccf71da3d6e4948d401116ae8b0a19a1d30a3280",
-        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52016457537"
+        "head_sha": "6983cd40c3c27df2b40182f9bc66d516efe33da1",
+        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52017774833"
       }
     ],
     "verified_steps": [
       "AAR metadata audit",
       "AndroidX/Compose dependency audit",
-      "unit tests (including expanded CSV parser fixture matrix)",
+      "unit tests (CSV fixture matrix and Yandex model hydration fixtures)",
       "Debug APK assembly",
       "artifact upload",
       "push-only direct beta APK publication"
@@ -47,19 +47,19 @@
   },
   "last_verified_build": {
     "variant": "debug",
-    "source_sha": "ccf71da3d6e4948d401116ae8b0a19a1d30a3280",
-    "workflow_run_id": 52016451462,
-    "workflow_run_number": 466,
-    "artifact_id": 17938718842,
+    "source_sha": "6983cd40c3c27df2b40182f9bc66d516efe33da1",
+    "workflow_run_id": 52017770758,
+    "workflow_run_number": 488,
+    "artifact_id": 17939482711,
     "artifact_name": "MindsicTrakcer-debug",
-    "artifact_archive_size_bytes": 19938712,
-    "artifact_expires_at": "2027-01-09T22:18:22Z",
-    "apk_release_tag": "beta-ccf71da3d6e4",
-    "apk_asset_id": 948918690,
+    "artifact_archive_size_bytes": 19942243,
+    "artifact_expires_at": "2027-01-09T22:31:22Z",
+    "apk_release_tag": "beta-6983cd40c3c2",
+    "apk_asset_id": 948970018,
     "apk_file": "app-debug.apk",
     "apk_size_bytes": 20735774,
-    "apk_sha256": "dcc66008f4bc7a2511bedc5b7cd8c6d14b7b3e8696dc6032ba02ba26b8fda920",
-    "apk_url": "https://github.com/CyberPososaka1988/MindsicTrakcer/releases/download/beta-ccf71da3d6e4/app-debug.apk",
+    "apk_sha256": "920422f6a6b2d8467b4988ac3e19b91f62ae848c138fb4f28449b4e15f7afa8d",
+    "apk_url": "https://github.com/CyberPososaka1988/MindsicTrakcer/releases/download/beta-6983cd40c3c2/app-debug.apk",
     "production_signed_release": false
   },
   "toolchain": {
@@ -75,7 +75,7 @@
     "android_build_tools": "36.0.0",
     "gradle_wrapper_present": false
   },
-  "next_step": "Investigate Yandex Music history response identity and completeness with deterministic, sanitized source fixtures. Preserve DAY_ONLY/UNKNOWN precision; do not infer event timestamps, pagination or full-history completeness from fullModelsCount=200. Add focused adapter/repository tests and document source limitations.",
+  "next_step": "P0 A — add a real SQLite-backed test for Room MIGRATION_1_2 that executes against SQLite and verifies every legacy row survives colliding deduplication keys; then add focused backup export/restore round-trip and interrupted-restore rollback tests. Keep the existing schema and data contracts unchanged. Run the relevant test layer in CI and document any instrumentation/device-only limits.",
   "blockers": [
     "No Gradle Wrapper; local builds require installed Gradle 8.13, JDK 17 and Android SDK 36.",
     "Physical device validation on TECNO CAMON 30 / TECNO CL6 with Android 16 is not verified.",
