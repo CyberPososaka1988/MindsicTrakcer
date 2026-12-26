@@ -199,6 +199,21 @@ interface InsightDao {
 }
 
 @Dao
+interface ExperimentDao {
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insert(experiment: ExperimentEntity)
+
+    @Query("SELECT * FROM experiments ORDER BY created_at_epoch_ms DESC")
+    fun observeAll(): Flow<List<ExperimentEntity>>
+
+    @Query("UPDATE experiments SET configuration_json = :configurationJson, status = :status WHERE id = :id")
+    suspend fun updateSnapshot(id: String, configurationJson: String, status: String)
+
+    @Query("DELETE FROM experiments WHERE id = :id")
+    suspend fun deleteById(id: String)
+}
+
+@Dao
 interface CustomRuleDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(rule: CustomRuleEntity)
