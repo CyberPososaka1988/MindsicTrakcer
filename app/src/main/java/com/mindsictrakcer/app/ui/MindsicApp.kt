@@ -1,6 +1,7 @@
 package com.mindsictrakcer.app.ui
 
 import android.Manifest
+import android.Manifest
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
@@ -54,6 +55,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -85,6 +87,9 @@ import com.mindsictrakcer.app.data.db.SavedReportEntity
 import com.mindsictrakcer.app.data.db.CustomRuleEntity
 import com.mindsictrakcer.app.data.db.NotificationHistoryEntity
 import com.mindsictrakcer.app.data.db.ExperimentEntity
+import com.mindsictrakcer.app.data.notifications.AndroidNotificationDispatcher
+import com.mindsictrakcer.app.data.notifications.RuleEvaluationScheduler
+import com.mindsictrakcer.app.data.notifications.RuleNotificationService
 import com.mindsictrakcer.app.data.notifications.AndroidNotificationDispatcher
 import com.mindsictrakcer.app.data.notifications.RuleEvaluationScheduler
 import com.mindsictrakcer.app.data.notifications.RuleNotificationService
@@ -120,6 +125,7 @@ import com.mindsictrakcer.app.domain.rules.RuleExecutionResult
 import com.mindsictrakcer.app.domain.rules.RuleMetric
 import com.mindsictrakcer.app.domain.rules.NumericOperator
 import com.mindsictrakcer.app.domain.notifications.LocalNotificationPolicy
+import com.mindsictrakcer.app.domain.notifications.QuietHoursWindow
 import com.mindsictrakcer.app.domain.notifications.QuietHoursWindow
 import com.mindsictrakcer.app.domain.experiments.ExperimentDefinition
 import com.mindsictrakcer.app.domain.experiments.ExperimentEngine
