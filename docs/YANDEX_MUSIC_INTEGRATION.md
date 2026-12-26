@@ -1,0 +1,48 @@
+# Yandex Music integration — implementation notes
+
+## Implemented in branch `feature/yandex-music-history`
+
+- `HttpYandexMusicDataSource` sends HTTPS requests to `api.music.yandex.net`.
+- Token validation uses `GET /account/status`.
+- History uses `GET /music-history?fullModelsCount=200`.
+- The OAuth token is sent only as `Authorization: OAuth <token>`.
+- HTTP 401, 403, 404, 429 and 5xx are distinguished and surfaced as user-readable errors.
+- The token UI uses the existing `TokenVault`; no token is embedded in source or logged.
+- The existing Room `listening_events` table stores imported items.
+- Room schema v2 adds a unique index on `deduplication_key`; migration 1→2 preserves one copy of any already duplicated event.
+- Sync attempts are recorded in the existing `sync_history` table.
+
+## Data precision and deduplication
+
+The community-maintained API reference documents history as day tabs (`MusicHistoryTab.date`) containing groups and track items. It does not guarantee a timestamp for each listen. Imported events therefore use:
+
+- `occurred_date`: API day value (`YYYY-MM-DD`).
+- `occurred_at_epoch_ms`: `NULL`.
+- `event_time_precision`: `DAY_ONLY`.
+- `played_duration_ms`: `NULL`.
+
+A per-day occurrence ordinal is combined with the date, track ID, album ID and artist list to produce a SHA-256 event key. This retains repeated plays of the same track within a day when they appear as separate ordered items, and makes re-import of an unchanged response idempotent. If Yandex changes the order or contents of a history tab, this key cannot guarantee perfect event identity; the API does not expose a documented immutable play-event ID.
+
+## Known constraints
+
+- The Yandex Music API is unofficial and undocumented by Yandex. Endpoints and JSON fields may change.
+- `music-history` is a day-grouped history endpoint, not a timestamped playback ledger.
+- `fullModelsCount=200` requests full track models for a bounded number of history items. Older/overflow items may not have full models in the response and can be skipped by the current parser.
+- Pagination or a complete historical export is not guaranteed by the documented endpoint.
+- Refresh-token handling is not implemented. The current UI accepts an access token; a 401 requires the user to replace it.
+- This integration does not yet schedule background sync.
+
+## Verification still required
+
+1. Validate token and response on a real Yandex account.
+2. Confirm actual `music-history` JSON field casing and model nesting on the current server response.
+3. Compare imported count against Yandex's visible history for the same date tabs.
+4. Repeat sync and verify all rows are reported as duplicates.
+5. Test invalid and revoked tokens.
+6. Run CI and install the generated APK on a physical Android device.
+
+## References
+
+- Yandex ID: [OAuth token guidance](https://www.yandex.com/dev/id/doc/en/access) and [mobile SDK](https://yandex.com/dev/mobileauthsdk).
+- Community API docs: [music history method](https://ym.marshal.dev/yandex_music._client_async.music_history/), [MusicHistory](https://ym.marshal.dev/yandex_music.music_history.music_history/), [MusicHistoryTab](https://ym.marshal.dev/yandex_music.music_history.music_history_tab/), [MusicHistoryGroup](https://ym.marshal.dev/yandex_music.music_history.music_history_group/).
+- Community reference implementation: [MarshalX/yandex-music-api](https://github.com/MarshalX/yandex-music-api).

@@ -1,39 +1,55 @@
-# Implementation status — 0.1.0
+# Implementation status — audited scope
 
-## Current increment
+Last audited: 2026-12-25. Branch: feature/yandex-music-history. This status is intentionally conservative; the source tree and tests, not the presence of entities or dependencies, determine completion.
 
-| Area | State | Notes |
+## Current implementation
+
+| Area | State | Evidence / limits |
 |---|---|---|
-| Android project + Compose | Source created; build not verified | Compile SDK 36, JDK target 17 |
-| Design tokens and themes | Implemented | Light/dark, specified base palette |
-| Room schema | Implemented at version 1 | DAO coverage is partial; no migration history yet |
-| Mind Tracker CSV parser | Implemented and exercised against supplied file | Only mood/energy/stress retained |
-| Import preview and commit | Implemented in UI source | SAF picker and `ACTION_SEND` entry point |
-| Duplicate handling | Implemented in import key | Timestamp + three metrics; does not merge same-minute distinct ratings |
-| Descriptive analytics | Initial version | Summary statistics only, no music correlations |
-| Local backup/restore | Initial implementation | ZIP + SHA-256 + SQLite integrity + rollback; no password encryption |
-| Secure token storage | Utility implemented | AES-GCM/Keystore; no live auth flow |
-| Yandex Music source | Contract only / unverified | No network calls, no fabricated events |
-| WorkManager synchronization | Not implemented | HH:MM:SS parser only; WorkManager minimum documented in code |
-| Local reminders/notification center | Not implemented | Database entities prepared |
-| Music analytics and correlations | Not implemented | Requires real listening events |
-| Reports/calendar/markers/experiments/rules | Schema groundwork only | UI and computations pending |
-| Migrations | Not implemented beyond DB v1 | No destructive fallback configured |
+| Android/Compose shell | Частично выполнено | Kotlin, Compose, Material 3, five destinations. No full navigation from original spec. |
+| Theme | Частично выполнено | Palette and system light/dark theme. No manual theme setting. |
+| Room | Частично выполнено | Schema v2, migration 1→2, indexes, DAOs for primary records/music/sync and limited insight/marker access. No complete DAOs for rules/templates/experiments/reports/notification history. |
+| CSV Mind Tracker | Частично выполнено | Share/OpenDocument, preview, supported encoding/delimiters/quoted fields, only mood/energy/stress persisted, nulls and import batch. No manual column mapping or known-scale normalization. |
+| CSV tests | Выполнено (parser scope) | Unit tests for headers, nulls, multiline quotes, delimiters, UTF-16LE BOM and fingerprints. Repository/Room round-trip not tested. |
+| Yandex token | Выполнено (storage/validation code) | AES-GCM Android Keystore vault, validation endpoint, user-confirmed real-token check in previous session. Token refresh absent. |
+| Yandex history | Частично выполнено | Unofficial HTTP adapter, day tabs, fullModelsCount=200, mapping and manual sync into Room. User-confirmed successful sync. No stable server event ID guarantee, pagination/completeness or current live revalidation in this audit. Transient API validation failure no longer prompts token re-entry; saved token can be rechecked or used for manual sync. |
+| Sync/dedup | Частично выполнено | Transactional insert-ignore, unique key, received/inserted/duplicate counts and sync_history. Occurrence-derived key may be order-sensitive for same-track same-day occurrences. |
+| Music dashboard/history | Частично выполнено | Room-backed counts, top artists/tracks, daily event counts, 50-row paging, date grouping. No period filters, album/genre rankings, music fingerprint or total played time. |
+| Mood descriptive stats | Частично выполнено | Mean, median, observed min/max/latest and last-7-vs-previous-7 records. No scale normalization/time-period reports. |
+| Correlation | Частично выполнено | Same-day music count vs mean mood/energy/stress; new StatisticalAnalysis implements Pearson, Spearman, day-lag alignment and BH adjustment. UI now enforces n>=8. Does not calculate p-values or claim significance; day-only data cannot establish within-day ordering. |
+| Insights/baseline/eras | Не выполнено | Entity exists for insights; no detector/baseline/eras engine or full UI. |
+| Markers | Частично выполнено | Entity and basic DAO observe/insert only; no CRUD UI/timeline integration. |
+| Experiments | Не выполнено | Entity only; no runner/config validation/results UI. |
+| Custom rules | Частично выполнено | Typed AND/OR/NOT AST evaluator with numeric, percent-change and personal-baseline predicates plus unit tests; no editor, serialization, persistence or execution scheduler. |
+| Notifications | Частично выполнено | Pure template renderer with variable whitelist/fallback behavior and unit tests; no Android channel/delivery scheduler, quiet hours, dedup/rate policy or 25-item inbox. |
+| Reports | Частично выполнено | Date-bounded pure report aggregation for events, unique tracks/artists, top lists and daily mood/energy/stress with explicit missing-day gaps; unit tests. No report UI, persistence, export or period presets. |\n| Calendar/dashboard config | Не выполнено | Date fields exist; no calendar/custom dashboard workflow. |
+| Settings | Частично выполнено | Yandex, CSV and backup controls. DataStore-backed HH:MM:SS sync interval setting is now available; other settings are not implemented. |
+| WorkManager | Частично выполнено | Added unique periodic Yandex worker with connected-network constraint, exponential retry, 24-hour default schedule and cancel on disconnect. No user-configurable interval/DataStore UI or device verification. |
+| Backup/restore | Частично выполнено | ZIP database, manifest, SHA-256, bounded extraction, SQLite integrity check and rollback attempt. No password encryption or proven cross-device roundtrip. |
+| Privacy | Частично выполнено | Local-first, Keystore token, allowBackup=false, no AI/ads/analytics SDK observed. Backup not encrypted; no complete security review. |
+| CI / APK | Не подтверждено | Workflow exists for AAR audit, unit tests and debug assemble. No verified successful latest SHA artifact recorded here. No Gradle wrapper. |
+| Device validation | Не подтверждено | No physical TECNO CL6 / Android 16 test evidence. |
 
-## CSV validation results
+## Statistical changes in this audit increment
 
-Tested against the actual supplied `report(1).csv`:
+- Added StatisticalAnalysis: Pearson and Spearman with tied-rank average ranks.
+- Enforced the source-spec evidence threshold: fewer than 8 matched observations returns no coefficient.
+- Labels 8–19 as preliminary, 20–29 as exploratory analysis, and 30+ as eligible for additional stability assessment.
+- Added explicit daily lag alignment where positive lag means music precedes mood by complete calendar days; negative lag means mood precedes music. Missing dates are omitted, never interpolated.
+- Added Benjamini–Hochberg adjusted p-value utility. The current UI does not claim p-values or significance because a suitable time-series inference model has not been implemented.
+- Added focused tests for sample thresholds, Spearman, ties, daily lag alignment, BH order and invalid p-values.
 
-- 169 logical data records.
-- 169 accepted records; no rows skipped.
-- 169 mood values; observed 1–6.
-- 169 energy values; observed 1–7.
-- 162 stress values; observed 1–6; 7 blanks retained as null.
-- Time range 2026-01-18 18:40 to 2026-12-24 22:31.
-- Two groups share a timestamp but have distinct ratings; both rows are retained.
+## Documents
 
-These are observed ranges, not source-declared scale endpoints.
+- docs/FINAL_AUDIT_AND_COMPLETION_PLAN.md — original 29-section traceability, 30-case matrix, defects, dependencies and final implementation plan.
+- docs/TECHNICAL_SPECIFICATION_V2.md — clarified technical semantics and acceptance criteria; no original scope removed.
+- docs/YANDEX_MUSIC_INTEGRATION.md — adapter and integration notes.
+- docs/DATA_MODEL.md — current Room data model.
 
-## Build/test environment
+## Remaining scope
 
-The local parser and interval sources compiled with the installed Kotlin compiler (1.9.0) and passed a runtime check on the supplied CSV. The full Android project has not been built: no Gradle executable, Android SDK, or `android.jar` is installed in this runtime. Android Studio sync, Room KSP output, device runtime, APK packaging and instrumentation remain unverified. A syntax scan of the Android source produced no Kotlin parser diagnostics; full compilation could not proceed because Android/AndroidX classes are unavailable here.
+See the unified completion plan. Major outstanding work includes Other DataStore settings and notification scheduling; manual CSV mapping/scale metadata; stable event identity and API response fixtures; Paging for all large datasets; period-based music and emotional analytics; full Correlations UI and defensible time-series inference; Insights Engine/Personal Baseline/Music Eras; marker CRUD; experiment runner; typed rule editor/serialization/persistence; local notification pipeline and 25-item Notification Center; reports and exports; calendar; configurable dashboards; password-encrypted backups and tested restore; full UI/instrumentation/load/device tests.
+
+## Validation state
+
+Unit tests are present for CSV parser, descriptive analytics, Pearson, StatisticalAnalysis, sync interval validation, notification template rendering, typed rule evaluator and period report engine. The new tests, worker and current source changes still require a successful latest-commit GitHub Actions run. No APK download URL or checksum is claimed until an actual build artifact is confirmed. No physical device validation is claimed.

@@ -30,6 +30,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Analytics
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.List
+import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -40,6 +41,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -61,6 +63,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mindsictrakcer.app.data.backup.DatabaseBackupManager
@@ -69,7 +72,14 @@ import com.mindsictrakcer.app.data.db.MoodEntryEntity
 import com.mindsictrakcer.app.data.importer.CsvImportPreview
 import com.mindsictrakcer.app.data.importer.MindTrackerCsvImporter
 import com.mindsictrakcer.app.data.importer.MoodImportRepository
+import com.mindsictrakcer.app.data.importer.SyncInterval
+import com.mindsictrakcer.app.data.settings.SettingsRepository
 import com.mindsictrakcer.app.domain.analytics.DescriptiveAnalytics
+import com.mindsictrakcer.app.security.TokenVault
+import com.mindsictrakcer.app.data.yandex.HttpYandexMusicDataSource
+import com.mindsictrakcer.app.data.yandex.YandexConnectionState
+import com.mindsictrakcer.app.data.yandex.YandexSyncRepository
+import com.mindsictrakcer.app.data.yandex.YandexSyncScheduler
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -80,6 +90,7 @@ import java.util.Locale
 private data class NavItem(val title: String, val icon: androidx.compose.ui.graphics.vector.ImageVector)
 private val navItems = listOf(
     NavItem("Главная", Icons.Default.Home),
+    NavItem("Музыка", Icons.Default.MusicNote),
     NavItem("Записи", Icons.Default.List),
     NavItem("Аналитика", Icons.Default.Analytics),
     NavItem("Ещё", Icons.Default.Settings)
@@ -91,8 +102,42 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
     val database = remember { MindsicDatabase.get(context) }
     val entries by database.moodEntryDao().observeAll().collectAsState(initial = emptyList())
     val batches by database.importBatchDao().observeAll().collectAsState(initial = emptyList())
-    val listeningCount by database.listeningEventDao().observeCount().collectAsState(initial = 0)
+    val listeningDao = database.listeningEventDao()
+    val musicOverview by listeningDao.observeOverview().collectAsState(initial = com.mindsictrakcer.app.data.db.ListeningOverview(0, 0, 0))
+    val listeningCount by listeningDao.observeCount().collectAsState(initial = 0)
+    var musicPageOffset by rememberSaveable { mutableIntStateOf(0) }
+    val musicEvents by listeningDao.observePage(limit = 50, offset = musicPageOffset).collectAsState(initial = emptyList())
+    val topArtists by listeningDao.observeTopArtists(10).collectAsState(initial = emptyList())
+    val topTracks by listeningDao.observeTopTracks(10).collectAsState(initial = emptyList())
+    val dailyActivity by listeningDao.observeDailyActivity(30).collectAsState(initial = emptyList())
+    val moodMusicDays by listeningDao.observeMoodMusicDays().collectAsState(initial = emptyList())
+    val latestYandexSync by database.syncHistoryDao().observeLatestYandex().collectAsState(initial = null)
     val scope = rememberCoroutineScope()
+    val tokenVault = remember { TokenVault(context) }
+    val settingsRepository = remember { SettingsRepository(context) }
+    val syncInterval by settingsRepository.syncInterval.collectAsState(initial = SettingsRepository.DEFAULT_SYNC_INTERVAL)
+    val savedYandexToken = remember { runCatching { tokenVault.readYandexToken() }.getOrNull() }
+    val yandexSource = remember(savedYandexToken) { HttpYandexMusicDataSource(savedYandexToken) }
+    var yandexState by remember { mutableStateOf<YandexConnectionState>(
+        if (savedYandexToken.isNullOrBlank()) YandexConnectionState.NotConfigured
+        else YandexConnectionState.Unavailable("Проверяем сохранённое подключение…")
+    ) }
+
+    LaunchedEffect(savedYandexToken) {
+        if (!savedYandexToken.isNullOrBlank()) {
+            yandexState = yandexSource.validateToken(savedYandexToken)
+        }
+    }
+
+    LaunchedEffect(savedYandexToken, syncInterval, yandexState) {
+        val shouldSchedule = yandexState is YandexConnectionState.Ready ||
+            (!savedYandexToken.isNullOrBlank() && yandexState is YandexConnectionState.Unavailable)
+        if (shouldSchedule) {
+            YandexSyncScheduler.schedule(context, SyncInterval.parse(syncInterval))
+        } else {
+            YandexSyncScheduler.cancel(context)
+        }
+    }
 
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     var preview by remember { mutableStateOf<CsvImportPreview?>(null) }
@@ -111,7 +156,7 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
                     MindTrackerCsvImporter.parse(bytes, name)
                 }
                 preview = parsed
-                selectedTab = 3
+                selectedTab = 4
                 statusMessage = "Файл проверен. Данные ещё не сохранены."
             } catch (e: Exception) {
                 toast(context, "Ошибка импорта: ${e.message ?: "неизвестная ошибка"}")
@@ -175,9 +220,30 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
                 .padding(WindowInsets.navigationBars.asPaddingValues())
         ) {
             when (selectedTab) {
-                0 -> HomeScreen(entries, listeningCount, batches.firstOrNull()) { selectedTab = 3 }
-                1 -> RecordsScreen(entries)
-                2 -> AnalyticsScreen(entries)
+                0 -> HomeScreen(entries, listeningCount, batches.firstOrNull(), yandexState, latestYandexSync) { selectedTab = 4 }
+                1 -> MusicScreen(
+                    overview = musicOverview, events = musicEvents, totalCount = listeningCount,
+                    topArtists = topArtists, topTracks = topTracks, dailyActivity = dailyActivity,
+                    moodMusicDays = moodMusicDays, latestSync = latestYandexSync,
+                    connectionState = yandexState,
+                    pageOffset = musicPageOffset,
+                    onPage = { musicPageOffset = it },
+                    onSync = {
+                        scope.launch {
+                            busy = true
+                            try {
+                                val result = withContext(Dispatchers.IO) { YandexSyncRepository(database).sync(yandexSource) }
+                                toast(context, "История получена: ${result.received}; добавлено: ${result.inserted}; дубликатов: ${result.duplicates}.")
+                            } catch (error: Exception) {
+                                if (error is com.mindsictrakcer.app.data.yandex.YandexApiException && error.httpStatus == 401) yandexState = YandexConnectionState.NeedsAuthorization
+                                toast(context, error.message ?: "Ошибка синхронизации.")
+                            } finally { busy = false }
+                        }
+                    },
+                    onOpenSettings = { selectedTab = 4 }
+                )
+                2 -> RecordsScreen(entries)
+                3 -> AnalyticsScreen(entries)
                 else -> MoreScreen(
                     entryCount = entries.size,
                     latestBatch = batches.firstOrNull(),
@@ -201,7 +267,71 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
                     },
                     onCancelPreview = { preview = null; statusMessage = null },
                     onCreateBackup = { backupPicker.launch("mindsic-backup.zip") },
-                    onRestoreBackup = { restorePicker.launch(arrayOf("application/zip", "application/octet-stream", "*/*")) }
+                    onRestoreBackup = { restorePicker.launch(arrayOf("application/zip", "application/octet-stream", "*/*")) },
+                    yandexState = yandexState,
+                    hasSavedYandexToken = !savedYandexToken.isNullOrBlank(),
+                    syncInterval = syncInterval,
+                    onSaveSyncInterval = { value ->
+                        scope.launch {
+                            try {
+                                settingsRepository.setSyncInterval(value)
+                                toast(context, "Интервал синхронизации сохранён.")
+                            } catch (error: Exception) {
+                                toast(context, error.message ?: "Некорректный интервал.")
+                            }
+                        }
+                    },
+                    onRetryYandexValidation = {
+                        val token = savedYandexToken
+                        if (!token.isNullOrBlank()) scope.launch { yandexState = yandexSource.validateToken(token) }
+                    },
+                    onConnectYandex = { token ->
+                        scope.launch {
+                            busy = true
+                            try {
+                                when (val state = yandexSource.validateToken(token)) {
+                                    is YandexConnectionState.Ready -> {
+                                        tokenVault.saveYandexToken(token.trim())
+                                        YandexSyncScheduler.schedule(context, SyncInterval.parse(syncInterval))
+                                        yandexState = state
+                                        toast(context, "Яндекс Музыка подключена.")
+                                    }
+                                    else -> {
+                                        yandexState = state
+                                        toast(context, when (state) {
+                                            YandexConnectionState.NeedsAuthorization -> "Токен недействителен или отозван."
+                                            is YandexConnectionState.Unavailable -> state.reason
+                                            else -> "Не удалось подключить Яндекс Музыку."
+                                        })
+                                    }
+                                }
+                            } catch (error: Exception) {
+                                yandexState = YandexConnectionState.Unavailable(error.message ?: "Ошибка подключения.")
+                                toast(context, error.message ?: "Ошибка подключения.")
+                            } finally { busy = false }
+                        }
+                    },
+                    onSyncYandex = {
+                        scope.launch {
+                            busy = true
+                            try {
+                                val result = withContext(Dispatchers.IO) { YandexSyncRepository(database).sync(yandexSource) }
+                                toast(context, "История получена: ${result.received}; добавлено: ${result.inserted}; дубликатов: ${result.duplicates}.")
+                            } catch (error: Exception) {
+                                if (error is com.mindsictrakcer.app.data.yandex.YandexApiException && error.httpStatus == 401) {
+                                    yandexState = YandexConnectionState.NeedsAuthorization
+                                }
+                                toast(context, error.message ?: "Ошибка синхронизации.")
+                            } finally { busy = false }
+                        }
+                    },
+                    onDisconnectYandex = {
+                        tokenVault.clearYandexToken()
+                        YandexSyncScheduler.cancel(context)
+                        yandexSource.clearToken()
+                        yandexState = YandexConnectionState.NotConfigured
+                        toast(context, "Токен удалён с устройства.")
+                    }
                 )
             }
             if (busy) {
@@ -223,6 +353,8 @@ private fun HomeScreen(
     entries: List<MoodEntryEntity>,
     listeningCount: Int,
     latestBatch: com.mindsictrakcer.app.data.db.ImportBatchEntity?,
+    yandexState: YandexConnectionState,
+    latestYandexSync: com.mindsictrakcer.app.data.db.SyncHistoryEntity?,
     onImportClick: () -> Unit
 ) {
     val latest = entries.firstOrNull()
@@ -241,7 +373,7 @@ private fun HomeScreen(
                     Text(if (entries.isEmpty()) "Начнём с твоих данных" else "Данные уже на месте", fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
                     Text(
                         if (entries.isEmpty()) "Импортируй экспорт Mind Tracker. Сохраним только настроение, энергию и стресс."
-                        else "В локальной базе ${entries.size} записей Mind Tracker. Музыкальный источник пока не подключён.",
+                        else "В локальной базе ${entries.size} записей Mind Tracker.",
                         fontSize = 14.sp
                     )
                     if (entries.isEmpty()) Button(onClick = onImportClick) { Text("Импортировать Mind Tracker") }
@@ -280,9 +412,19 @@ private fun HomeScreen(
                     HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
                         Text("Яндекс Музыка")
-                        Text("Не подключена", color = MaterialTheme.colorScheme.tertiary, fontSize = 12.sp)
+                        val musicStatus = when (yandexState) {
+                            YandexConnectionState.NotConfigured -> if (latestYandexSync?.status == "SUCCESS") "Импортирована история" else "Не подключена"
+                            YandexConnectionState.NeedsAuthorization -> "Требуется авторизация"
+                            is YandexConnectionState.Ready -> "Подключена"
+                            is YandexConnectionState.Unavailable -> if (latestYandexSync?.status == "SUCCESS") "История импортирована" else "Проверка недоступна"
+                        }
+                        Text(musicStatus, color = if (yandexState is YandexConnectionState.Ready || latestYandexSync?.status == "SUCCESS") MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.tertiary, fontSize = 12.sp)
                     }
-                    Text("История API документирована по дням. Точность до отдельного времени воспроизведения пока не подтверждена.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.62f))
+                    if (latestYandexSync != null) {
+                        Text("Последняя синхронизация: " + java.time.Instant.ofEpochMilli(latestYandexSync.finishedAtEpochMs ?: latestYandexSync.startedAtEpochMs).atZone(java.time.ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm", Locale.forLanguageTag("ru"))), fontSize = 11.sp)
+                        Text("Новых: ${latestYandexSync.newRecords} · дубликатов: ${latestYandexSync.duplicateRecords}", fontSize = 11.sp)
+                    }
+                    Text("История API сгруппирована по дням. Точное время воспроизведения не предполагается.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.62f))
                 }
             }
         }
@@ -371,8 +513,20 @@ private fun MoreScreen(
     onConfirmImport: () -> Unit,
     onCancelPreview: () -> Unit,
     onCreateBackup: () -> Unit,
-    onRestoreBackup: () -> Unit
+    onRestoreBackup: () -> Unit,
+    yandexState: YandexConnectionState,
+    hasSavedYandexToken: Boolean,
+    syncInterval: String,
+    onSaveSyncInterval: (String) -> Unit,
+    onRetryYandexValidation: () -> Unit,
+    onConnectYandex: (String) -> Unit,
+    onSyncYandex: () -> Unit,
+    onDisconnectYandex: () -> Unit
 ) {
+    var tokenInput by rememberSaveable { mutableStateOf("") }
+    var replaceToken by rememberSaveable { mutableStateOf(false) }
+    var intervalInput by rememberSaveable(syncInterval) { mutableStateOf(syncInterval) }
+    var intervalError by remember { mutableStateOf<String?>(null) }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(20.dp),
@@ -381,6 +535,21 @@ private fun MoreScreen(
         item {
             Text("Ещё", fontSize = 26.sp, fontWeight = FontWeight.SemiBold)
             Text("Источники, импорт и перенос данных", color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.65f), fontSize = 13.sp)
+        }
+        item {
+            Card(shape = RoundedCornerShape(20.dp)) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Автоматическая синхронизация", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Период HH:MM:SS · максимум 336 часов. WorkManager запускает задачу приблизительно: Android может отложить её в энергосбережении.", fontSize = 12.sp)
+                    OutlinedTextField(value = intervalInput, onValueChange = { intervalInput = it; intervalError = null }, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("Интервал HH:MM:SS") })
+                    runCatching { SyncInterval.parse(intervalInput) }.getOrNull()?.let { interval ->
+                        if (interval.requiresSystemDelayNotice) Text("Система не запускает периодические задачи чаще одного раза в 15 минут; фактический интервал будет увеличен.", fontSize = 11.sp, color = MaterialTheme.colorScheme.tertiary)
+                    }
+                    intervalError?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp) }
+                    Button(onClick = { runCatching { SyncInterval.parse(intervalInput) }.onSuccess { onSaveSyncInterval(intervalInput.trim()) }.onFailure { intervalError = it.message ?: "Некорректный интервал." } }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text("Сохранить интервал") }
+                    Text("Сейчас: $syncInterval", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
         }
         item {
             Card(shape = RoundedCornerShape(20.dp)) {
@@ -435,10 +604,55 @@ private fun MoreScreen(
         }
         item {
             Card(shape = RoundedCornerShape(20.dp)) {
-                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                     Text("Яндекс Музыка", fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
-                    Text("Интеграция пока не активирована. Доступный сторонний API неофициальный; в описанной модели истории дата сгруппирована по дням, без гарантированной временной метки каждого воспроизведения.", fontSize = 13.sp)
-                    Text("Токен не запрашивается и не отправляется. Модуль-адаптер отделён от локальной базы.", fontSize = 12.sp, color = MaterialTheme.colorScheme.primary)
+                    when (val state = yandexState) {
+                        YandexConnectionState.NotConfigured -> Text("Аккаунт не подключён.", fontSize = 13.sp)
+                        YandexConnectionState.NeedsAuthorization -> Text("Токен недействителен или доступ отозван. Введите новый токен.", fontSize = 13.sp, color = MaterialTheme.colorScheme.error)
+                        is YandexConnectionState.Ready -> Text("Подключено: ${state.accountLabel ?: "аккаунт Яндекса"}", fontSize = 13.sp, color = MaterialTheme.colorScheme.primary)
+                        is YandexConnectionState.Unavailable -> Text(state.reason, fontSize = 13.sp, color = MaterialTheme.colorScheme.error)
+                    }
+                    val canUseStoredToken = yandexState is YandexConnectionState.Ready || (hasSavedYandexToken && yandexState is YandexConnectionState.Unavailable)
+                    if (!canUseStoredToken || replaceToken) {
+                        OutlinedTextField(
+                            value = tokenInput,
+                            onValueChange = { tokenInput = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true,
+                            label = { Text("OAuth-токен Яндекс Музыки") },
+                            visualTransformation = PasswordVisualTransformation()
+                        )
+                        Button(
+                            onClick = {
+                                val candidate = tokenInput
+                                tokenInput = ""
+                                replaceToken = false
+                                onConnectYandex(candidate)
+                            },
+                            enabled = tokenInput.isNotBlank() && !busy,
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text("Проверить и подключить") }
+                        Text("Токен передаётся только API Яндекса по HTTPS и сохраняется на устройстве через Android Keystore.", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f))
+                    } else {
+                        if (yandexState is YandexConnectionState.Unavailable) {
+                            Text("Сохранённый токен не удалён. Проверка API временно недоступна; повторный ввод не требуется.", fontSize = 12.sp)
+                            OutlinedButton(onClick = onRetryYandexValidation, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text("Повторить проверку подключения") }
+                        }
+                        Button(onClick = onSyncYandex, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
+                            Text("Загрузить историю прослушиваний")
+                        }
+                        OutlinedButton(onClick = { replaceToken = true }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
+                            Text("Заменить токен")
+                        }
+                        OutlinedButton(onClick = {
+                            tokenInput = ""
+                            replaceToken = false
+                            onDisconnectYandex()
+                        }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
+                            Text("Отключить и удалить токен")
+                        }
+                    }
+                    Text("Ограничение источника: API отдаёт историю группами по дням, не гарантируя время отдельного прослушивания. Такие записи сохраняются с точностью DAY_ONLY.", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f))
                 }
             }
         }
