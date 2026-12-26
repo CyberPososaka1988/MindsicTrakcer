@@ -3,7 +3,7 @@
   "updated_at": "2026-12-27",
   "branch": "feature/yandex-music-history",
   "head_sha": "d08f74483d329f269fc6e3664f20b32b2fce2467",
-  "head_sha_semantics": "Last verified application/source commit represented by the CI evidence below. Documentation snapshot changes are intentionally not represented by a self-referential commit SHA; consult the live branch ref for the current documentation HEAD.",
+  "head_sha_semantics": "Last CI-verified application/source commit represented by the build evidence below, not necessarily the live Git branch HEAD. This documentation snapshot does not embed its own commit SHA. Check the live branch ref and PR head before any operation.",
   "pull_request": {
     "number": 2,
     "state": "open",
@@ -11,7 +11,6 @@
     "merged": false,
     "head": "feature/yandex-music-history",
     "base": "fix/androidx-api36-aar-metadata",
-    "head_sha": "d08f74483d329f269fc6e3664f20b32b2fce2467",
     "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/pull/2"
   },
   "ci": {

@@ -1,6 +1,6 @@
 # Implementation status — audited scope
 
-Last implementation follow-up: 2026-12-27. Code SHA validated by CI: a842f6d1ad52acd72e0fd06d067b147104869eb7. Documentation protocol commits follow this code SHA; current branch HEAD must be checked live before each change. Branch: feature/yandex-music-history. This status is intentionally conservative; the source tree and tests, not the presence of entities or dependencies, determine completion. See TECHNICAL_AUDIT_2026-12-26_DATA_INTEGRITY_FOLLOW_UP.md and TECHNICAL_AUDIT_2026-12-26_BACKUP_RESTORE_FOLLOW_UP.md.
+Last implementation follow-up: 2026-12-27. Application/source SHA validated by CI: d08f74483d329f269fc6e3664f20b32b2fce2467. The later commits in this branch are documentation-only; check the live branch HEAD before each operation. Branch: feature/yandex-music-history. This status is intentionally conservative; the source tree and tests, not the presence of entities or dependencies, determine completion. See TECHNICAL_AUDIT_2026-12-26_DATA_INTEGRITY_FOLLOW_UP.md and TECHNICAL_AUDIT_2026-12-26_BACKUP_RESTORE_FOLLOW_UP.md.
 
 ## Current implementation
 
