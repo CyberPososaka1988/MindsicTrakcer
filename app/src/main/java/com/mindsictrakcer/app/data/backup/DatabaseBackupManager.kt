@@ -26,6 +26,15 @@ class BackupException(message: String) : Exception(message)
 
 data class BackupRestoreResult(val backupDatabaseVersion: Int, val restored: Boolean)
 
+/** Deterministic interruption points used by instrumentation tests; production restore has no observer. */
+internal enum class RestoreStage {
+    AFTER_RECOVERY_MARKER_STAGED,
+    AFTER_CURRENT_MOVED_TO_PREVIOUS,
+    AFTER_REPLACEMENT_INSTALLED,
+    AFTER_ROOM_VALIDATED,
+    AFTER_SETTINGS_APPLIED
+}
+
 /** A database-level archive includes every normalized table and stays independent of app UI. */
 object DatabaseBackupManager {
     private const val FORMAT_VERSION = 1
@@ -173,7 +182,21 @@ object DatabaseBackupManager {
         return bytes
     }
 
-    suspend fun restore(context: Context, source: Uri): BackupRestoreResult = withContext(Dispatchers.IO) {
+    suspend fun restore(context: Context, source: Uri): BackupRestoreResult =
+        restoreInternal(context, source, observer = null)
+
+    /** Test-only entry point that can model abrupt process death at durable restore boundaries. */
+    internal suspend fun restoreWithObserver(
+        context: Context,
+        source: Uri,
+        observer: (RestoreStage) -> Unit
+    ): BackupRestoreResult = restoreInternal(context, source, observer)
+
+    private suspend fun restoreInternal(
+        context: Context,
+        source: Uri,
+        observer: ((RestoreStage) -> Unit)?
+    ): BackupRestoreResult = withContext(Dispatchers.IO) {
         val manifestBytes = ByteArrayOutputStream()
         val dbBytes = ByteArrayOutputStream()
         var foundManifest = false
@@ -271,6 +294,7 @@ object DatabaseBackupManager {
             restoredDashboardWidgets,
             databaseExistedBeforeRestore = hadDatabaseBeforeRestore
         )
+        observer?.invoke(RestoreStage.AFTER_RECOVERY_MARKER_STAGED)
         MindsicDatabase.closeForRestore()
         File(currentFile.path + "-wal").delete()
         File(currentFile.path + "-shm").delete()
@@ -279,12 +303,14 @@ object DatabaseBackupManager {
             restoreMarkerFile(context).delete()
             throw BackupException("Не удалось безопасно сохранить текущую базу перед восстановлением.")
         }
+        if (previousFile.isFile) observer?.invoke(RestoreStage.AFTER_CURRENT_MOVED_TO_PREVIOUS)
 
         if (!tempFile.renameTo(currentFile)) {
             val rolledBack = !hadDatabaseBeforeRestore || previousFile.renameTo(currentFile)
             if (rolledBack) restoreMarkerFile(context).delete()
             throw BackupException("Не удалось установить восстановленную базу.")
         }
+        observer?.invoke(RestoreStage.AFTER_REPLACEMENT_INSTALLED)
 
         try {
             val restoredDb = MindsicDatabase.getForRestore(context)
@@ -293,7 +319,10 @@ object DatabaseBackupManager {
                     throw BackupException("Восстановленная база не прошла проверку целостности.")
                 }
             }
-            completeRestoreRecovery(context, applySettings = true)
+            observer?.invoke(RestoreStage.AFTER_ROOM_VALIDATED)
+            completeRestoreRecovery(context, applySettings = true) {
+                observer?.invoke(RestoreStage.AFTER_SETTINGS_APPLIED)
+            }
         } catch (error: Exception) {
             MindsicDatabase.closeForRestore()
             currentFile.delete()
@@ -426,7 +455,14 @@ object DatabaseBackupManager {
      * idempotent; if the process dies before cleanup, startup repeats the same DataStore edit.
      * The rollback database is deleted only after the settings transaction succeeds.
      */
-    internal suspend fun completeRestoreRecovery(context: Context, applySettings: Boolean) {
+    internal suspend fun completeRestoreRecovery(context: Context, applySettings: Boolean) =
+        completeRestoreRecovery(context, applySettings, afterSettingsApplied = null)
+
+    private suspend fun completeRestoreRecovery(
+        context: Context,
+        applySettings: Boolean,
+        afterSettingsApplied: (() -> Unit)?
+    ) {
         val markerFile = restoreMarkerFile(context)
         if (applySettings && markerFile.isFile) {
             val marker = readRestoreMarker(context)
@@ -439,6 +475,7 @@ object DatabaseBackupManager {
                 .takeIf { it.isNotBlank() && it != "null" }
             val dashboardWidgets = dashboardValue?.let(DashboardWidgetConfig::decode)
             SettingsRepository(context).restoreBackupSettings(syncInterval, dashboardWidgets)
+            afterSettingsApplied?.invoke()
         }
 
         val directory = context.getDatabasePath(MindsicDatabase.DATABASE_NAME).parentFile
