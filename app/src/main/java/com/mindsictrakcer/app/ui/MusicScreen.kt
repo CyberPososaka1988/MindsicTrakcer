@@ -39,6 +39,8 @@ internal fun MusicScreen(
     musicEraLoading: Boolean,
     musicEraError: String?,
     pageOffset: Int,
+    periodDays: Int,
+    onPeriodChange: (Int) -> Unit,
     onPage: (Int) -> Unit,
     onSync: () -> Unit,
     onOpenSettings: () -> Unit
@@ -79,6 +81,27 @@ internal fun MusicScreen(
                     }
                 }
             }
+        }
+        item {
+            Text("Период музыкальной аналитики", fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf(7, 30, 90, 0).forEach { days ->
+                    FilterChip(
+                        selected = periodDays == days,
+                        onClick = { onPeriodChange(days) },
+                        label = { Text(if (days == 0) "Всё" else "$days дн.") }
+                    )
+                }
+            }
+            Text(
+                if (periodDays == 0) {
+                    "Общие показатели включают весь архив. Дневная активность и сопоставление с оценками используют только даты, известные источнику."
+                } else {
+                    "Показатели ограничены последними $periodDays календарными днями. События без подтверждённой даты в периодную аналитику не включаются."
+                },
+                fontSize = 11.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
         item {
             Text("Обзор", fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
