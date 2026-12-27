@@ -56,7 +56,12 @@ public final class BackupTestProvider extends ContentProvider {
 
     @Override
     public int delete(Uri uri, String selection, String[] selectionArgs) {
-        return 0;
+        Context appContext = getContext();
+        if (appContext == null) {
+            return 0;
+        }
+        File backup = file(appContext);
+        return backup.isFile() && backup.delete() ? 1 : 0;
     }
 
     @Override
