@@ -222,15 +222,22 @@ object DatabaseBackupManager {
                 "Обнаружен rollback-файл незавершённого восстановления. Сначала завершите проверку предыдущей базы; файл отката не будет перезаписан."
             )
         }
+        if (!discardRestoreTemporaryFiles(context)) {
+            throw BackupException("Не удалось очистить временные файлы предыдущего восстановления.")
+        }
         tempFile.writeBytes(bytes)
         val databaseVersion = try {
             validateSqlite(tempFile)
         } catch (error: Exception) {
-            tempFile.delete()
+            discardRestoreTemporaryFiles(context)
             throw error
         }
+        if (!discardRestoreTemporarySidecars(context)) {
+            discardRestoreTemporaryFiles(context)
+            throw BackupException("Не удалось очистить временные SQLite sidecar-файлы проверенной базы восстановления.")
+        }
         if (databaseVersion !in 1..2) {
-            tempFile.delete()
+            discardRestoreTemporaryFiles(context)
             throw BackupException("Неподдерживаемая версия базы в резервной копии: DB $databaseVersion. Поддерживаются DB 1–2.")
         }
         val manifestDatabaseVersion = manifest.optInt("databaseVersion", -1)
@@ -244,7 +251,7 @@ object DatabaseBackupManager {
         try {
             SyncInterval.parse(restoredSyncInterval)
         } catch (_: Exception) {
-            tempFile.delete()
+            discardRestoreTemporaryFiles(context)
             throw BackupException("В резервной копии сохранён некорректный интервал синхронизации.")
         }
         val manifestDashboardWidgets = manifest.optString("dashboardWidgets")
@@ -253,7 +260,7 @@ object DatabaseBackupManager {
             DashboardWidgetConfig.decode(it)
         }
         if (manifestDatabaseVersion != databaseVersion) {
-            tempFile.delete()
+            discardRestoreTemporaryFiles(context)
             throw BackupException("Версия базы не совпадает с манифестом резервной копии.")
         }
 
@@ -268,7 +275,7 @@ object DatabaseBackupManager {
         File(currentFile.path + "-wal").delete()
         File(currentFile.path + "-shm").delete()
         if (currentFile.exists() && !currentFile.renameTo(previousFile)) {
-            tempFile.delete()
+            discardRestoreTemporaryFiles(context)
             restoreMarkerFile(context).delete()
             throw BackupException("Не удалось безопасно сохранить текущую базу перед восстановлением.")
         }
@@ -301,6 +308,31 @@ object DatabaseBackupManager {
         previousFile.delete()
         BackupRestoreResult(databaseVersion, restored = true)
     }
+
+    /** Removes an abandoned replacement database and every SQLite sidecar belonging to it. */
+    internal fun discardRestoreTemporaryFiles(context: Context): Boolean {
+        val database = context.getDatabasePath(MindsicDatabase.DATABASE_NAME)
+        val directory = database.parentFile ?: return false
+        val temporary = File(directory, "${MindsicDatabase.DATABASE_NAME}.restore.tmp")
+        return (listOf(temporary) + restoreTemporarySidecars(temporary))
+            .map { file -> !file.exists() || file.delete() }
+            .all { it }
+    }
+
+    private fun discardRestoreTemporarySidecars(context: Context): Boolean {
+        val database = context.getDatabasePath(MindsicDatabase.DATABASE_NAME)
+        val directory = database.parentFile ?: return false
+        val temporary = File(directory, "${MindsicDatabase.DATABASE_NAME}.restore.tmp")
+        return restoreTemporarySidecars(temporary)
+            .map { file -> !file.exists() || file.delete() }
+            .all { it }
+    }
+
+    private fun restoreTemporarySidecars(database: File): List<File> = listOf(
+        File(database.path + "-wal"),
+        File(database.path + "-shm"),
+        File(database.path + "-journal")
+    )
 
     internal fun hasValidRestoreMarker(context: Context): Boolean {
         val markerFile = restoreMarkerFile(context)
@@ -412,12 +444,10 @@ object DatabaseBackupManager {
         val directory = context.getDatabasePath(MindsicDatabase.DATABASE_NAME).parentFile
         val previous = directory?.let { File(it, "${MindsicDatabase.DATABASE_NAME}.previous") }
         previous?.delete()
-        directory?.let {
-            File(it, "${MindsicDatabase.DATABASE_NAME}.restore.tmp").delete()
-            File(it, RESTORE_MARKER_TEMP_NAME).delete()
-        }
-        // If .previous could not be removed, retain the marker so the next startup can retry.
-        if (previous == null || !previous.exists()) markerFile.delete()
+        val temporaryFilesRemoved = discardRestoreTemporaryFiles(context)
+        directory?.let { File(it, RESTORE_MARKER_TEMP_NAME).delete() }
+        // Keep the durable marker until both rollback and replacement temporary files are gone.
+        if ((previous == null || !previous.exists()) && temporaryFilesRemoved) markerFile.delete()
     }
 
     private fun restoreMarkerFile(context: Context): File {

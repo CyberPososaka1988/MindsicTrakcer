@@ -190,9 +190,10 @@ abstract class MindsicDatabase : RoomDatabase() {
             val current = context.getDatabasePath(DATABASE_NAME)
             val directory = current.parentFile ?: return false
             val previous = File(directory, "$DATABASE_NAME.previous")
-            val temporary = File(directory, "$DATABASE_NAME.restore.tmp")
             if (!previous.isFile) {
-                temporary.delete()
+                if (!DatabaseBackupManager.discardRestoreTemporaryFiles(context)) {
+                    throw IllegalStateException("Не удалось удалить временные файлы прерванного восстановления.")
+                }
                 return DatabaseBackupManager.discardUnstartedRestoreMarker(context)
             }
 
@@ -203,7 +204,7 @@ abstract class MindsicDatabase : RoomDatabase() {
             when {
                 currentIsValid -> {
                     // Keep the rollback file until Room has opened the replacement schema.
-                    temporary.delete()
+                    DatabaseBackupManager.discardRestoreTemporaryFiles(context)
                     return true
                 }
                 previousIsValid -> {
@@ -218,7 +219,7 @@ abstract class MindsicDatabase : RoomDatabase() {
                             copyError
                         )
                     }
-                    temporary.delete()
+                    DatabaseBackupManager.discardRestoreTemporaryFiles(context)
                     return false
                 }
                 else -> throw IllegalStateException(

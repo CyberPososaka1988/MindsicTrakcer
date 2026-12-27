@@ -120,8 +120,17 @@ class DatabaseBackupRoundTripInstrumentedTest {
             context.contentResolver.openOutputStream(backupUri, "w")?.use {
                 it.write(originalArchive)
             } ?: error("Unable to restore the original test archive.")
+            // A prior interrupted restore may leave a partial replacement and SQLite sidecars.
+            restoreTempFile.writeBytes(byteArrayOf(1, 2, 3))
+            listOf("-wal", "-shm", "-journal").forEach { suffix ->
+                File(restoreTempFile.path + suffix).writeBytes(byteArrayOf(4, 5, 6))
+            }
             val result = DatabaseBackupManager.restore(context, backupUri)
             assertTrue("Restore did not report success: $result", result.restored)
+            assertFalse("Restore left an abandoned replacement temp file behind.", restoreTempFile.exists())
+            listOf("-wal", "-shm", "-journal").forEach { suffix ->
+                assertFalse("Restore left an abandoned replacement sidecar behind: $suffix", File(restoreTempFile.path + suffix).exists())
+            }
 
             val restoredDatabase = MindsicDatabase.get(context)
             assertEquals(
@@ -308,8 +317,16 @@ class DatabaseBackupRoundTripInstrumentedTest {
             settings.setSyncInterval("06:00:00")
             settings.setDashboardWidgets(listOf(DashboardWidget.SUMMARY))
             markerTempFile.writeText("{")
+            restoreTempFile.writeBytes(byteArrayOf(1, 2, 3))
+            listOf("-wal", "-shm", "-journal").forEach { suffix ->
+                File(restoreTempFile.path + suffix).writeBytes(byteArrayOf(4, 5, 6))
+            }
             val partialMarkerDatabase = MindsicDatabase.get(context)
             assertFalse("An incomplete temporary marker must be discarded on startup.", markerTempFile.exists())
+            assertFalse("An abandoned replacement temp file must be discarded on startup.", restoreTempFile.exists())
+            listOf("-wal", "-shm", "-journal").forEach { suffix ->
+                assertFalse("Startup left an abandoned replacement sidecar behind: $suffix", File(restoreTempFile.path + suffix).exists())
+            }
             assertEquals("A partial marker must not apply backup settings.", "06:00:00", settings.syncInterval.first())
             assertEquals(listOf(DashboardWidget.SUMMARY), settings.dashboardWidgets.first())
             assertEquals(
