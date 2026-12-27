@@ -85,3 +85,27 @@ sha256sum app/build/outputs/apk/debug/app-debug.apk
 ```
 
 Never infer a successful build from a queued/running/cancelled run, a green unrelated commit, or the mere existence of an APK from an older SHA. A CI Debug build does not prove production signing or device behavior.
+
+
+## Latest verified revision — 2026-12-27 follow-up
+
+The current branch HEAD is `d5790c1958ad4d95b8fc6891a7c001744d970a9b`. Both workflow runs for this exact SHA reached terminal success:
+
+| Run | Event | Run ID | Result | Evidence |
+|---|---|---:|---|---|
+| #628 | push | 52137944636 | success | AAR metadata, AndroidX/Compose audit, JVM unit tests, API 36 Room migration instrumentation, API 28 and API 26 backup/restore instrumentation, Debug APK assembly, artifact upload and raw APK publication |
+| #629 | pull_request | 52137949969 | success | Same build/test workflow; publication correctly skipped for pull-request event |
+
+Push artifact: ID `17987709434`, ZIP size 19,978,363 bytes, SHA-256 `7609c28cc94388945a71ba3f6aeef799b24790d3eaff929caa635410a39b4c2a`. Diagnostics artifact: ID `17987863530`, 96,547 bytes.
+
+### Direct APK published for this revision
+
+- Build commit: `d5790c1958ad4d95b8fc6891a7c001744d970a9b`
+- Release tag: `beta-d5790c1958ad`
+- File: `app-debug.apk`
+- Size: 20,784,926 bytes
+- SHA-256: `3e92d316d5916653e09753e28b093922958f943d75492e9636d16a771f997ca3`
+- Direct download: https://github.com/CyberPososaka1988/MindsicTrakcer/releases/download/beta-d5790c1958ad/app-debug.apk
+- Release asset ID: `953297427`
+
+This remains a Debug APK, not a signed production Release. No physical-device validation is implied. The older Run #614/#615 and `beta-861f438b7d6a` records above are historical and remain preserved.
