@@ -34,7 +34,7 @@ Latest CI-verified application/source SHA: `e1b2ea856c11a6ca027f9f76b317ba00bc67
 
 ## Build
 
-Open the repository in Android Studio with JDK 17, Android SDK Platform 36 and Gradle 8.13. The repository currently has no Gradle wrapper JAR/scripts. GitHub Actions uses Gradle 8.13 on its runner. The workflow is [\.github/workflows/android.yml](.github/workflows/android.yml); do not look for the obsolete filename `android-apk.yml`. Do not treat the existence of the workflow as a passing build; check the current [Actions runs](https://github.com/CyberPososaka1988/MindsicTrakcer/actions).
+Open the repository in Android Studio with JDK 17, Android SDK Platform 36 and Gradle 8.13. The repository currently has no Gradle wrapper JAR/scripts. GitHub Actions uses Gradle 8.13 on its runner. The workflow is [`.github/workflows/android.yml`](.github/workflows/android.yml). Do not treat the existence of the workflow as a passing build; check the current [Actions runs](https://github.com/CyberPososaka1988/MindsicTrakcer/actions).
 
 ## CSV import
 
