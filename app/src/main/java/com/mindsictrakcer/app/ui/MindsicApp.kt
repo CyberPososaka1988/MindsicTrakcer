@@ -110,6 +110,8 @@ import com.mindsictrakcer.app.domain.analytics.MetricBaselineResult
 import com.mindsictrakcer.app.domain.analytics.BaselineSignal
 import com.mindsictrakcer.app.domain.analytics.StatisticalAnalysis
 import com.mindsictrakcer.app.domain.markers.MarkerInputValidator
+import com.mindsictrakcer.app.domain.markers.MarkerPeriodComparison
+import com.mindsictrakcer.app.domain.markers.MarkerPeriodComparisonEngine
 import com.mindsictrakcer.app.domain.reports.PeriodReport
 import com.mindsictrakcer.app.domain.reports.PeriodReportCsvExporter
 import com.mindsictrakcer.app.domain.reports.PeriodReportEngine
@@ -477,8 +479,14 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
                 )
                 3 -> AnalyticsScreen(
                     entries = entries,
+                    markers = markers,
                     moodMusicDays = moodMusicDays,
                     insights = insights,
+                    onLoadMarkerEvents = { startDate, endDate ->
+                        withContext(Dispatchers.IO) {
+                            database.listeningEventDao().getForPeriod(startDate, endDate)
+                        }
+                    },
                     onDismissInsight = { id ->
                         scope.launch {
                             try {
@@ -1411,8 +1419,10 @@ private fun RecordsCalendarView(
 @Composable
 private fun AnalyticsScreen(
     entries: List<MoodEntryEntity>,
+    markers: List<MarkerEntity>,
     moodMusicDays: List<com.mindsictrakcer.app.data.db.MoodMusicDay>,
     insights: List<InsightEntity>,
+    onLoadMarkerEvents: suspend (String, String) -> List<ListeningEventEntity>,
     onDismissInsight: (String) -> Unit
 ) {
     val moodAssociation = remember(moodMusicDays) { StatisticalAnalysis.assess(moodMusicDays.mapNotNull { day -> day.averageMood?.let { day.eventCount.toDouble() to it } }) }
@@ -1442,6 +1452,21 @@ private fun AnalyticsScreen(
         item { MetricAnalyticsCard(summary.energy, entries.map { it.energy }) }
         item { MetricAnalyticsCard(summary.stress, entries.map { it.stress }) }
         item { PersonalBaselineCard(baseline) }
+        item {
+            Text("Сравнение периодов вокруг меток", fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
+        }
+        if (markers.isEmpty()) {
+            item {
+                EmptyCard(
+                    "Нет пользовательских меток",
+                    "Добавь событие в разделе «Записи», чтобы сравнить наблюдения за равные периоды до и после него."
+                )
+            }
+        } else {
+            items(markers, key = { "marker-comparison-${it.id}" }) { marker ->
+                MarkerPeriodComparisonCard(marker, entries, onLoadMarkerEvents)
+            }
+        }
         item { BaselineInsightsCard(insights.filter { it.status == "NEW" }.take(8), onDismissInsight) }
         item {
             Card(shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
@@ -1458,6 +1483,136 @@ private fun AnalyticsScreen(
                 }
             }
         }
+    }
+}
+
+
+@Composable
+private fun MarkerPeriodComparisonCard(
+    marker: MarkerEntity,
+    entries: List<MoodEntryEntity>,
+    onLoadMusicEvents: suspend (String, String) -> List<ListeningEventEntity>
+) {
+    val scope = rememberCoroutineScope()
+    var windowDays by rememberSaveable(marker.id) { mutableIntStateOf(7) }
+    var loading by remember { mutableStateOf(false) }
+    var errorMessage by remember { mutableStateOf<String?>(null) }
+    var comparison by remember(marker.id, marker.occurredAtLocal, entries, windowDays) {
+        mutableStateOf<MarkerPeriodComparison?>(null)
+    }
+
+    Card(shape = RoundedCornerShape(18.dp)) {
+        Column(
+            Modifier.fillMaxWidth().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(9.dp)
+        ) {
+            Text(marker.title, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+            Text(
+                "Метка: ${formatDateTime(marker.occurredAtLocal)}",
+                fontSize = 11.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text("Длина каждого окна", fontSize = 12.sp, fontWeight = FontWeight.Medium)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(7, 14, 30).forEach { days ->
+                    if (windowDays == days) {
+                        Button(
+                            onClick = { windowDays = days },
+                            enabled = !loading,
+                            modifier = Modifier.weight(1f)
+                        ) { Text("$days дн.") }
+                    } else {
+                        OutlinedButton(
+                            onClick = { windowDays = days },
+                            enabled = !loading,
+                            modifier = Modifier.weight(1f)
+                        ) { Text("$days дн.") }
+                    }
+                }
+            }
+            Button(
+                onClick = {
+                    scope.launch {
+                        loading = true
+                        errorMessage = null
+                        comparison = null
+                        try {
+                            val markerDate = LocalDateTime.parse(marker.occurredAtLocal).toLocalDate()
+                            val start = markerDate.minusDays(windowDays.toLong()).toString()
+                            val end = markerDate.plusDays(windowDays.toLong()).toString()
+                            val events = onLoadMusicEvents(start, end)
+                            comparison = MarkerPeriodComparisonEngine.analyze(
+                                marker = marker,
+                                windowDays = windowDays,
+                                moodEntries = entries,
+                                musicEvents = events
+                            )
+                        } catch (error: Exception) {
+                            errorMessage = "Не удалось сравнить периоды: ${error.message ?: "ошибка чтения данных"}"
+                        } finally {
+                            loading = false
+                        }
+                    }
+                },
+                enabled = !loading,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(if (loading) "Расчёт…" else "Сравнить до и после")
+            }
+            errorMessage?.let {
+                Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
+            }
+            comparison?.let { result ->
+                HorizontalDivider()
+                Text(
+                    "До: ${result.beforeStart} — ${result.beforeEnd}",
+                    fontSize = 11.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    "После: ${result.afterStart} — ${result.afterEnd}",
+                    fontSize = 11.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                MarkerMetricComparisonRow(result.mood)
+                MarkerMetricComparisonRow(result.energy)
+                MarkerMetricComparisonRow(result.stress)
+                HorizontalDivider()
+                Text("Музыкальная история", fontWeight = FontWeight.Medium, fontSize = 13.sp)
+                Text(
+                    "До: ${result.music.beforeEvents} событий в ${result.music.beforeEventDays} датах · " +
+                        "после: ${result.music.afterEvents} событий в ${result.music.afterEventDays} датах.",
+                    fontSize = 12.sp
+                )
+                Text(
+                    "Учитываются только события с известной датой. Даты без импортированных событий не считаются нулевой активностью; полнота истории источника не предполагается.",
+                    fontSize = 10.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    "Сравнение описательное: оно не доказывает, что событие вызвало изменение показателей.",
+                    fontSize = 10.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun MarkerMetricComparisonRow(metric: com.mindsictrakcer.app.domain.markers.MarkerMetricComparison) {
+    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Text(metric.label, fontWeight = FontWeight.Medium, fontSize = 13.sp)
+        Text(
+            "До: ${metric.beforeAverage?.let(::formatNumber) ?: "—"} (${metric.beforeObservedDays} дн.) · " +
+                "после: ${metric.afterAverage?.let(::formatNumber) ?: "—"} (${metric.afterObservedDays} дн.)",
+            fontSize = 12.sp
+        )
+        Text(
+            "Разница средних дневных значений: ${metric.difference?.let(::signed) ?: "недостаточно данных с обеих сторон"}",
+            fontSize = 11.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
 
