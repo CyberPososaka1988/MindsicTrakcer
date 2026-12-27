@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.first
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.FileOutputStream
 import java.security.MessageDigest
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
@@ -31,6 +32,9 @@ object DatabaseBackupManager {
     private const val DATABASE_ENTRY = "mindsic.db"
     private const val MANIFEST_ENTRY = "manifest.json"
     private const val MAX_DATABASE_BYTES = 512L * 1024L * 1024L
+    private const val RESTORE_MARKER_VERSION = 1
+    private const val RESTORE_MARKER_NAME = "${MindsicDatabase.DATABASE_NAME}.restore-settings.json"
+    private const val RESTORE_MARKER_TEMP_NAME = "${MindsicDatabase.DATABASE_NAME}.restore-settings.tmp"
 
     suspend fun export(context: Context, database: MindsicDatabase, destination: Uri) = withContext(Dispatchers.IO) {
         val resolver = context.contentResolver
@@ -253,16 +257,25 @@ object DatabaseBackupManager {
             throw BackupException("Версия базы не совпадает с манифестом резервной копии.")
         }
 
+        val hadDatabaseBeforeRestore = currentFile.isFile
+        stageRestoreRecovery(
+            context,
+            restoredSyncInterval,
+            restoredDashboardWidgets,
+            databaseExistedBeforeRestore = hadDatabaseBeforeRestore
+        )
         MindsicDatabase.closeForRestore()
         File(currentFile.path + "-wal").delete()
         File(currentFile.path + "-shm").delete()
         if (currentFile.exists() && !currentFile.renameTo(previousFile)) {
             tempFile.delete()
+            restoreMarkerFile(context).delete()
             throw BackupException("Не удалось безопасно сохранить текущую базу перед восстановлением.")
         }
 
         if (!tempFile.renameTo(currentFile)) {
-            previousFile.renameTo(currentFile)
+            val rolledBack = !hadDatabaseBeforeRestore || previousFile.renameTo(currentFile)
+            if (rolledBack) restoreMarkerFile(context).delete()
             throw BackupException("Не удалось установить восстановленную базу.")
         }
 
@@ -273,7 +286,7 @@ object DatabaseBackupManager {
                     throw BackupException("Восстановленная база не прошла проверку целостности.")
                 }
             }
-            SettingsRepository(context).restoreBackupSettings(restoredSyncInterval, restoredDashboardWidgets)
+            completeRestoreRecovery(context, applySettings = true)
         } catch (error: Exception) {
             MindsicDatabase.closeForRestore()
             currentFile.delete()
@@ -288,6 +301,114 @@ object DatabaseBackupManager {
         previousFile.delete()
         BackupRestoreResult(databaseVersion, restored = true)
     }
+
+    internal fun hasFreshInstallRestorePending(context: Context): Boolean {
+        val marker = readRestoreMarker(context) ?: return false
+        return !marker.optBoolean("databaseExistedBeforeRestore", true) &&
+            context.getDatabasePath(MindsicDatabase.DATABASE_NAME).isFile
+    }
+
+    internal fun discardUnstartedRestoreMarker(context: Context): Boolean {
+        val markerFile = restoreMarkerFile(context)
+        if (!markerFile.isFile) return false
+        val marker = readRestoreMarker(context)
+        val previous = File(
+            context.getDatabasePath(MindsicDatabase.DATABASE_NAME).parentFile,
+            "${MindsicDatabase.DATABASE_NAME}.previous"
+        )
+        val currentExists = context.getDatabasePath(MindsicDatabase.DATABASE_NAME).isFile
+        if (previous.isFile) return false
+        val freshInstallWasCommitted = marker != null &&
+            !marker.optBoolean("databaseExistedBeforeRestore", true) &&
+            currentExists
+        if (!freshInstallWasCommitted) markerFile.delete()
+        return freshInstallWasCommitted
+    }
+
+    /**
+     * Persists backup-owned preferences before the database swap. The marker makes the
+     * database + DataStore restore recoverable if Android kills the process after Room
+     * validates the replacement but before the preferences transaction is committed.
+     */
+    internal fun stageRestoreRecovery(
+        context: Context,
+        syncInterval: String,
+        dashboardWidgets: List<com.mindsictrakcer.app.data.settings.DashboardWidget>?,
+        databaseExistedBeforeRestore: Boolean
+    ) {
+        SyncInterval.parse(syncInterval)
+        val directory = context.getDatabasePath(MindsicDatabase.DATABASE_NAME).parentFile
+            ?: throw BackupException("Не удалось определить каталог базы данных.")
+        if (!directory.exists() && !directory.mkdirs()) {
+            throw BackupException("Не удалось создать каталог базы данных для маркера восстановления.")
+        }
+        val marker = restoreMarkerFile(context)
+        if (marker.exists()) {
+            throw BackupException("Обнаружен незавершённый маркер восстановления. Сначала завершите восстановление предыдущей операции.")
+        }
+        val temporary = File(directory, RESTORE_MARKER_TEMP_NAME)
+        val payload = JSONObject()
+            .put("version", RESTORE_MARKER_VERSION)
+            .put("syncInterval", syncInterval)
+            .put("databaseExistedBeforeRestore", databaseExistedBeforeRestore)
+            .put(
+                "dashboardWidgets",
+                dashboardWidgets?.let(DashboardWidgetConfig::encode) ?: JSONObject.NULL
+            )
+            .toString()
+        try {
+            FileOutputStream(temporary).use { output ->
+                output.write(payload.toByteArray(Charsets.UTF_8))
+                output.fd.sync()
+            }
+            if (!temporary.renameTo(marker)) {
+                throw BackupException("Не удалось сохранить маркер восстановления настроек.")
+            }
+        } catch (error: Exception) {
+            temporary.delete()
+            if (error is BackupException) throw error
+            throw BackupException("Не удалось записать маркер восстановления: ${error.message ?: "ошибка файла"}.")
+        }
+    }
+
+    /**
+     * Called after Room has opened and validated the replacement. Applying the marker is
+     * idempotent; if the process dies before cleanup, startup repeats the same DataStore edit.
+     * The rollback database is deleted only after the settings transaction succeeds.
+     */
+    internal suspend fun completeRestoreRecovery(context: Context, applySettings: Boolean) {
+        val markerFile = restoreMarkerFile(context)
+        if (applySettings && markerFile.isFile) {
+            val marker = readRestoreMarker(context)
+                ?: throw BackupException("Маркер восстановления настроек повреждён; rollback-файл сохранён.")
+            if (marker.optInt("version", -1) != RESTORE_MARKER_VERSION) {
+                throw BackupException("Неподдерживаемая версия маркера восстановления настроек.")
+            }
+            val syncInterval = marker.optString("syncInterval")
+            val dashboardValue = marker.optString("dashboardWidgets")
+                .takeIf { it.isNotBlank() && it != "null" }
+            val dashboardWidgets = dashboardValue?.let(DashboardWidgetConfig::decode)
+            SettingsRepository(context).restoreBackupSettings(syncInterval, dashboardWidgets)
+        }
+
+        val directory = context.getDatabasePath(MindsicDatabase.DATABASE_NAME).parentFile
+        val previous = directory?.let { File(it, "${MindsicDatabase.DATABASE_NAME}.previous") }
+        previous?.delete()
+        directory?.let { File(it, "${MindsicDatabase.DATABASE_NAME}.restore.tmp").delete() }
+        // If .previous could not be removed, retain the marker so the next startup can retry.
+        if (previous == null || !previous.exists()) markerFile.delete()
+    }
+
+    private fun restoreMarkerFile(context: Context): File {
+        val directory = context.getDatabasePath(MindsicDatabase.DATABASE_NAME).parentFile
+            ?: throw BackupException("Не удалось определить каталог маркера восстановления.")
+        return File(directory, RESTORE_MARKER_NAME)
+    }
+
+    private fun readRestoreMarker(context: Context): JSONObject? = runCatching {
+        val marker = restoreMarkerFile(context)
+        if (!marker.isFile) null else JSONObject(marker.readText(Charsets.UTF_8))
+    }.getOrNull()
 
     private fun validateSqlite(file: File): Int {
         val database = try {
