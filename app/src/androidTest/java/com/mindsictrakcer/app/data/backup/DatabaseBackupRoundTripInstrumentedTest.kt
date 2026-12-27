@@ -151,6 +151,9 @@ class DatabaseBackupRoundTripInstrumentedTest {
             // read it, but Room rejects its schema. Startup must then restore .previous.
             MindsicDatabase.closeForRestore()
             databaseFile.copyTo(previousFile, overwrite = true)
+            assertTrue("Could not remove the replacement database before creating the incompatible fixture.", databaseFile.delete())
+            File(databaseFile.path + "-wal").delete()
+            File(databaseFile.path + "-shm").delete()
             SQLiteDatabase.openOrCreateDatabase(databaseFile.absolutePath, null).use { incompatible ->
                 incompatible.version = 2
                 incompatible.execSQL("CREATE TABLE incompatible_placeholder (id INTEGER PRIMARY KEY)")
