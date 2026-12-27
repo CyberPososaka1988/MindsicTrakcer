@@ -45,25 +45,24 @@ The workflow runs AAR metadata validation, AndroidX/Compose dependency audit, `:
 
 ### Latest verified repository revision
 
-Repository commit: `8e72a603d723d493f6f5df9f8f83c521230e2908` (documentation-only follow-up; application source unchanged from `660f398b2ac765541679583a33e473a1524c6566`).
+Repository and application/source commit: `f73ea95b40f7317f4fdd2bf41e2f34614e38f48d`.
 
 | Run | Event | Terminal result | Debug artifact |
 |---|---|---|---|
-| [#534](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52069856602) | push | success | ID `17959752955`, ZIP size 19,942,421 bytes; expires 2027-01-10 06:44:18 UTC |
-| [#535](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52069861065) | pull_request | success | Build and test job passed; artifact upload completed |
+| [#540](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52081995898) | push | success | ID `17965342452`, ZIP size 19,942,417 bytes; expires 2027-01-10 08:41:12 UTC |
+| [#541](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52082000856) | pull_request | success | Build and test job passed; artifact upload completed; publication job correctly skipped |
 
-Both runs completed AAR metadata validation, AndroidX/Compose audit, JVM unit tests, Android 36 emulator instrumentation (3 tests), Debug APK assembly and artifact upload. The push run also completed direct beta publication.
+Both runs completed AAR metadata validation, AndroidX/Compose audit, JVM unit tests, Android 36 emulator instrumentation (3 tests, including Room migration and backup/restore scenarios), Debug APK assembly and artifact upload. The push run also completed direct beta publication.
 
 ### Published APK evidence
 
 - File: `app-debug.apk`
-- Repository commit: `8e72a603d723d493f6f5df9f8f83c521230e2908`
-- Application source commit: `660f398b2ac765541679583a33e473a1524c6566` (unchanged in this documentation-only follow-up)
-- Release tag: `beta-8e72a603d723`
-- Asset ID: `950778905`
+- Repository/application source commit: `f73ea95b40f7317f4fdd2bf41e2f34614e38f48d`
+- Release tag: `beta-f73ea95b40f7`
+- Asset ID: `950781944`
 - Size: `20,735,774` bytes
-- SHA-256: `7684dee3640ed8200b329124cf6cdb1db309c5d00abffabf156db4c073d6a0af`
-- Download: [app-debug.apk](https://github.com/CyberPososaka1988/MindsicTrakcer/releases/download/beta-8e72a603d723/app-debug.apk)
+- SHA-256: `a43f59f5fb0358b9e8d0d80c8dcd4fbdb94959ce3cb2990d32cdaedeb149e063`
+- Download: [app-debug.apk](https://github.com/CyberPososaka1988/MindsicTrakcer/releases/download/beta-f73ea95b40f7/app-debug.apk)
 
 This is a **Debug APK**, not a signed production Release APK. CI artifact ZIP size is not the APK file size. Do not substitute the artifact archive's size for the APK size.
 

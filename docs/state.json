@@ -2,8 +2,8 @@
   "schema_version": 1,
   "updated_at": "2026-12-27",
   "branch": "feature/yandex-music-history",
-  "head_sha": "5fda106bee1d075c9ef2e5a300353bd7b6986a00",
-  "head_sha_semantics": "Last CI-verified application/source commit represented by the build evidence below, not necessarily the live Git branch HEAD. This documentation snapshot does not embed its own commit SHA. Check the live branch ref and PR head before any operation.",
+  "head_sha": "f73ea95b40f7317f4fdd2bf41e2f34614e38f48d",
+  "head_sha_semantics": "Last CI-verified application/source commit represented by the build evidence below. Documentation-only commits may subsequently advance the live branch HEAD; always read the live branch ref and PR head before operations.",
   "pull_request": {
     "number": 2,
     "state": "open",
@@ -18,29 +18,30 @@
     "workflow_file": ".github/workflows/android.yml",
     "latest_verified_runs": [
       {
-        "run_number": 506,
-        "run_id": 52020497367,
+        "run_number": 540,
+        "run_id": 52081995898,
         "event": "push",
         "status": "completed",
         "conclusion": "success",
-        "head_sha": "5fda106bee1d075c9ef2e5a300353bd7b6986a00",
-        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52020497367"
+        "head_sha": "f73ea95b40f7317f4fdd2bf41e2f34614e38f48d",
+        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52081995898"
       },
       {
-        "run_number": 507,
-        "run_id": 52020504993,
+        "run_number": 541,
+        "run_id": 52082000856,
         "event": "pull_request",
         "status": "completed",
         "conclusion": "success",
-        "head_sha": "5fda106bee1d075c9ef2e5a300353bd7b6986a00",
-        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52020504993"
+        "head_sha": "f73ea95b40f7317f4fdd2bf41e2f34614e38f48d",
+        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52082000856"
       }
     ],
     "verified_steps": [
       "AAR metadata audit",
       "AndroidX/Compose dependency audit",
-      "unit tests",
-      "Android 36 emulator: real SQLite-backed MIGRATION_1_2 instrumentation test",
+      "JVM unit tests",
+      "Android 36 emulator instrumentation: SQLite migration tests and Room-mediated migration validation",
+      "Android 36 emulator instrumentation: real Room backup export/restore round-trip, SHA-256 tamper rejection and interrupted-swap recovery",
       "Debug APK assembly",
       "artifact upload",
       "push-only direct beta APK publication"
@@ -48,19 +49,19 @@
   },
   "last_verified_build": {
     "variant": "debug",
-    "source_sha": "5fda106bee1d075c9ef2e5a300353bd7b6986a00",
-    "workflow_run_id": 52020497367,
-    "workflow_run_number": 506,
-    "artifact_id": 17940905732,
+    "source_sha": "f73ea95b40f7317f4fdd2bf41e2f34614e38f48d",
+    "workflow_run_id": 52081995898,
+    "workflow_run_number": 540,
+    "artifact_id": 17965342452,
     "artifact_name": "MindsicTrakcer-debug",
-    "artifact_archive_size_bytes": 19942246,
-    "artifact_expires_at": "2027-01-09T22:56:07Z",
-    "apk_release_tag": "beta-5fda106bee1d",
-    "apk_asset_id": 949069279,
+    "artifact_archive_size_bytes": 19942417,
+    "artifact_expires_at": "2027-01-10T08:41:12Z",
+    "apk_release_tag": "beta-f73ea95b40f7",
+    "apk_asset_id": 950781944,
     "apk_file": "app-debug.apk",
     "apk_size_bytes": 20735774,
-    "apk_sha256": "720aa6b57b388b517cf6be80d9eb5b32ad10e0484ddd680d2963218f2c42cfa6",
-    "apk_url": "https://github.com/CyberPososaka1988/MindsicTrakcer/releases/download/beta-5fda106bee1d/app-debug.apk",
+    "apk_sha256": "a43f59f5fb0358b9e8d0d80c8dcd4fbdb94959ce3cb2990d32cdaedeb149e063",
+    "apk_url": "https://github.com/CyberPososaka1988/MindsicTrakcer/releases/download/beta-f73ea95b40f7/app-debug.apk",
     "production_signed_release": false
   },
   "toolchain": {
@@ -76,11 +77,12 @@
     "android_build_tools": "36.0.0",
     "gradle_wrapper_present": false
   },
-  "next_step": "P0 A — add backup export→restore round-trip instrumentation using a test ContentProvider and a real Room database, verifying persisted records and settings survive the archive cycle. Then simulate an interrupted restore with a valid .previous database and invalid/partial active copy to verify rollback recovery. Keep the schema and data contracts unchanged; afterward add full Room v1→v2 schema/identity-hash validation and schema snapshots.",
+  "next_step": "Continue P0 backup/restore hardening with crash-injection coverage at the file-swap/recovery boundaries and API 26–28 snapshot runtime coverage; add/retain authentic Room v1 schema evidence and exported schema snapshots where the historical schema can be established. Then continue the original-spec product work (configurable Dashboard, broader Insights Engine, Yandex event identity/fixtures, and remaining reporting/analytics features) without changing data contracts.",
   "blockers": [
     "No Gradle Wrapper; local builds require installed Gradle 8.13, JDK 17 and Android SDK 36.",
     "Physical device validation on TECNO CAMON 30 / TECNO CL6 with Android 16 is not verified.",
-    "Room migration instrumentation and full backup/restore round-trip tests remain outstanding."
+    "API 26–28 backup snapshot runtime, exhaustive restore crash-injection and cross-device restore are not verified.",
+    "Room v1→v2 is exercised on Android 36 and Room successfully opens the migrated database; an authentic archived v1 schema/identity-hash fixture and exported schema snapshots remain outstanding."
   ],
   "scope_note": "Snapshot describes the verified application/source revision and CI evidence. PR and branch status must be checked live before relying on this snapshot."
 }
