@@ -16,6 +16,8 @@
 | 2026-12-27 | Follow-up: crash-safe restore settings recovery | `feature/yandex-music-history` | `63f73cd127e6341702f82e5c571b67c72051f60f` | [TECHNICAL_AUDIT_2026-12-27_RESTORE_SETTINGS_RECOVERY.md](TECHNICAL_AUDIT_2026-12-27_RESTORE_SETTINGS_RECOVERY.md) | Durable restore-settings marker and startup replay added; PR Run #584 passed JVM tests, Android 36 migration instrumentation, API 28/26 backup/restore instrumentation and Debug APK assembly. Push Run #583 was blocked by Maven Central HTTP 429 before tests. Exhaustive filesystem-boundary crash injection and cross-device restore remain open. |
 | 2026-12-27 | Follow-up: direct APK release publication | `feature/yandex-music-history` | `0cdd52f6cfa3d88ee25cb693f72e97b573654115` | [TECHNICAL_AUDIT_2026-12-27_APK_DELIVERY_FOLLOW_UP.md](TECHNICAL_AUDIT_2026-12-27_APK_DELIVERY_FOLLOW_UP.md) | Run #448 exposed missing gh repo context; explicit --repo correction verified by successful push Run #450 and PR Run #451. Raw Debug APK release asset published and URL verified. |
 
+| 2026-12-28 | Follow-up: cross-domain Insights Engine | `feature/yandex-music-history` | `4cb4bf85a69089edcaa99ce2f942218b6546eca7` | [TECHNICAL_AUDIT_2026-12-28_CROSS_DOMAIN_INSIGHTS.md](TECHNICAL_AUDIT_2026-12-28_CROSS_DOMAIN_INSIGHTS.md) | Cross-domain daily music/mood analysis with dated-event provenance and lag 0–3 added; push #640 and PR #641 passed; beta Debug APK published and hash verified. No Room schema changes. |
+
 ## 1. Назначение и главный принцип
 
 Аудит нужен, чтобы безопасно развивать Mindsic Trakcer, выявлять реальные дефекты и проверять качество уже реализованного. Он не должен превращаться в повод остановить разработку до завершения всего исходного ТЗ.
