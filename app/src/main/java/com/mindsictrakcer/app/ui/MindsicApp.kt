@@ -175,14 +175,24 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
     val notificationHistory by database.notificationHistoryDao().observeRecent(LocalNotificationPolicy.NOTIFICATION_CENTER_LIMIT).collectAsState(initial = emptyList())
     val batches by database.importBatchDao().observeAll().collectAsState(initial = emptyList())
     val listeningDao = database.listeningEventDao()
-    val musicOverview by listeningDao.observeOverview().collectAsState(initial = com.mindsictrakcer.app.data.db.ListeningOverview(0, 0, 0))
+    var musicPeriodDays by rememberSaveable { mutableIntStateOf(30) }
+    val musicPeriodEnd = LocalDate.now()
+    val musicPeriodStartDate = remember(musicPeriodDays, musicPeriodEnd) {
+        if (musicPeriodDays <= 0) null
+        else musicPeriodEnd.minusDays((musicPeriodDays - 1).toLong()).toString()
+    }
+    val musicPeriodEndDate = remember(musicPeriodEnd) { musicPeriodEnd.toString() }
+    val musicOverview by listeningDao.observeOverviewForPeriod(
+        musicPeriodStartDate,
+        musicPeriodEndDate
+    ).collectAsState(initial = com.mindsictrakcer.app.data.db.ListeningOverview(0, 0, 0))
     val listeningCount by listeningDao.observeCount().collectAsState(initial = 0)
     var musicPageOffset by rememberSaveable { mutableIntStateOf(0) }
     val musicEvents by listeningDao.observePage(limit = 50, offset = musicPageOffset).collectAsState(initial = emptyList())
-    val topArtists by listeningDao.observeTopArtists(10).collectAsState(initial = emptyList())
-    val topTracks by listeningDao.observeTopTracks(10).collectAsState(initial = emptyList())
-    val dailyActivity by listeningDao.observeDailyActivity(30).collectAsState(initial = emptyList())
-    val moodMusicDays by listeningDao.observeMoodMusicDays().collectAsState(initial = emptyList())
+    val topArtists by listeningDao.observeTopArtistsForPeriod(musicPeriodStartDate, musicPeriodEndDate, 10).collectAsState(initial = emptyList())
+    val topTracks by listeningDao.observeTopTracksForPeriod(musicPeriodStartDate, musicPeriodEndDate, 10).collectAsState(initial = emptyList())
+    val dailyActivity by listeningDao.observeDailyActivityForPeriod(musicPeriodStartDate, musicPeriodEndDate, 30).collectAsState(initial = emptyList())
+    val moodMusicDays by listeningDao.observeMoodMusicDaysForPeriod(musicPeriodStartDate, musicPeriodEndDate).collectAsState(initial = emptyList())
     val latestYandexSync by database.syncHistoryDao().observeLatestYandex().collectAsState(initial = null)
     var musicEraAnalysis by remember { mutableStateOf(MusicEraEngine.analyze(emptyList())) }
     var musicEraLoading by remember { mutableStateOf(false) }
@@ -426,6 +436,8 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
                     musicEraLoading = musicEraLoading,
                     musicEraError = musicEraError,
                     pageOffset = musicPageOffset,
+                    periodDays = musicPeriodDays,
+                    onPeriodChange = { musicPeriodDays = it },
                     onPage = { musicPageOffset = it },
                     onSync = {
                         scope.launch {
