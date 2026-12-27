@@ -168,6 +168,43 @@ class DatabaseBackupRoundTripInstrumentedTest {
                     .map { it.id }
             )
             assertFalse("Schema-rejection recovery left the rollback file behind.", previousFile.exists())
+
+            // Simulate process death after Room validated the replacement but before the
+            // backup-owned DataStore preferences were committed.
+            MindsicDatabase.closeForRestore()
+            settings.setSyncInterval("06:00:00")
+            settings.setDashboardWidgets(listOf(DashboardWidget.SUMMARY))
+            databaseFile.copyTo(previousFile, overwrite = true)
+            DatabaseBackupManager.stageRestoreRecovery(
+                context,
+                syncInterval = "12:00:00",
+                dashboardWidgets = exportedDashboardWidgets,
+                databaseExistedBeforeRestore = true
+            )
+
+            val settingsRecoveredDatabase = MindsicDatabase.get(context)
+            assertEquals(
+                "Pending restore recovery changed database rows.",
+                listOf("event-a"),
+                settingsRecoveredDatabase.listeningEventDao()
+                    .getForPeriod("2026-12-26", "2026-12-26")
+                    .map { it.id }
+            )
+            assertEquals(
+                "Startup did not replay the interrupted backup settings transaction.",
+                "12:00:00",
+                settings.syncInterval.first()
+            )
+            assertEquals(
+                "Startup did not restore the interrupted dashboard configuration.",
+                exportedDashboardWidgets,
+                settings.dashboardWidgets.first()
+            )
+            assertFalse("Settings recovery left the rollback database behind.", previousFile.exists())
+            assertFalse(
+                "Settings recovery left its durable marker behind.",
+                File(databaseDirectory, MindsicDatabase.DATABASE_NAME + ".restore-settings.json").exists()
+            )
         } finally {
             MindsicDatabase.closeForRestore()
             context.deleteDatabase(MindsicDatabase.DATABASE_NAME)
