@@ -302,14 +302,32 @@ object DatabaseBackupManager {
         BackupRestoreResult(databaseVersion, restored = true)
     }
 
+    internal fun hasValidRestoreMarker(context: Context): Boolean {
+        val markerFile = restoreMarkerFile(context)
+        if (!markerFile.isFile) return true
+        val marker = readRestoreMarker(context) ?: return false
+        if (marker.optInt("version", -1) != RESTORE_MARKER_VERSION) return false
+        return runCatching {
+            SyncInterval.parse(marker.getString("syncInterval"))
+            val dashboard = marker.optString("dashboardWidgets")
+            if (dashboard.isNotBlank() && dashboard != "null") {
+                DashboardWidgetConfig.decode(dashboard)
+            }
+            true
+        }.getOrDefault(false)
+    }
+
     internal fun hasFreshInstallRestorePending(context: Context): Boolean {
         val marker = readRestoreMarker(context) ?: return false
-        return !marker.optBoolean("databaseExistedBeforeRestore", true) &&
+        return hasValidRestoreMarker(context) &&
+            !marker.optBoolean("databaseExistedBeforeRestore", true) &&
             context.getDatabasePath(MindsicDatabase.DATABASE_NAME).isFile
     }
 
     internal fun discardUnstartedRestoreMarker(context: Context): Boolean {
         val markerFile = restoreMarkerFile(context)
+        val directory = markerFile.parentFile
+        directory?.let { File(it, RESTORE_MARKER_TEMP_NAME).delete() }
         if (!markerFile.isFile) return false
         val marker = readRestoreMarker(context)
         val previous = File(
@@ -318,7 +336,7 @@ object DatabaseBackupManager {
         )
         val currentExists = context.getDatabasePath(MindsicDatabase.DATABASE_NAME).isFile
         if (previous.isFile) return false
-        val freshInstallWasCommitted = marker != null &&
+        val freshInstallWasCommitted = marker != null && hasValidRestoreMarker(context) &&
             !marker.optBoolean("databaseExistedBeforeRestore", true) &&
             currentExists
         if (!freshInstallWasCommitted) markerFile.delete()
@@ -394,7 +412,10 @@ object DatabaseBackupManager {
         val directory = context.getDatabasePath(MindsicDatabase.DATABASE_NAME).parentFile
         val previous = directory?.let { File(it, "${MindsicDatabase.DATABASE_NAME}.previous") }
         previous?.delete()
-        directory?.let { File(it, "${MindsicDatabase.DATABASE_NAME}.restore.tmp").delete() }
+        directory?.let {
+            File(it, "${MindsicDatabase.DATABASE_NAME}.restore.tmp").delete()
+            File(it, RESTORE_MARKER_TEMP_NAME).delete()
+        }
         // If .previous could not be removed, retain the marker so the next startup can retry.
         if (previous == null || !previous.exists()) markerFile.delete()
     }
