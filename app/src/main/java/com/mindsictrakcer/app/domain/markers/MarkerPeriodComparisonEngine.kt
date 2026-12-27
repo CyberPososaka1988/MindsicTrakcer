@@ -116,6 +116,6 @@ object MarkerPeriodComparisonEngine {
     private fun parseDate(value: String?): LocalDate? =
         value?.let { runCatching { LocalDate.parse(it.take(10)) }.getOrNull() }
 
-    private fun List<Double>.averageOrNull(): Double? =
+    private fun Collection<Double>.averageOrNull(): Double? =
         takeIf { it.isNotEmpty() }?.average()
 }
