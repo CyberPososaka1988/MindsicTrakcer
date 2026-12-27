@@ -103,7 +103,7 @@
     "apk_release_tag": "beta-4cb4bf85a690",
     "apk_file": "app-debug.apk",
     "apk_size_bytes": 20817694,
-    "apk_sha256": "93a8eb2c7b1cd9bba44f9d774c936c6d6c1f1bb494acef85fd33f6a212afaba3",
+    "apk_sha256": "93a8eb2c7b1cd9bba44f9d774c936c6d6c6f1bb494acef85fd33f6a212afaba3",
     "apk_url": "https://github.com/CyberPososaka1988/MindsicTrakcer/releases/download/beta-4cb4bf85a690/app-debug.apk",
     "raw_release_published": true,
     "production_signed_release": false
@@ -144,7 +144,7 @@
     "apk_release_tag": "beta-4cb4bf85a690",
     "apk_file": "app-debug.apk",
     "apk_size_bytes": 20817694,
-    "apk_sha256": "93a8eb2c7b1cd9bba44f9d774c936c6d6c1f1bb494acef85fd33f6a212afaba3",
+    "apk_sha256": "93a8eb2c7b1cd9bba44f9d774c936c6d6c6f1bb494acef85fd33f6a212afaba3",
     "apk_url": "https://github.com/CyberPososaka1988/MindsicTrakcer/releases/download/beta-4cb4bf85a690/app-debug.apk",
     "raw_release_published": true,
     "production_signed_release": false
