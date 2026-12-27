@@ -38,8 +38,8 @@ class DatabaseBackupRoundTripInstrumentedTest {
             database.listeningEventDao().insertIgnore(listOf(event("event-a", 1L)))
 
             DatabaseBackupManager.export(context, database, backupUri)
-            assertTrue(backupFile.isFile)
-            assertTrue(backupFile.length() > 0L)
+            assertTrue("Export did not create the provider backup file: ${backupFile.absolutePath}", backupFile.isFile)
+            assertTrue("Export created an empty backup archive.", backupFile.length() > 0L)
 
             database.listeningEventDao().insertIgnore(listOf(event("event-b", 2L)))
             settings.setSyncInterval("06:00:00")
@@ -52,9 +52,10 @@ class DatabaseBackupRoundTripInstrumentedTest {
             } catch (error: Exception) {
                 refusedRestore = error
             }
-            assertTrue(refusedRestore is BackupException)
-            assertArrayEquals(sentinel, previousFile.readBytes())
+            assertTrue("Restore with an existing rollback file must be refused; actual=${refusedRestore?.javaClass?.name}: ${refusedRestore?.message}", refusedRestore is BackupException)
+            assertArrayEquals("Refused restore modified the existing rollback file.", sentinel, previousFile.readBytes())
             assertEquals(
+                "Refused restore changed the live database rows.",
                 listOf("event-a", "event-b"),
                 database.listeningEventDao()
                     .getForPeriod("2026-12-26", "2026-12-26")
@@ -63,16 +64,17 @@ class DatabaseBackupRoundTripInstrumentedTest {
 
             previousFile.delete()
             val result = DatabaseBackupManager.restore(context, backupUri)
-            assertTrue(result.restored)
+            assertTrue("Restore did not report success: $result", result.restored)
 
             val restoredDatabase = MindsicDatabase.get(context)
             assertEquals(
+                "Database does not contain exactly the expected event.",
                 listOf("event-a"),
                 restoredDatabase.listeningEventDao()
                     .getForPeriod("2026-12-26", "2026-12-26")
                     .map { it.id }
             )
-            assertEquals("12:00:00", settings.syncInterval.first())
+            assertEquals("Restored sync interval differs from the exported setting.", "12:00:00", settings.syncInterval.first())
 
             MindsicDatabase.closeForRestore()
             databaseFile.copyTo(previousFile, overwrite = true)
@@ -85,7 +87,7 @@ class DatabaseBackupRoundTripInstrumentedTest {
                     .getForPeriod("2026-12-26", "2026-12-26")
                     .map { it.id }
             )
-            assertFalse(previousFile.exists())
+            assertFalse("Startup recovery left the rollback file behind.", previousFile.exists())
         } finally {
             MindsicDatabase.closeForRestore()
             context.deleteDatabase(MindsicDatabase.DATABASE_NAME)
