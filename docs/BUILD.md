@@ -45,24 +45,24 @@ The workflow runs AAR metadata validation, AndroidX/Compose dependency audit, `:
 
 ### Latest verified repository revision
 
-Repository commit: `6e35c83e1c5d2fd08293ce1d06207c8ea66d5745`. The last application/source commit before this documentation-only commit is `63f73cd127e6341702f82e5c571b67c72051f60f`.
+Repository commit: `861f438b7d6a251f9c72214a6f42cc7c18204db9`. The last application/source commit is `a2180f7f670acb7a6d3fa464086dd94005517f32`; later commits add instrumentation coverage only.
 
 | Run | Event | Terminal result | Debug artifact |
 |---|---|---|---|
-| [#585](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52100773919) | push | success | ID `17973635300`, ZIP size 19,967,583 bytes, SHA-256 `f10ae2944c4bce04c3bdb58a4804101ceba946a616dc475739262761940100a1` |
-| [#586](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52100779360) | pull_request | success | ID `17973201615`, ZIP size 19,967,589 bytes, SHA-256 `e9d7a916b01075cda40d6d4692f6fd8e059ebb09cc5cb9c5f9203e0af3bdeccb`; publication correctly skipped |
+| [#614](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52135697944) | push | success | ID `17986513321`, ZIP size 19,971,706 bytes, SHA-256 `2bf5212703a17d72c8ef6546a2b05781a3f9eea9ef89e4f9414d57d75798c79c` |
+| [#615](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52135704098) | pull_request | success | ID `17986997024`, ZIP size 19,971,705 bytes, SHA-256 `f110bda19a54fb442e963f2f662e63fb9aaee4fc6e394ae5c9e8939a7c099aa0`; publication correctly skipped |
 
-Both runs completed AAR metadata validation, AndroidX/Compose audit, JVM unit tests, Android 36 migration instrumentation, API 28 and API 26 backup/restore instrumentation, Debug APK assembly and artifact upload. Push Run #585 also published the raw Debug APK prerelease asset. Diagnostics artifacts: push ID `17973212309` (85,338 bytes, SHA-256 `4f26fbb6a262818e0de35751b2affaccfe624312fc3f19cfe0f7f24f179f4a97`); PR ID `17973475612` (85,254 bytes, SHA-256 `0083ce18701099d17744589a3ae1416c979568464689e37c3345d11aa648a454`).
+Both runs completed AAR metadata validation, AndroidX/Compose audit, JVM unit tests, Android 36 migration instrumentation, API 28 and API 26 backup/restore instrumentation, Debug APK assembly and artifact upload. The backup/restore instrumentation includes the five-stage interruption/recovery test and independent app-data sandbox transfer test. Push Run #614 also published the raw Debug APK prerelease asset. Diagnostics artifacts: push ID `17986164420` (93,814 bytes, SHA-256 `7e3cde60910d5a0ba07dde6c0e062d212d4134fe269b37b06da13764f1625e25`); PR ID `17987455580` (94,043 bytes, SHA-256 `536f2d3084bab5c7ad62cd2a45eaf2ad1cea32fbf72d7c9f443812ba7dfe8f92`).
 
 ### Published APK evidence
 
 - File: `app-debug.apk`
-- Repository build commit: `6e35c83e1c5d2fd08293ce1d06207c8ea66d5745`
-- Application/source commit: `63f73cd127e6341702f82e5c571b67c72051f60f` (no application source changes in the build commit)
-- Release tag: `beta-6e35c83e1c5d`
+- Repository build commit: `861f438b7d6a251f9c72214a6f42cc7c18204db9`
+- Application/source commit: `a2180f7f670acb7a6d3fa464086dd94005517f32` (later commits add instrumentation tests only)
+- Release tag: `beta-861f438b7d6a`
 - Size: `20,768,542` bytes
-- SHA-256: `02e13a5d676e000600008bd1fd47135a3085b3bf7936e6af5343f6f3fba1621e`
-- Download: [app-debug.apk](https://github.com/CyberPososaka1988/MindsicTrakcer/releases/download/beta-6e35c83e1c5d/app-debug.apk)
+- SHA-256: `6aea4732d327b5195c252eb524fb39ec3f5f804bb9755e5787b91219e6edce28`
+- Download: [app-debug.apk](https://github.com/CyberPososaka1988/MindsicTrakcer/releases/download/beta-861f438b7d6a/app-debug.apk)
 
 This is a **Debug APK**, not a signed production Release APK. CI artifact ZIP size is not the APK file size. Do not substitute the artifact archive's size for the APK size.
 

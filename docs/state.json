@@ -2,7 +2,7 @@
   "schema_version": 1,
   "updated_at": "2026-12-27",
   "branch": "feature/yandex-music-history",
-  "head_sha": "6e35c83e1c5d2fd08293ce1d06207c8ea66d5745",
+  "head_sha": "861f438b7d6a251f9c72214a6f42cc7c18204db9",
   "head_sha_semantics": "Last CI-verified repository commit. application_source_sha identifies the last commit changing app source; later documentation-only commits may advance repository HEAD.",
   "pull_request": {
     "number": 2,
@@ -18,90 +18,92 @@
     "workflow_file": ".github/workflows/android.yml",
     "latest_verified_runs": [
       {
-        "run_number": 585,
-        "run_id": 52100773919,
+        "run_number": 614,
+        "run_id": 52135697944,
         "event": "push",
         "status": "completed",
         "conclusion": "success",
-        "head_sha": "6e35c83e1c5d2fd08293ce1d06207c8ea66d5745",
-        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52100773919"
+        "head_sha": "861f438b7d6a251f9c72214a6f42cc7c18204db9",
+        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52135697944"
       },
       {
-        "run_number": 586,
-        "run_id": 52100779360,
+        "run_number": 615,
+        "run_id": 52135704098,
         "event": "pull_request",
         "status": "completed",
         "conclusion": "success",
-        "head_sha": "6e35c83e1c5d2fd08293ce1d06207c8ea66d5745",
-        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52100779360"
+        "head_sha": "861f438b7d6a251f9c72214a6f42cc7c18204db9",
+        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52135704098"
       }
     ],
     "verified_steps": [
       "AAR metadata audit",
       "AndroidX/Compose dependency audit",
       "JVM unit tests",
-      "Android 36 Room migration instrumentation",
-      "Android 28 backup/restore instrumentation (legacy DB+WAL snapshot)",
-      "Android 26 backup/restore instrumentation (legacy DB+WAL snapshot)",
+      "Android 36 Room migration instrumentation using authentic historical v1 Room model",
+      "Android 28 backup/restore instrumentation including legacy DB+WAL snapshot, five-stage crash recovery and isolated app-data sandbox restore",
+      "Android 26 backup/restore instrumentation including legacy DB+WAL snapshot, five-stage crash recovery and isolated app-data sandbox restore",
       "Debug APK assembly",
       "artifact upload",
       "push-only raw beta APK publication"
     ],
     "artifacts": [
       {
-        "run_number": 585,
+        "run_number": 614,
         "event": "push",
-        "artifact_id": 17973635300,
+        "artifact_id": 17986513321,
         "artifact_name": "MindsicTrakcer-debug",
-        "artifact_archive_size_bytes": 19967583,
-        "sha256": "f10ae2944c4bce04c3bdb58a4804101ceba946a616dc475739262761940100a1",
-        "expires_at": "2027-01-10T11:30:36Z"
+        "artifact_archive_size_bytes": 19971706,
+        "sha256": "2bf5212703a17d72c8ef6546a2b05781a3f9eea9ef89e4f9414d57d75798c79c",
+        "expires_at": "2027-01-10T16:20:42Z"
       },
       {
-        "run_number": 585,
+        "run_number": 614,
         "event": "push",
-        "artifact_id": 17973212309,
+        "artifact_id": 17986164420,
         "artifact_name": "MindsicTrakcer-build-diagnostics",
-        "artifact_archive_size_bytes": 85338,
-        "sha256": "4f26fbb6a262818e0de35751b2affaccfe624312fc3f19cfe0f7f24f179f4a97",
-        "expires_at": "2027-01-10T11:30:35Z"
+        "artifact_archive_size_bytes": 93814,
+        "sha256": "7e3cde60910d5a0ba07dde6c0e062d212d4134fe269b37b06da13764f1625e25",
+        "expires_at": "2027-01-10T16:20:41Z"
       },
       {
-        "run_number": 586,
+        "run_number": 615,
         "event": "pull_request",
-        "artifact_id": 17973201615,
+        "artifact_id": 17986997024,
         "artifact_name": "MindsicTrakcer-debug",
-        "artifact_archive_size_bytes": 19967589,
-        "sha256": "e9d7a916b01075cda40d6d4692f6fd8e059ebb09cc5cb9c5f9203e0af3bdeccb",
-        "expires_at": "2027-01-10T11:31:34Z"
+        "artifact_archive_size_bytes": 19971705,
+        "sha256": "f110bda19a54fb442e963f2f662e63fb9aaee4fc6e394ae5c9e8939a7c099aa0",
+        "expires_at": "2027-01-10T16:23:51Z"
       },
       {
-        "run_number": 586,
+        "run_number": 615,
         "event": "pull_request",
-        "artifact_id": 17973475612,
+        "artifact_id": 17987455580,
         "artifact_name": "MindsicTrakcer-build-diagnostics",
-        "artifact_archive_size_bytes": 85254,
-        "sha256": "0083ce18701099d17744589a3ae1416c979568464689e37c3345d11aa648a454",
-        "expires_at": "2027-01-10T11:31:32Z"
+        "artifact_archive_size_bytes": 94043,
+        "sha256": "536f2d3084bab5c7ad62cd2a45eaf2ad1cea32fbf72d7c9f443812ba7dfe8f92",
+        "expires_at": "2027-01-10T16:23:50Z"
       }
     ],
     "latest_attempts": []
   },
   "last_verified_build": {
     "variant": "debug",
-    "source_sha": "6e35c83e1c5d2fd08293ce1d06207c8ea66d5745",
-    "application_source_sha": "63f73cd127e6341702f82e5c571b67c72051f60f",
-    "workflow_run_id": 52100773919,
-    "workflow_run_number": 585,
+    "repository_sha": "861f438b7d6a251f9c72214a6f42cc7c18204db9",
+    "application_source_sha": "a2180f7f670acb7a6d3fa464086dd94005517f32",
+    "workflow_run_id": 52135697944,
+    "workflow_run_number": 614,
     "event": "push",
-    "artifact_id": 17973635300,
+    "artifact_id": 17986513321,
     "artifact_name": "MindsicTrakcer-debug",
-    "artifact_archive_size_bytes": 19967583,
-    "apk_release_tag": "beta-6e35c83e1c5d",
+    "artifact_archive_size_bytes": 19971706,
+    "artifact_sha256": "2bf5212703a17d72c8ef6546a2b05781a3f9eea9ef89e4f9414d57d75798c79c",
+    "apk_release_tag": "beta-861f438b7d6a",
     "apk_file": "app-debug.apk",
     "apk_size_bytes": 20768542,
-    "apk_sha256": "02e13a5d676e000600008bd1fd47135a3085b3bf7936e6af5343f6f3fba1621e",
-    "apk_url": "https://github.com/CyberPososaka1988/MindsicTrakcer/releases/download/beta-6e35c83e1c5d/app-debug.apk",
+    "apk_sha256": "6aea4732d327b5195c252eb524fb39ec3f5f804bb9755e5787b91219e6edce28",
+    "apk_url": "https://github.com/CyberPososaka1988/MindsicTrakcer/releases/download/beta-861f438b7d6a/app-debug.apk",
+    "raw_release_published": true,
     "production_signed_release": false
   },
   "toolchain": {
@@ -117,30 +119,33 @@
     "android_build_tools": "36.0.0",
     "gradle_wrapper_present": false
   },
-  "next_step": "Continue P0 backup/restore hardening with crash-injection coverage at the remaining file-swap/recovery boundaries and cross-device restore; retain authentic Room v1 schema evidence and exported schema snapshots where the historical schema can be established. Then continue original-spec product work (configurable Dashboard, broader Insights Engine, Yandex event identity/fixtures, and remaining reporting/analytics features) without changing data contracts.",
+  "next_step": "Continue original-spec product work (period-based Music analytics, configurable Dashboard, broader Insights Engine and reporting) without changing data contracts. Backup/restore now has deterministic interruption tests at five durable stages and an independent application-data sandbox transfer test on API 36/28/26. Remaining: exported Room schema snapshots, low-level rename/delete failure injection, physical two-device transfer and TECNO CL6 / Android 16 validation.",
   "blockers": [
     "No Gradle Wrapper; local builds require installed Gradle 8.13, JDK 17 and Android SDK 36.",
     "Physical device validation on TECNO CAMON 30 / TECNO CL6 with Android 16 is not verified.",
-    "Exhaustive restore crash-injection at every filesystem boundary and cross-device restore are not verified.",
-    "Room v1→v2 is exercised on Android 36 and Room successfully opens the migrated database; an authentic archived v1 schema/identity-hash fixture and exported schema snapshots remain outstanding."
+    "The independent app-data sandbox test runs on one Android runtime; physical two-device restore is not verified.",
+    "Individual low-level filesystem rename/delete failures are not deterministically injected; five durable restore interruption stages are covered.",
+    "Historical Room v1 entity evidence is reconstructed from original source commit 90c274110839331b0d44e761decb8c4c38a9092b and validated by Room; exported schema snapshots remain outstanding."
   ],
   "scope_note": "Snapshot describes the last CI-verified application/source revision and its evidence. Documentation commits can advance branch HEAD without changing application source. Always verify the live branch ref, PR and Actions records before relying on this snapshot.",
   "latest_ci_build": {
     "variant": "debug",
-    "repository_sha": "6e35c83e1c5d2fd08293ce1d06207c8ea66d5745",
-    "application_source_sha": "63f73cd127e6341702f82e5c571b67c72051f60f",
-    "workflow_run_id": 52100773919,
-    "workflow_run_number": 585,
+    "repository_sha": "861f438b7d6a251f9c72214a6f42cc7c18204db9",
+    "application_source_sha": "a2180f7f670acb7a6d3fa464086dd94005517f32",
+    "workflow_run_id": 52135697944,
+    "workflow_run_number": 614,
     "event": "push",
-    "artifact_id": 17973635300,
+    "artifact_id": 17986513321,
     "artifact_name": "MindsicTrakcer-debug",
-    "artifact_archive_size_bytes": 19967583,
-    "artifact_sha256": "f10ae2944c4bce04c3bdb58a4804101ceba946a616dc475739262761940100a1",
-    "apk_release_tag": "beta-6e35c83e1c5d",
+    "artifact_archive_size_bytes": 19971706,
+    "artifact_sha256": "2bf5212703a17d72c8ef6546a2b05781a3f9eea9ef89e4f9414d57d75798c79c",
+    "apk_release_tag": "beta-861f438b7d6a",
+    "apk_file": "app-debug.apk",
     "apk_size_bytes": 20768542,
-    "apk_sha256": "02e13a5d676e000600008bd1fd47135a3085b3bf7936e6af5343f6f3fba1621e",
+    "apk_sha256": "6aea4732d327b5195c252eb524fb39ec3f5f804bb9755e5787b91219e6edce28",
+    "apk_url": "https://github.com/CyberPososaka1988/MindsicTrakcer/releases/download/beta-861f438b7d6a/app-debug.apk",
     "raw_release_published": true,
     "production_signed_release": false
   },
-  "application_source_sha": "63f73cd127e6341702f82e5c571b67c72051f60f"
+  "application_source_sha": "a2180f7f670acb7a6d3fa464086dd94005517f32"
 }
