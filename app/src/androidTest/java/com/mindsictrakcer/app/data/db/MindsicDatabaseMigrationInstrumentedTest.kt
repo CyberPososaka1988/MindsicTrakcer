@@ -110,4 +110,91 @@ class MindsicDatabaseMigrationInstrumentedTest {
             assertTrue(cursor.moveToFirst())
             cursor.getInt(0)
         }
+
+    @Test
+    fun roomOpensVersionOneSchemaRunsMigrationAndValidatesVersionTwoIdentityHash() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val databaseName = "room-migration-" + UUID.randomUUID().toString() + ".db"
+        val databaseFile = context.getDatabasePath(databaseName)
+
+        val versionTwo = androidx.room.Room.databaseBuilder(
+            context,
+            MindsicDatabase::class.java,
+            databaseName
+        ).allowMainThreadQueries().build()
+
+        try {
+            assertEquals(2, versionTwo.openHelper.writableDatabase.version)
+        } finally {
+            versionTwo.close()
+        }
+
+        val legacy = android.database.sqlite.SQLiteDatabase.openDatabase(
+            databaseFile.absolutePath,
+            null,
+            android.database.sqlite.SQLiteDatabase.OPEN_READWRITE
+        )
+        try {
+            // Version 1 had the same Room tables/columns but did not yet enforce
+            // uniqueness for listening_events.deduplication_key.
+            legacy.execSQL("DROP INDEX index_listening_events_deduplication_key")
+            val insert = "INSERT INTO listening_events " +
+                "(id, track_title, artist, source, received_at_epoch_ms, deduplication_key, event_time_precision) " +
+                "VALUES (?, ?, ?, ?, ?, ?, ?)"
+            legacy.execSQL(insert, arrayOf("legacy-1", "Track", "Artist", "Yandex", 1000L, "same", "DAY_ONLY"))
+            legacy.execSQL(insert, arrayOf("legacy-2", "Track", "Artist", "Yandex", 2000L, "same", "DAY_ONLY"))
+            legacy.version = 1
+        } finally {
+            legacy.close()
+        }
+
+        val migrated = androidx.room.Room.databaseBuilder(
+            context,
+            MindsicDatabase::class.java,
+            databaseName
+        ).addMigrations(MindsicDatabase.MIGRATION_1_2)
+            .allowMainThreadQueries()
+            .build()
+
+        try {
+            val opened = migrated.openHelper.writableDatabase
+            assertEquals(2, opened.version)
+
+            val rows = mutableListOf<Pair<String, String>>()
+            opened.query(
+                "SELECT id, deduplication_key FROM listening_events ORDER BY rowid"
+            ).use { cursor ->
+                while (cursor.moveToNext()) {
+                    rows += cursor.getString(0) to cursor.getString(1)
+                }
+            }
+            assertEquals(
+                listOf("legacy-1" to "same", "legacy-2" to "same#migration-preserved:2"),
+                rows
+            )
+
+            var identityHash: String? = null
+            opened.query("SELECT identity_hash FROM room_master_table WHERE id = 42").use { cursor ->
+                if (cursor.moveToFirst()) identityHash = cursor.getString(0)
+            }
+            assertTrue(!identityHash.isNullOrBlank())
+
+            var uniqueIndexFound = false
+            opened.query("PRAGMA index_list('listening_events')").use { cursor ->
+                while (cursor.moveToNext()) {
+                    if (
+                        cursor.getString(1) == "index_listening_events_deduplication_key" &&
+                        cursor.getInt(2) == 1
+                    ) {
+                        uniqueIndexFound = true
+                    }
+                }
+            }
+            assertTrue(uniqueIndexFound)
+        } finally {
+            migrated.close()
+            context.deleteDatabase(databaseName)
+        }
+    }
+
 }
