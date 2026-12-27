@@ -23,23 +23,24 @@ Require explicit user approval before:
 Read-only inspection needed to understand an authorized task is allowed, but it does not grant permission to modify inspected files. When an action falls outside the authorized scope, continue with independent in-scope work if possible and report the approval gate precisely.
 
 ## Before making changes, read
-- docs/DEVELOPMENT_CONTINUITY_PROTOCOL.md
-- docs/FINAL_AUDIT_AND_COMPLETION_PLAN.md
-- docs/IMPLEMENTATION_STATUS.md
-- The relevant technical specification and audit documents.
+1. `docs/state.json` for the last recorded state; verify live branch/PR/CI state before relying on it.
+2. `docs/DEVELOPMENT_CONTINUITY_PROTOCOL.md` for the single normative workflow.
+3. Only the technical specification, implementation status, data model, ADR or audit document relevant to the current task.
+
+Do not read every audit and specification document by default. A state snapshot is a starting point, not a substitute for live GitHub evidence.
 
 ## Non-negotiable workflow
+- Follow the verify → inspect → fix → re-run → document cycle in `docs/DEVELOPMENT_CONTINUITY_PROTOCOL.md`.
 - Do not treat an intermediate response, commit, CI start, or first successful fix as task completion.
-- Follow the complete verify → inspect result → fix → re-run → update status loop in docs/DEVELOPMENT_CONTINUITY_PROTOCOL.md.
-- Poll GitHub Actions until a terminal state when the current task requires CI verification and the tools/session permit it. Tie every CI result and APK artifact to its exact commit SHA.
-- On tool/API failure, preserve the last confirmed state, recover through a safe alternative, and continue within the authorized scope. Never silently abandon unfinished work.
-- Keep a concrete handoff/next action in docs/IMPLEMENTATION_STATUS.md when work cannot continue in the current session and updating that file is authorized.
-- Update existing documentation rather than creating a parallel backlog or audit system.
+- When CI verification is required, verify the runs for the exact target SHA through terminal status and inspect required jobs/steps and artifacts. Do not poll repeatedly without a state change or reasonable interval.
+- If CI is still running, continue independent authorized work where useful; otherwise wait for the result while the session/tools remain available.
+- On tool/API failure, preserve the last confirmed state, recover through a safe alternative, and continue within scope. Never silently abandon unfinished work.
+- Record the next concrete action and verified evidence in the existing status/handoff document when authorized; do not create a parallel backlog.
 - Work incrementally on feature/yandex-music-history unless explicitly instructed otherwise.
 - Keep PR #2 Open + Draft. Never merge it. Do not modify main, PR #1, or the base branch without explicit permission.
-- Preserve the original product specification, current app architecture, data integrity, Room migrations, CSV import semantics, and backup/restore guarantees.
+- Preserve the original specification, app architecture, data integrity, Room migrations, CSV semantics, and backup/restore guarantees.
 - Do not claim a feature, test, build, device check, or artifact is complete without direct evidence.
-- Do not stop merely because a response has been sent or one stage has ended. Continue while useful authorized work and functioning tools remain available; stop only under the conditions in the continuity protocol.
+- A response or completed subtask is not, by itself, a stop condition. Stop only under the protocol's explicit stop conditions.
 
 ## Scope discipline
 Make the smallest compatible change that advances the original specification. Do not rewrite the application, introduce a parallel architecture, or weaken tests/data guarantees to obtain a green build. Treat the user's current file/path allowlist as a hard boundary. Do not expand scope to adjacent cleanup, formatting, dependency updates, documentation, or refactoring without authorization.
