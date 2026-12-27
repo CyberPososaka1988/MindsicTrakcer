@@ -100,6 +100,83 @@ interface ListeningEventDao {
     """)
     suspend fun getForPeriod(startDate: String, endDate: String): List<ListeningEventEntity>
 
+
+    @Query("""
+        WITH RECURSIVE filtered_events AS (
+            SELECT * FROM listening_events
+            WHERE :startDate IS NULL OR occurred_date BETWEEN :startDate AND :endDate
+        ),
+        artist_tokens(name, remainder) AS (
+            SELECT '', artist || ',' FROM filtered_events WHERE TRIM(artist) <> ''
+            UNION ALL
+            SELECT TRIM(SUBSTR(remainder, 0, INSTR(remainder, ','))),
+                   SUBSTR(remainder, INSTR(remainder, ',') + 1)
+            FROM artist_tokens WHERE remainder <> ''
+        )
+        SELECT (SELECT COUNT(*) FROM filtered_events) AS totalEvents,
+               (SELECT COUNT(DISTINCT COALESCE(track_id, track_title || '|' || artist)) FROM filtered_events) AS uniqueTracks,
+               (SELECT COUNT(DISTINCT name) FROM artist_tokens WHERE TRIM(name) <> '') AS uniqueArtists
+    """)
+    fun observeOverviewForPeriod(startDate: String?, endDate: String?): Flow<ListeningOverview>
+
+    @Query("""
+        WITH RECURSIVE filtered_events AS (
+            SELECT * FROM listening_events
+            WHERE (:startDate IS NULL OR occurred_date BETWEEN :startDate AND :endDate)
+        ),
+        artist_tokens(name, remainder) AS (
+            SELECT '', artist || ',' FROM filtered_events WHERE TRIM(artist) <> ''
+            UNION ALL
+            SELECT TRIM(SUBSTR(remainder, 0, INSTR(remainder, ','))),
+                   SUBSTR(remainder, INSTR(remainder, ',') + 1)
+            FROM artist_tokens WHERE remainder <> ''
+        )
+        SELECT name AS label, NULL AS artist, COUNT(*) AS eventCount
+        FROM artist_tokens
+        WHERE TRIM(name) <> ''
+        GROUP BY name
+        ORDER BY eventCount DESC, label COLLATE NOCASE ASC
+        LIMIT :limit
+    """)
+    fun observeTopArtistsForPeriod(startDate: String?, endDate: String?, limit: Int = 10): Flow<List<MusicRank>>
+
+    @Query("""
+        SELECT track_title AS label, artist AS artist, COUNT(*) AS eventCount
+        FROM listening_events
+        WHERE (:startDate IS NULL OR occurred_date BETWEEN :startDate AND :endDate)
+        GROUP BY track_title, artist
+        ORDER BY eventCount DESC, label COLLATE NOCASE ASC
+        LIMIT :limit
+    """)
+    fun observeTopTracksForPeriod(startDate: String?, endDate: String?, limit: Int = 10): Flow<List<MusicRank>>
+
+    @Query("""
+        SELECT occurred_date AS day, COUNT(*) AS eventCount
+        FROM listening_events
+        WHERE occurred_date IS NOT NULL
+          AND (:startDate IS NULL OR occurred_date BETWEEN :startDate AND :endDate)
+        GROUP BY occurred_date
+        ORDER BY occurred_date DESC
+        LIMIT :limit
+    """)
+    fun observeDailyActivityForPeriod(startDate: String?, endDate: String?, limit: Int = 30): Flow<List<DailyListeningCount>>
+
+    @Query("""
+        SELECT m.day AS day, m.eventCount AS eventCount,
+               AVG(e.mood) AS averageMood, AVG(e.energy) AS averageEnergy, AVG(e.stress) AS averageStress
+        FROM (
+            SELECT occurred_date AS day, COUNT(*) AS eventCount
+            FROM listening_events
+            WHERE occurred_date IS NOT NULL
+              AND (:startDate IS NULL OR occurred_date BETWEEN :startDate AND :endDate)
+            GROUP BY occurred_date
+        ) AS m
+        INNER JOIN mood_entries AS e ON substr(e.occurred_at_local, 1, 10) = m.day
+        GROUP BY m.day, m.eventCount
+        ORDER BY m.day DESC
+    """)
+    fun observeMoodMusicDaysForPeriod(startDate: String?, endDate: String?): Flow<List<MoodMusicDay>>
+
     @Query("SELECT COUNT(*) FROM listening_events")
     fun observeCount(): Flow<Int>
 
