@@ -17,7 +17,7 @@ For a new work session, read only:
 - [Technical specification v2](TECHNICAL_SPECIFICATION_V2.md) and the original specification — when requirements or acceptance criteria are involved. The original specification is not present on every branch; verify its canonical branch/location rather than assuming a local copy exists.
 - [Data model](DATA_MODEL.md) — when changing Room, CSV identity or time interpretation.
 - [Yandex Music integration](YANDEX_MUSIC_INTEGRATION.md) — when changing the adapter or sync behavior.
-- [Architecture decision record](ADR-0001-room-storage-and-csv-identity.md) — when a task touches the recorded Room/storage decision.
+- [Architecture decision record](ADR-0001-storage-and-source-integrity.md) — when a task touches the recorded Room/storage decision.
 - [Known failures and limitations](KNOWN_FAILURES.md) — when diagnosing a previously observed failure.
 - [Final audit and completion plan](FINAL_AUDIT_AND_COMPLETION_PLAN.md) — when tracing original-spec coverage or reviewing the full acceptance matrix.
 
