@@ -6,7 +6,6 @@ import com.mindsictrakcer.app.data.db.ListeningEventEntity
 import com.mindsictrakcer.app.data.db.MindsicDatabase
 import com.mindsictrakcer.app.data.settings.SettingsRepository
 import androidx.test.core.app.ApplicationProvider
-import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -23,9 +22,7 @@ class DatabaseBackupRoundTripInstrumentedTest {
     @Test
     fun exportRestorePreservesRowsAndSettingsAndRecoversInterruptedSwap() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        val testContext = InstrumentationRegistry.getInstrumentation().context
         val backupUri = Uri.parse("content://" + BackupTestProvider.AUTHORITY + "/backup.zip")
-        val backupFile = BackupTestProvider.file(testContext)
         val settings = SettingsRepository(context)
         val databaseFile = context.getDatabasePath(MindsicDatabase.DATABASE_NAME)
         val databaseDirectory = databaseFile.parentFile ?: error("Database directory is unavailable.")
@@ -38,8 +35,9 @@ class DatabaseBackupRoundTripInstrumentedTest {
             database.listeningEventDao().insertIgnore(listOf(event("event-a", 1L)))
 
             DatabaseBackupManager.export(context, database, backupUri)
-            assertTrue("Export did not create the provider backup file: ${backupFile.absolutePath}", backupFile.isFile)
-            assertTrue("Export created an empty backup archive.", backupFile.length() > 0L)
+            val exportedArchive = context.contentResolver.openInputStream(backupUri)?.use { it.readBytes() }
+            assertTrue("Export did not make the backup archive readable through its destination URI.", exportedArchive != null)
+            assertTrue("Export created an empty backup archive.", exportedArchive?.isNotEmpty() == true)
 
             database.listeningEventDao().insertIgnore(listOf(event("event-b", 2L)))
             settings.setSyncInterval("06:00:00")
@@ -97,7 +95,7 @@ class DatabaseBackupRoundTripInstrumentedTest {
             restoreTempFile.delete()
             File(restoreTempFile.path + "-wal").delete()
             File(restoreTempFile.path + "-shm").delete()
-            backupFile.delete()
+            context.contentResolver.delete(backupUri, null, null)
             settings.setSyncInterval(SettingsRepository.DEFAULT_SYNC_INTERVAL)
         }
     }
