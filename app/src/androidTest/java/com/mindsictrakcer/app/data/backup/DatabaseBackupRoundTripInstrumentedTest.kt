@@ -15,7 +15,12 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
 import java.io.File
+import java.util.zip.ZipEntry
+import java.util.zip.ZipInputStream
+import java.util.zip.ZipOutputStream
 
 @RunWith(AndroidJUnit4::class)
 class DatabaseBackupRoundTripInstrumentedTest {
@@ -60,7 +65,53 @@ class DatabaseBackupRoundTripInstrumentedTest {
                     .map { it.id }
             )
 
+            val originalArchive = requireNotNull(exportedArchive)
+            val corruptedArchive = ByteArrayOutputStream()
+            ZipInputStream(ByteArrayInputStream(originalArchive)).use { sourceZip ->
+                ZipOutputStream(corruptedArchive).use { targetZip ->
+                    while (true) {
+                        val entry = sourceZip.nextEntry ?: break
+                        val entryBytes = sourceZip.readBytes()
+                        targetZip.putNextEntry(ZipEntry(entry.name))
+                        if (entry.name == "mindsic.db") {
+                            val corruptedBytes = entryBytes.copyOf()
+                            corruptedBytes[0] = (corruptedBytes[0].toInt() xor 0x01).toByte()
+                            targetZip.write(corruptedBytes)
+                        } else {
+                            targetZip.write(entryBytes)
+                        }
+                        targetZip.closeEntry()
+                        sourceZip.closeEntry()
+                    }
+                }
+            }
+            context.contentResolver.openOutputStream(backupUri, "w")?.use {
+                it.write(corruptedArchive.toByteArray())
+            } ?: error("Unable to replace the test archive with its corrupted copy.")
+
+            var refusedCorruptedRestore: Exception? = null
+            try {
+                DatabaseBackupManager.restore(context, backupUri)
+            } catch (error: Exception) {
+                refusedCorruptedRestore = error
+            }
+            assertTrue(
+                "Restore accepted a database payload whose SHA-256 differs from the manifest.",
+                refusedCorruptedRestore is BackupException
+            )
+            assertArrayEquals("Rejected restore modified the existing rollback file.", sentinel, previousFile.readBytes())
+            assertEquals(
+                "Rejected restore changed the live database rows.",
+                listOf("event-a", "event-b"),
+                database.listeningEventDao()
+                    .getForPeriod("2026-12-26", "2026-12-26")
+                    .map { it.id }
+            )
+
             previousFile.delete()
+            context.contentResolver.openOutputStream(backupUri, "w")?.use {
+                it.write(originalArchive)
+            } ?: error("Unable to restore the original test archive.")
             val result = DatabaseBackupManager.restore(context, backupUri)
             assertTrue("Restore did not report success: $result", result.restored)
 
