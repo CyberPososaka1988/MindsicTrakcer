@@ -109,3 +109,34 @@ Push artifact: ID `17987709434`, ZIP size 19,978,363 bytes, SHA-256 `7609c28cc94
 - Release asset ID: `953297427`
 
 This remains a Debug APK, not a signed production Release. No physical-device validation is implied. The older Run #614/#615 and `beta-861f438b7d6a` records above are historical and remain preserved.
+
+
+## Latest verified revision — marker period comparisons
+
+The application/source revision `499783400a2473cabaf6320af93b6852f146aab2` was verified by both workflow events:
+
+| Run | Event | Run ID | Result |
+|---|---|---:|---|
+| #634 | push | 52156987916 | success |
+| #635 | pull_request | 52156994031 | success |
+
+Both passed AAR metadata validation, AndroidX/Compose dependency audit, JVM unit tests (including `MarkerPeriodComparisonEngineTest`), Android 36 Room migration instrumentation, API 28 and API 26 backup/restore instrumentation, Debug APK assembly and artifact upload. Push Run #634 additionally published the direct beta APK.
+
+Push artifacts:
+- `MindsicTrakcer-debug`: artifact ID `17995316730`, archive size 19,999,739 bytes.
+- `MindsicTrakcer-build-diagnostics`: artifact ID `17995422776`, archive size 97,510 bytes.
+
+PR artifacts:
+- `MindsicTrakcer-debug`: artifact ID `17995156755`, archive size 19,999,737 bytes.
+- `MindsicTrakcer-build-diagnostics`: artifact ID `17994648038`, archive size 99,259 bytes.
+
+### Direct APK published for this revision
+
+- Build commit: `499783400a2473cabaf6320af93b6852f146aab2`
+- Release tag: `beta-499783400a24`
+- File: `app-debug.apk`
+- Size: 20,801,310 bytes
+- SHA-256: `1dce928d7cb5d7ca22c11aa7c836a786a3aa6b802eb1c8a046fd14532f2d6ab6`
+- Direct download: https://github.com/CyberPososaka1988/MindsicTrakcer/releases/download/beta-499783400a24/app-debug.apk
+
+This is a Debug APK, not a signed production Release. Physical-device installation and behavior on TECNO CAMON 30 / TECNO CL6 are not verified.

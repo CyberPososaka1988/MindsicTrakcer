@@ -5,6 +5,7 @@
 ## Реестр аудитов
 
 | Дата | Тип проверки | Ветка | Проверенный commit SHA | Документ | Статус |
+| 2026-12-27 | Follow-up: marker-linked period comparisons | `feature/yandex-music-history` | `499783400a2473cabaf6320af93b6852f146aab2` | [TECHNICAL_AUDIT_2026-12-27_MARKER_PERIOD_COMPARISONS.md](TECHNICAL_AUDIT_2026-12-27_MARKER_PERIOD_COMPARISONS.md) | Calendar-day pre/post comparisons added without Room schema changes; unit tests and push #634 / PR #635 passed. Initial compile failure on commit `168c85e` corrected in `4997834`; recorded in KNOWN_FAILURES.md. |
 |---|---|---|---|---|---|
 | 2026-12-27 | Targeted follow-up: period analytics and configurable Dashboard status | `feature/yandex-music-history` | `d5790c1958ad4d95b8fc6891a7c001744d970a9b` | [TECHNICAL_AUDIT_2026-12-27_PERIOD_ANALYTICS_DASHBOARD_STATUS.md](TECHNICAL_AUDIT_2026-12-27_PERIOD_ANALYTICS_DASHBOARD_STATUS.md) | Проверены Room period queries, Music UI, DataStore dashboard config and tests; push #628 and PR #629 passed. Исправлены stale implementation claims; no source changes in this audit. |
 | 2026-12-26 | Первый комплексный аудит | `feature/yandex-music-history` | `7e51f9fee8c81cdc76e748292a00980ad472daf1` | [TECHNICAL_AUDIT_2026-12-26.md](TECHNICAL_AUDIT_2026-12-26.md) | Сохранён; статический анализ и проверка доступного CI. Не является проверкой на физическом устройстве. |

@@ -2,7 +2,7 @@
   "schema_version": 1,
   "updated_at": "2026-12-27",
   "branch": "feature/yandex-music-history",
-  "head_sha": "d5790c1958ad4d95b8fc6891a7c001744d970a9b",
+  "head_sha": "499783400a2473cabaf6320af93b6852f146aab2",
   "head_sha_semantics": "Last CI-verified repository commit. application_source_sha identifies the last commit changing app source; later documentation-only commits may advance repository HEAD.",
   "pull_request": {
     "number": 2,
@@ -11,35 +11,36 @@
     "merged": false,
     "head": "feature/yandex-music-history",
     "base": "fix/androidx-api36-aar-metadata",
-    "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/pull/2"
+    "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/pull/2",
+    "head_sha": "499783400a2473cabaf6320af93b6852f146aab2"
   },
   "ci": {
     "workflow": "MindsicTrakcer Android Build",
     "workflow_file": ".github/workflows/android.yml",
     "latest_verified_runs": [
       {
-        "run_number": 628,
-        "run_id": 52137944636,
+        "run_number": 634,
+        "run_id": 52156987916,
         "event": "push",
         "status": "completed",
         "conclusion": "success",
-        "head_sha": "d5790c1958ad4d95b8fc6891a7c001744d970a9b",
-        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52137944636"
+        "head_sha": "499783400a2473cabaf6320af93b6852f146aab2",
+        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52156987916"
       },
       {
-        "run_number": 629,
-        "run_id": 52137949969,
+        "run_number": 635,
+        "run_id": 52156994031,
         "event": "pull_request",
         "status": "completed",
         "conclusion": "success",
-        "head_sha": "d5790c1958ad4d95b8fc6891a7c001744d970a9b",
-        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52137949969"
+        "head_sha": "499783400a2473cabaf6320af93b6852f146aab2",
+        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52156994031"
       }
     ],
     "verified_steps": [
       "AAR metadata audit",
       "AndroidX/Compose dependency audit",
-      "JVM unit tests",
+      "JVM unit tests including MarkerPeriodComparisonEngineTest",
       "Android 36 Room migration instrumentation using authentic historical v1 Room model",
       "Android 28 backup/restore instrumentation including legacy DB+WAL snapshot, five-stage crash recovery and isolated app-data sandbox restore",
       "Android 26 backup/restore instrumentation including legacy DB+WAL snapshot, five-stage crash recovery and isolated app-data sandbox restore",
@@ -49,42 +50,79 @@
     ],
     "artifacts": [
       {
-        "run_number": 628,
+        "run_number": 634,
         "event": "push",
-        "artifact_id": 17987709434,
+        "artifact_id": 17995316730,
         "artifact_name": "MindsicTrakcer-debug",
-        "artifact_archive_size_bytes": 19978363,
-        "sha256": "7609c28cc94388945a71ba3f6aeef799b24790d3eaff929caa635410a39b4c2a",
-        "expires_at": "2027-01-10T16:42:33Z"
+        "artifact_archive_size_bytes": 19999739,
+        "sha256": null,
+        "expires_at": "2027-01-10T19:15:32Z"
       },
       {
-        "run_number": 628,
+        "run_number": 634,
         "event": "push",
-        "artifact_id": 17987863530,
+        "artifact_id": 17995422776,
         "artifact_name": "MindsicTrakcer-build-diagnostics",
-        "artifact_archive_size_bytes": 96547,
-        "sha256": "aa6a59f7c10939efbb4594ba62fafad018a2330c8ec86442857846d2d8af555d",
-        "expires_at": "2027-01-10T16:42:31Z"
+        "artifact_archive_size_bytes": 97510,
+        "sha256": null,
+        "expires_at": "2027-01-10T19:15:31Z"
+      },
+      {
+        "run_number": 635,
+        "event": "pull_request",
+        "artifact_id": 17995156755,
+        "artifact_name": "MindsicTrakcer-debug",
+        "artifact_archive_size_bytes": 19999737,
+        "sha256": null,
+        "expires_at": "2027-01-10T19:14:13Z"
+      },
+      {
+        "run_number": 635,
+        "event": "pull_request",
+        "artifact_id": 17994648038,
+        "artifact_name": "MindsicTrakcer-build-diagnostics",
+        "artifact_archive_size_bytes": 99259,
+        "sha256": null,
+        "expires_at": "2027-01-10T19:14:12Z"
       }
     ],
-    "latest_attempts": []
+    "latest_attempts": [
+      {
+        "run_number": 633,
+        "run_id": 52156682764,
+        "event": "pull_request",
+        "status": "completed",
+        "conclusion": "failure",
+        "head_sha": "168c85e74156e30cbf65049f775b62bc967a5896",
+        "resolved_by": "499783400a2473cabaf6320af93b6852f146aab2"
+      },
+      {
+        "run_number": 632,
+        "run_id": 52156678513,
+        "event": "push",
+        "status": "completed",
+        "conclusion": "failure",
+        "head_sha": "168c85e74156e30cbf65049f775b62bc967a5896",
+        "resolved_by": "499783400a2473cabaf6320af93b6852f146aab2"
+      }
+    ]
   },
   "last_verified_build": {
     "variant": "debug",
-    "repository_sha": "d5790c1958ad4d95b8fc6891a7c001744d970a9b",
-    "application_source_sha": "d5790c1958ad4d95b8fc6891a7c001744d970a9b",
-    "workflow_run_id": 52137944636,
-    "workflow_run_number": 628,
+    "repository_sha": "499783400a2473cabaf6320af93b6852f146aab2",
+    "application_source_sha": "499783400a2473cabaf6320af93b6852f146aab2",
+    "workflow_run_id": 52156987916,
+    "workflow_run_number": 634,
     "event": "push",
-    "artifact_id": 17987709434,
+    "artifact_id": 17995316730,
     "artifact_name": "MindsicTrakcer-debug",
-    "artifact_archive_size_bytes": 19978363,
-    "artifact_sha256": "7609c28cc94388945a71ba3f6aeef799b24790d3eaff929caa635410a39b4c2a",
-    "apk_release_tag": "beta-d5790c1958ad",
+    "artifact_archive_size_bytes": 19999739,
+    "artifact_sha256": null,
+    "apk_release_tag": "beta-499783400a24",
     "apk_file": "app-debug.apk",
-    "apk_size_bytes": 20784926,
-    "apk_sha256": "3e92d316d5916653e09753e28b093922958f943d75492e9636d16a771f997ca3",
-    "apk_url": "https://github.com/CyberPososaka1988/MindsicTrakcer/releases/download/beta-d5790c1958ad/app-debug.apk",
+    "apk_size_bytes": 20801310,
+    "apk_sha256": "1dce928d7cb5d7ca22c11aa7c836a786a3aa6b802eb1c8a046fd14532f2d6ab6",
+    "apk_url": "https://github.com/CyberPososaka1988/MindsicTrakcer/releases/download/beta-499783400a24/app-debug.apk",
     "raw_release_published": true,
     "production_signed_release": false
   },
@@ -101,7 +139,7 @@
     "android_build_tools": "36.0.0",
     "gradle_wrapper_present": false
   },
-  "next_step": "Continue original-spec product work without reimplementing verified period-based Music analytics or the existing configurable Dashboard. Highest-value remaining work: broader cross-domain Insights Engine with transparent provenance/stability, marker-linked period comparisons, richer experiment scenarios and reporting. Preserve all existing data contracts. Exported Room schema snapshots, deterministic low-level filesystem failure injection, physical two-device transfer and TECNO CL6 / Android 16 validation remain outstanding.",
+  "next_step": "Continue original-spec product work without reimplementing verified period-based Music analytics, configurable Dashboard or marker-linked period comparisons. Highest-value remaining work: broader cross-domain Insights Engine with transparent provenance/stability, marker-linked insight overlays, richer experiment scenarios and reporting. Preserve all existing data contracts. Exported Room schema snapshots, deterministic low-level filesystem failure injection, physical two-device transfer and TECNO CL6 / Android 16 validation remain outstanding.",
   "blockers": [
     "No Gradle Wrapper; local builds require installed Gradle 8.13, JDK 17 and Android SDK 36.",
     "Physical device validation on TECNO CAMON 30 / TECNO CL6 with Android 16 is not verified.",
@@ -109,25 +147,25 @@
     "Individual low-level filesystem rename/delete failures are not deterministically injected; five durable restore interruption stages are covered.",
     "Historical Room v1 entity evidence is reconstructed from original source commit 90c274110839331b0d44e761decb8c4c38a9092b and validated by Room; exported schema snapshots remain outstanding."
   ],
-  "scope_note": "Snapshot describes the last CI-verified application/source revision and its evidence. Documentation commits can advance branch HEAD without changing application source. Always verify the live branch ref, PR and Actions records before relying on this snapshot.",
+  "scope_note": "Snapshot records the latest CI-verified application/source revision and its evidence. Documentation-only commits may advance repository HEAD without changing application source. Always verify the live branch ref, PR and Actions records before relying on this snapshot.",
   "latest_ci_build": {
     "variant": "debug",
-    "repository_sha": "d5790c1958ad4d95b8fc6891a7c001744d970a9b",
-    "application_source_sha": "d5790c1958ad4d95b8fc6891a7c001744d970a9b",
-    "workflow_run_id": 52137944636,
-    "workflow_run_number": 628,
+    "repository_sha": "499783400a2473cabaf6320af93b6852f146aab2",
+    "application_source_sha": "499783400a2473cabaf6320af93b6852f146aab2",
+    "workflow_run_id": 52156987916,
+    "workflow_run_number": 634,
     "event": "push",
-    "artifact_id": 17987709434,
+    "artifact_id": 17995316730,
     "artifact_name": "MindsicTrakcer-debug",
-    "artifact_archive_size_bytes": 19978363,
-    "artifact_sha256": "7609c28cc94388945a71ba3f6aeef799b24790d3eaff929caa635410a39b4c2a",
-    "apk_release_tag": "beta-d5790c1958ad",
+    "artifact_archive_size_bytes": 19999739,
+    "artifact_sha256": null,
+    "apk_release_tag": "beta-499783400a24",
     "apk_file": "app-debug.apk",
-    "apk_size_bytes": 20784926,
-    "apk_sha256": "3e92d316d5916653e09753e28b093922958f943d75492e9636d16a771f997ca3",
-    "apk_url": "https://github.com/CyberPososaka1988/MindsicTrakcer/releases/download/beta-d5790c1958ad/app-debug.apk",
+    "apk_size_bytes": 20801310,
+    "apk_sha256": "1dce928d7cb5d7ca22c11aa7c836a786a3aa6b802eb1c8a046fd14532f2d6ab6",
+    "apk_url": "https://github.com/CyberPososaka1988/MindsicTrakcer/releases/download/beta-499783400a24/app-debug.apk",
     "raw_release_published": true,
     "production_signed_release": false
   },
-  "application_source_sha": "d5790c1958ad4d95b8fc6891a7c001744d970a9b"
+  "application_source_sha": "499783400a2473cabaf6320af93b6852f146aab2"
 }

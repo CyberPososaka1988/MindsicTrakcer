@@ -21,6 +21,26 @@ Cause: the test asserted that the archive existed under the instrumentation APK'
 
 Correction: commit `2950037f0c60615dd3c4970047d97e084f99dc7f` changed the test to read the exported bytes through `ContentResolver.openInputStream(backupUri)` and delete the test archive through the provider URI. Push Run #526 and PR Run #527 passed on `53d76f4f80ba857c0da24d138ab03c989308db9d`. Runs #530/#531 passed the strengthened tamper-rejection and CSV Room round-trip tests on application source SHA `660f398b2ac765541679583a33e473a1524c6566`; latest repository-level confirmation is Runs #534/#535 on documentation-only SHA `8e72a603d723d493f6f5df9f8f83c521230e2908`.
 
+## Resolved Kotlin compilation failure — marker comparison collection receiver
+
+| Run | Source SHA | Event | Terminal result | Job / step |
+|---|---|---|---|---|
+| [#632](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52156678513) | `168c85e74156e30cbf65049f775b62bc967a5896` | push | failure | Job `161279857515`, step `Run unit tests`; `:app:compileDebugKotlin` failed. |
+| [#633](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52156682764) | `168c85e74156e30cbf65049f775b62bc967a5896` | pull_request | failure | Job `161279871522`, step `Run unit tests`; `:app:compileDebugKotlin` failed. |
+
+Exact compiler excerpt from the job logs:
+
+```
+e: file:///home/runner/work/MindsicTrakcer/MindsicTrakcer/app/src/main/java/com/mindsictrakcer/app/domain/markers/MarkerPeriodComparisonEngine.kt:78:40 Unresolved reference. None of the following candidates is applicable because of a receiver type mismatch:
+fun List<Double>.averageOrNull(): Double?
+e: file:///home/runner/work/MindsicTrakcer/MindsicTrakcer/app/src/main/java/com/mindsictrakcer/app/domain/markers/MarkerPeriodComparisonEngine.kt:79:38 Unresolved reference. None of the following candidates is applicable because of a receiver type mismatch:
+fun List<Double>.averageOrNull(): Double?
+```
+
+Cause: `filterKeys(...).values` is a `Collection<Double>`, while the helper extension accepted only `List<Double>`. This prevented Kotlin compilation before tests could run.
+
+Correction: commit `499783400a2473cabaf6320af93b6852f146aab2` changed the helper receiver to `Collection<Double>`. Verification: push Run #634 and PR Run #635 both passed the complete workflow, including JVM unit tests, Android 36 migration instrumentation, API 28/26 backup/restore instrumentation and Debug APK assembly. This failure is resolved.
+
 ## Observed CI cancellations
 
 | Run | Source SHA | Event | Terminal result | Evidence / interpretation |
