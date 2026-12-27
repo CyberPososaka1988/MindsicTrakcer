@@ -654,6 +654,114 @@ class DatabaseBackupRoundTripInstrumentedTest {
         }
     }
 
+
+    @Test
+    fun restoreRecoversFromInjectedProcessDeathAtEveryDurableSwapBoundary() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val backupUri = Uri.parse("content://" + BackupTestProvider.AUTHORITY + "/fault-injection-backup.zip")
+        val settings = SettingsRepository(context)
+        val databaseFile = context.getDatabasePath(MindsicDatabase.DATABASE_NAME)
+        val databaseDirectory = databaseFile.parentFile ?: error("Database directory is unavailable.")
+        val previousFile = File(databaseDirectory, MindsicDatabase.DATABASE_NAME + ".previous")
+        val restoreTempFile = File(databaseDirectory, MindsicDatabase.DATABASE_NAME + ".restore.tmp")
+        val markerFile = File(databaseDirectory, MindsicDatabase.DATABASE_NAME + ".restore-settings.json")
+        val markerTempFile = File(databaseDirectory, MindsicDatabase.DATABASE_NAME + ".restore-settings.tmp")
+        val stages = listOf(
+            RestoreStage.AFTER_RECOVERY_MARKER_STAGED,
+            RestoreStage.AFTER_CURRENT_MOVED_TO_PREVIOUS,
+            RestoreStage.AFTER_REPLACEMENT_INSTALLED,
+            RestoreStage.AFTER_ROOM_VALIDATED,
+            RestoreStage.AFTER_SETTINGS_APPLIED
+        )
+
+        fun clearDatabaseState() {
+            MindsicDatabase.closeForRestore()
+            context.deleteDatabase(MindsicDatabase.DATABASE_NAME)
+            listOf(
+                File(databaseFile.path + "-wal"),
+                File(databaseFile.path + "-shm"),
+                File(databaseFile.path + "-journal"),
+                previousFile,
+                restoreTempFile,
+                File(restoreTempFile.path + "-wal"),
+                File(restoreTempFile.path + "-shm"),
+                File(restoreTempFile.path + "-journal"),
+                markerFile,
+                markerTempFile
+            ).forEach { file ->
+                if (file.exists()) file.delete()
+            }
+        }
+
+        try {
+            clearDatabaseState()
+            settings.setSyncInterval("12:00:00")
+            settings.setDashboardWidgets(listOf(DashboardWidget.SOURCES))
+            val backupDatabase = MindsicDatabase.get(context)
+            backupDatabase.listeningEventDao().insertIgnore(listOf(event("backup-event", 1L)))
+            DatabaseBackupManager.export(context, backupDatabase, backupUri)
+            clearDatabaseState()
+
+            stages.forEachIndexed { index, stage ->
+                settings.setSyncInterval("06:00:00")
+                settings.setDashboardWidgets(listOf(DashboardWidget.SUMMARY))
+                val liveDatabase = MindsicDatabase.get(context)
+                liveDatabase.listeningEventDao().insertIgnore(listOf(event("live-event-$index", 2L)))
+
+                var crashInjected = false
+                try {
+                    DatabaseBackupManager.restoreWithObserver(context, backupUri) { reached ->
+                        if (reached == stage) {
+                            crashInjected = true
+                            throw SimulatedProcessDeath()
+                        }
+                    }
+                } catch (_: SimulatedProcessDeath) {
+                    // Error deliberately bypasses restore's ordinary Exception rollback path.
+                }
+                assertTrue("Restore did not reach interruption boundary $stage.", crashInjected)
+
+                // A new Room singleton models a fresh process opening the on-disk recovery state.
+                MindsicDatabase.closeForRestore()
+                val recovered = MindsicDatabase.get(context)
+                val restoredIds = recovered.listeningEventDao()
+                    .getForPeriod("2026-12-26", "2026-12-26")
+                    .map { it.id }
+                val replacementWasInstalled = stage in listOf(
+                    RestoreStage.AFTER_REPLACEMENT_INSTALLED,
+                    RestoreStage.AFTER_ROOM_VALIDATED,
+                    RestoreStage.AFTER_SETTINGS_APPLIED
+                )
+                assertEquals(
+                    "Recovery selected the wrong database after $stage.",
+                    listOf(if (replacementWasInstalled) "backup-event" else "live-event-$index"),
+                    restoredIds
+                )
+                assertEquals(
+                    "Recovery applied the wrong sync interval after $stage.",
+                    if (replacementWasInstalled) "12:00:00" else "06:00:00",
+                    settings.syncInterval.first()
+                )
+                assertEquals(
+                    "Recovery applied the wrong dashboard configuration after $stage.",
+                    if (replacementWasInstalled) listOf(DashboardWidget.SOURCES) else listOf(DashboardWidget.SUMMARY),
+                    settings.dashboardWidgets.first()
+                )
+                assertFalse("Recovery left the rollback database after $stage.", previousFile.exists())
+                assertFalse("Recovery left the replacement temp file after $stage.", restoreTempFile.exists())
+                assertFalse("Recovery left the durable marker after $stage.", markerFile.exists())
+                assertFalse("Recovery left the temporary marker after $stage.", markerTempFile.exists())
+            }
+        } finally {
+            clearDatabaseState()
+            context.contentResolver.delete(backupUri, null, null)
+            settings.setSyncInterval(SettingsRepository.DEFAULT_SYNC_INTERVAL)
+            settings.setDashboardWidgets(DashboardWidgetConfig.DEFAULTS)
+        }
+    }
+
+    private class SimulatedProcessDeath : Error()
+
     private fun event(id: String, receivedAt: Long): ListeningEventEntity =
         ListeningEventEntity(
             id = id,
