@@ -23,25 +23,25 @@ class MindsicDatabaseMigrationInstrumentedTest {
         val configuration = SupportSQLiteOpenHelper.Configuration.builder(context)
             .name(databaseName)
             .callback(object : SupportSQLiteOpenHelper.Callback(1) {
-                override fun onCreate(database: SupportSQLiteDatabase) {
-                    database.execSQL(
+                override fun onCreate(db: SupportSQLiteDatabase) {
+                    db.execSQL(
                         "CREATE TABLE listening_events (" +
                             "id TEXT NOT NULL PRIMARY KEY, " +
                             "deduplication_key TEXT NOT NULL)"
                     )
-                    database.execSQL(
+                    db.execSQL(
                         "INSERT INTO listening_events (id, deduplication_key) VALUES ('row-1', 'same')"
                     )
-                    database.execSQL(
+                    db.execSQL(
                         "INSERT INTO listening_events (id, deduplication_key) VALUES ('row-2', 'same')"
                     )
-                    database.execSQL(
+                    db.execSQL(
                         "INSERT INTO listening_events (id, deduplication_key) VALUES ('row-3', 'unique')"
                     )
                 }
 
                 override fun onUpgrade(
-                    database: SupportSQLiteDatabase,
+                    db: SupportSQLiteDatabase,
                     oldVersion: Int,
                     newVersion: Int
                 ) = Unit
@@ -141,8 +141,8 @@ class MindsicDatabaseMigrationInstrumentedTest {
             val insert = "INSERT INTO listening_events " +
                 "(id, track_title, artist, source, received_at_epoch_ms, deduplication_key, event_time_precision) " +
                 "VALUES (?, ?, ?, ?, ?, ?, ?)"
-            legacy.execSQL(insert, arrayOf("legacy-1", "Track", "Artist", "Yandex", 1000L, "same", "DAY_ONLY"))
-            legacy.execSQL(insert, arrayOf("legacy-2", "Track", "Artist", "Yandex", 2000L, "same", "DAY_ONLY"))
+            legacy.execSQL(insert, arrayOf<Any?>("legacy-1", "Track", "Artist", "Yandex", 1000L, "same", "DAY_ONLY"))
+            legacy.execSQL(insert, arrayOf<Any?>("legacy-2", "Track", "Artist", "Yandex", 2000L, "same", "DAY_ONLY"))
             legacy.version = 1
         } finally {
             legacy.close()
