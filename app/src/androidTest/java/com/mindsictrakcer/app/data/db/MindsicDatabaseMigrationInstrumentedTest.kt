@@ -2,6 +2,7 @@ package com.mindsictrakcer.app.data.db
 
 import android.content.Context
 import android.database.sqlite.SQLiteConstraintException
+import androidx.room.Room
 import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.sqlite.db.SupportSQLiteOpenHelper
 import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
@@ -12,6 +13,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import kotlinx.coroutines.runBlocking
 import java.util.UUID
 
 @RunWith(AndroidJUnit4::class)
@@ -101,6 +103,125 @@ class MindsicDatabaseMigrationInstrumentedTest {
             assertEquals(4, rowCount(database))
         } finally {
             helper.close()
+            context.deleteDatabase(databaseName)
+        }
+    }
+
+    @Test
+    fun historicalRoomV1ModelFromInitialSourceCommitMigratesAndValidatesV2() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val databaseName = "historical-room-v1-" + UUID.randomUUID().toString() + ".db"
+
+        val legacy = Room.databaseBuilder(
+            context,
+            HistoricalMindsicDatabaseV1::class.java,
+            databaseName
+        ).allowMainThreadQueries().build()
+
+        try {
+            legacy.listeningEventDao().insert(
+                listOf(
+                    HistoricalListeningEventV1Entity(
+                        id = "historical-legacy-1",
+                        trackId = "track-1",
+                        trackTitle = "Historical track",
+                        artist = "Historical artist",
+                        album = null,
+                        genre = null,
+                        occurredAtEpochMs = null,
+                        occurredDate = "2026-12-26",
+                        trackDurationMs = null,
+                        playedDurationMs = null,
+                        source = "yandex",
+                        receivedAtEpochMs = 1_000L,
+                        deduplicationKey = "same-legacy-key",
+                        eventTimePrecision = "DAY_ONLY"
+                    ),
+                    HistoricalListeningEventV1Entity(
+                        id = "historical-legacy-2",
+                        trackId = "track-1",
+                        trackTitle = "Historical track",
+                        artist = "Historical artist",
+                        album = null,
+                        genre = null,
+                        occurredAtEpochMs = null,
+                        occurredDate = "2026-12-26",
+                        trackDurationMs = null,
+                        playedDurationMs = null,
+                        source = "yandex",
+                        receivedAtEpochMs = 2_000L,
+                        deduplicationKey = "same-legacy-key",
+                        eventTimePrecision = "DAY_ONLY"
+                    )
+                )
+            )
+
+            var legacyIdentityHash: String? = null
+            legacy.openHelper.readableDatabase.query(
+                "SELECT identity_hash FROM room_master_table WHERE id = 42"
+            ).use { cursor ->
+                if (cursor.moveToFirst()) legacyIdentityHash = cursor.getString(0)
+            }
+            assertTrue("The historical v1 fixture was not created as a Room database.", !legacyIdentityHash.isNullOrBlank())
+        } finally {
+            legacy.close()
+        }
+
+        val migrated = Room.databaseBuilder(
+            context,
+            MindsicDatabase::class.java,
+            databaseName
+        ).addMigrations(MindsicDatabase.MIGRATION_1_2)
+            .allowMainThreadQueries()
+            .build()
+
+        try {
+            val opened = migrated.openHelper.writableDatabase
+            assertEquals("Historical Room v1 database did not migrate to v2.", 2, opened.version)
+
+            val rows = mutableListOf<Pair<String, String>>()
+            opened.query(
+                "SELECT id, deduplication_key FROM listening_events ORDER BY rowid"
+            ).use { cursor ->
+                while (cursor.moveToNext()) {
+                    rows += cursor.getString(0) to cursor.getString(1)
+                }
+            }
+            assertEquals(2, rows.size)
+            assertEquals(
+                listOf("historical-legacy-1", "historical-legacy-2"),
+                rows.map { it.first }
+            )
+            assertEquals(
+                listOf("same-legacy-key", "same-legacy-key#migration-preserved:2"),
+                rows.map { it.second }
+            )
+
+            var migratedIdentityHash: String? = null
+            opened.query(
+                "SELECT identity_hash FROM room_master_table WHERE id = 42"
+            ).use { cursor ->
+                if (cursor.moveToFirst()) migratedIdentityHash = cursor.getString(0)
+            }
+            assertTrue(
+                "Room did not persist a v2 identity hash after the historical migration.",
+                !migratedIdentityHash.isNullOrBlank()
+            )
+
+            var uniqueIndexFound = false
+            opened.query("PRAGMA index_list('listening_events')").use { cursor ->
+                while (cursor.moveToNext()) {
+                    if (
+                        cursor.getString(1) == "index_listening_events_deduplication_key" &&
+                        cursor.getInt(2) == 1
+                    ) {
+                        uniqueIndexFound = true
+                    }
+                }
+            }
+            assertTrue("The v2 unique deduplication index is missing.", uniqueIndexFound)
+        } finally {
+            migrated.close()
             context.deleteDatabase(databaseName)
         }
     }
