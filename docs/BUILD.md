@@ -39,30 +39,29 @@ These commands are the repository's current Gradle task interface; no local exec
 
 ## CI workflow
 
-Workflow: [MindsicTrakcer Android Build](../.github/workflows/android.yml)
+Workflow file: `.github/workflows/android.yml` (the current file is `android.yml`; do not look for the obsolete name `android-apk.yml`).
 
 The workflow runs AAR metadata validation, AndroidX/Compose dependency audit, `:app:testDebugUnitTest`, Android 36 emulator instrumentation via `:app:connectedDebugAndroidTest`, `:app:assembleDebug`, and uploads the Debug APK artifact. A push to `feature/yandex-music-history` also publishes the raw Debug APK as a prerelease asset. Pull-request runs do not execute the publish job.
 
 ### Latest verified repository revision
 
-Repository and application/source commit: `f73ea95b40f7317f4fdd2bf41e2f34614e38f48d`.
+Repository and application/source commit: `e1b2ea856c11a6ca027f9f76b317ba00bc676bcd`.
 
 | Run | Event | Terminal result | Debug artifact |
 |---|---|---|---|
-| [#540](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52081995898) | push | success | ID `17965342452`, ZIP size 19,942,417 bytes; expires 2027-01-10 08:41:12 UTC |
-| [#541](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52082000856) | pull_request | success | Build and test job passed; artifact upload completed; publication job correctly skipped |
+| [#548](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52088675603) | push | success | ID `17967652479`, ZIP size 19,964,105 bytes |
+| [#549](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52088681702) | pull_request | success | ID `17966974775`, ZIP size 19,964,107 bytes; publication correctly skipped |
 
-Both runs completed AAR metadata validation, AndroidX/Compose audit, JVM unit tests, Android 36 emulator instrumentation (3 tests, including Room migration and backup/restore scenarios), Debug APK assembly and artifact upload. The push run also completed direct beta publication.
+Both runs completed AAR metadata validation, AndroidX/Compose audit, JVM unit tests, Android 36 emulator instrumentation (4 tests, including Room migration and backup/restore validation), Debug APK assembly and artifact upload. The push run also completed direct beta publication.
 
 ### Published APK evidence
 
 - File: `app-debug.apk`
-- Repository/application source commit: `f73ea95b40f7317f4fdd2bf41e2f34614e38f48d`
-- Release tag: `beta-f73ea95b40f7`
-- Asset ID: `950781944`
-- Size: `20,735,774` bytes
-- SHA-256: `a43f59f5fb0358b9e8d0d80c8dcd4fbdb94959ce3cb2990d32cdaedeb149e063`
-- Download: [app-debug.apk](https://github.com/CyberPososaka1988/MindsicTrakcer/releases/download/beta-f73ea95b40f7/app-debug.apk)
+- Repository/application source commit: `e1b2ea856c11a6ca027f9f76b317ba00bc676bcd`
+- Release tag: `beta-e1b2ea856c11`
+- Size: `20,768,542` bytes
+- SHA-256: `29618efa81fac067f0ed093817ee1cf9cf64f16cdda5a93d5a6945d6e0e5a5ec`
+- Download: [app-debug.apk](https://github.com/CyberPososaka1988/MindsicTrakcer/releases/download/beta-e1b2ea856c11/app-debug.apk)
 
 This is a **Debug APK**, not a signed production Release APK. CI artifact ZIP size is not the APK file size. Do not substitute the artifact archive's size for the APK size.
 
