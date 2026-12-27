@@ -2,7 +2,7 @@
   "schema_version": 1,
   "updated_at": "2026-12-27",
   "branch": "feature/yandex-music-history",
-  "head_sha": "f73ea95b40f7317f4fdd2bf41e2f34614e38f48d",
+  "head_sha": "e1b2ea856c11a6ca027f9f76b317ba00bc676bcd",
   "head_sha_semantics": "Last CI-verified application/source commit represented by the build evidence below. Documentation-only commits may subsequently advance the live branch HEAD; always read the live branch ref and PR head before operations.",
   "pull_request": {
     "number": 2,
@@ -18,50 +18,77 @@
     "workflow_file": ".github/workflows/android.yml",
     "latest_verified_runs": [
       {
-        "run_number": 540,
-        "run_id": 52081995898,
+        "run_number": 548,
+        "run_id": 52088675603,
         "event": "push",
         "status": "completed",
         "conclusion": "success",
-        "head_sha": "f73ea95b40f7317f4fdd2bf41e2f34614e38f48d",
-        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52081995898"
+        "head_sha": "e1b2ea856c11a6ca027f9f76b317ba00bc676bcd",
+        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52088675603"
       },
       {
-        "run_number": 541,
-        "run_id": 52082000856,
+        "run_number": 549,
+        "run_id": 52088681702,
         "event": "pull_request",
         "status": "completed",
         "conclusion": "success",
-        "head_sha": "f73ea95b40f7317f4fdd2bf41e2f34614e38f48d",
-        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52082000856"
+        "head_sha": "e1b2ea856c11a6ca027f9f76b317ba00bc676bcd",
+        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52088681702"
       }
     ],
     "verified_steps": [
       "AAR metadata audit",
       "AndroidX/Compose dependency audit",
       "JVM unit tests",
-      "Android 36 emulator instrumentation: SQLite migration tests and Room-mediated migration validation",
-      "Android 36 emulator instrumentation: real Room backup export/restore round-trip, SHA-256 tamper rejection and interrupted-swap recovery",
+      "Android 36 emulator instrumentation: 4 tests, including Room migration and backup/restore validation",
       "Debug APK assembly",
       "artifact upload",
       "push-only direct beta APK publication"
+    ],
+    "artifacts": [
+      {
+        "run_number": 548,
+        "event": "push",
+        "artifact_id": 17967652479,
+        "artifact_name": "MindsicTrakcer-debug",
+        "artifact_archive_size_bytes": 19964105
+      },
+      {
+        "run_number": 549,
+        "event": "pull_request",
+        "artifact_id": 17966974775,
+        "artifact_name": "MindsicTrakcer-debug",
+        "artifact_archive_size_bytes": 19964107
+      },
+      {
+        "run_number": 548,
+        "event": "push",
+        "artifact_id": 17968041242,
+        "artifact_name": "diagnostics",
+        "artifact_archive_size_bytes": 86289
+      },
+      {
+        "run_number": 549,
+        "event": "pull_request",
+        "artifact_id": 17966944771,
+        "artifact_name": "diagnostics",
+        "artifact_archive_size_bytes": 86197
+      }
     ]
   },
   "last_verified_build": {
     "variant": "debug",
-    "source_sha": "f73ea95b40f7317f4fdd2bf41e2f34614e38f48d",
-    "workflow_run_id": 52081995898,
-    "workflow_run_number": 540,
-    "artifact_id": 17965342452,
+    "source_sha": "e1b2ea856c11a6ca027f9f76b317ba00bc676bcd",
+    "workflow_run_id": 52088675603,
+    "workflow_run_number": 548,
+    "artifact_id": 17967652479,
     "artifact_name": "MindsicTrakcer-debug",
-    "artifact_archive_size_bytes": 19942417,
-    "artifact_expires_at": "2027-01-10T08:41:12Z",
-    "apk_release_tag": "beta-f73ea95b40f7",
-    "apk_asset_id": 950781944,
+    "artifact_archive_size_bytes": 19964105,
+    "apk_release_tag": "beta-e1b2ea856c11",
     "apk_file": "app-debug.apk",
-    "apk_size_bytes": 20735774,
-    "apk_sha256": "a43f59f5fb0358b9e8d0d80c8dcd4fbdb94959ce3cb2990d32cdaedeb149e063",
-    "apk_url": "https://github.com/CyberPososaka1988/MindsicTrakcer/releases/download/beta-f73ea95b40f7/app-debug.apk",
+    "apk_size_bytes": 20768542,
+    "apk_sha256": "29618efa81fac067f0ed093817ee1cf9cf64f16cdda5a93d5a6945d6e0e5a5ec",
+    "apk_url": "https://github.com/CyberPososaka1988/MindsicTrakcer/releases/download/beta-e1b2ea856c11/app-debug.apk",
     "production_signed_release": false
   },
   "toolchain": {
@@ -84,5 +111,5 @@
     "API 26–28 backup snapshot runtime, exhaustive restore crash-injection and cross-device restore are not verified.",
     "Room v1→v2 is exercised on Android 36 and Room successfully opens the migrated database; an authentic archived v1 schema/identity-hash fixture and exported schema snapshots remain outstanding."
   ],
-  "scope_note": "Snapshot describes the verified application/source revision and CI evidence. PR and branch status must be checked live before relying on this snapshot."
+  "scope_note": "Snapshot describes the last CI-verified application/source revision and its evidence. Documentation commits can advance branch HEAD without changing application source. Always verify the live branch ref, PR and Actions records before relying on this snapshot."
 }
