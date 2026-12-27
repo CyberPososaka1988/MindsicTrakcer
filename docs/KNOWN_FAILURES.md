@@ -19,7 +19,7 @@ java.lang.AssertionError: Export did not create the provider backup file: /data/
 
 Cause: the test asserted that the archive existed under the instrumentation APK's cache directory. Export writes through a destination content URI; the provider owns its cache context, so the test inspected the wrong app-private path. This was a test-environment assumption, not evidence that the production export algorithm failed.
 
-Correction: commit `2950037f0c60615dd3c4970047d97e084f99dc7f` changed the test to read the exported bytes through `ContentResolver.openInputStream(backupUri)` and delete the test archive through the provider URI. Push Run #526 and PR Run #527 passed on `53d76f4f80ba857c0da24d138ab03c989308db9d`. The later Run #530/#531 pair also passed the strengthened tamper-rejection and CSV Room round-trip instrumentation tests on `660f398b2ac765541679583a33e473a1524c6566`.
+Correction: commit `2950037f0c60615dd3c4970047d97e084f99dc7f` changed the test to read the exported bytes through `ContentResolver.openInputStream(backupUri)` and delete the test archive through the provider URI. Push Run #526 and PR Run #527 passed on `53d76f4f80ba857c0da24d138ab03c989308db9d`. Runs #530/#531 passed the strengthened tamper-rejection and CSV Room round-trip tests on application source SHA `660f398b2ac765541679583a33e473a1524c6566`; latest repository-level confirmation is Runs #534/#535 on documentation-only SHA `8e72a603d723d493f6f5df9f8f83c521230e2908`.
 
 ## Observed CI cancellations
 
@@ -30,12 +30,14 @@ Correction: commit `2950037f0c60615dd3c4970047d97e084f99dc7f` changed the test t
 | [#457](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52014813532) | `49e791a63da44637bd7842c743d0e67db0a196ad` | pull_request | cancelled | Run ended as cancelled; do not classify as a failed compilation. |
 | [#528](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52068263592) | `26cf813ae7676a5d0b58c23b54757c30ba88e8c3` | push | cancelled | Superseded by newer source commit `660f398b2ac765541679583a33e473a1524c6566`; not a build failure. |
 | [#529](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52068271387) | `26cf813ae7676a5d0b58c23b54757c30ba88e8c3` | pull_request | cancelled | Superseded by newer source commit `660f398b2ac765541679583a33e473a1524c6566`; not a build failure. |
+| [#532](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52069760380) | `af844fa96855ac31daa92a5fffc7d61d1aa230cd` | push | cancelled | Superseded by documentation-only commit `8e72a603d723d493f6f5df9f8f83c521230e2908`; not a build failure. |
+| [#533](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52069765297) | `af844fa96855ac31daa92a5fffc7d61d1aa230cd` | pull_request | cancelled | Superseded by documentation-only commit `8e72a603d723d493f6f5df9f8f83c521230e2908`; not a build failure. |
 
 The workflow declares `concurrency.cancel-in-progress: true`. That setting can cancel an earlier run when a newer run in the same concurrency group starts. The metadata is consistent with superseded runs, but the exact cancellation actor/reason and stderr are not asserted here.
 
 ## Current successful comparison
 
-For source SHA `660f398b2ac765541679583a33e473a1524c6566`, [push run #530](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52068788879) and [PR run #531](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52068793143) both completed successfully. Both passed AAR metadata validation, AndroidX/Compose audit, JVM unit tests, Android 36 emulator instrumentation (3 tests), Debug APK assembly and artifact upload; the push run also published the direct beta APK. See [BUILD.md](BUILD.md).
+For repository SHA `8e72a603d723d493f6f5df9f8f83c521230e2908` (documentation-only follow-up; application source unchanged from `660f398b2ac765541679583a33e473a1524c6566`), [push run #534](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52069856602) and [PR run #535](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52069861065) both completed successfully. Both passed AAR metadata validation, AndroidX/Compose audit, JVM unit tests, Android 36 emulator instrumentation (3 tests), Debug APK assembly and artifact upload; the push run also published the direct beta APK. See [BUILD.md](BUILD.md).
 
 ## Known validation gaps (not CI failures)
 
