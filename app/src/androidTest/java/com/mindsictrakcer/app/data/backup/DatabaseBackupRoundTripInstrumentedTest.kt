@@ -352,6 +352,81 @@ class DatabaseBackupRoundTripInstrumentedTest {
         }
     }
 
+    @Test
+    fun recoveryRollsBackWhenProcessStopsBetweenDatabaseRenames() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val settings = SettingsRepository(context)
+        val databaseFile = context.getDatabasePath(MindsicDatabase.DATABASE_NAME)
+        val databaseDirectory = databaseFile.parentFile ?: error("Database directory is unavailable.")
+        val previousFile = File(databaseDirectory, MindsicDatabase.DATABASE_NAME + ".previous")
+        val restoreTempFile = File(databaseDirectory, MindsicDatabase.DATABASE_NAME + ".restore.tmp")
+        val markerFile = File(databaseDirectory, MindsicDatabase.DATABASE_NAME + ".restore-settings.json")
+        val markerTempFile = File(databaseDirectory, MindsicDatabase.DATABASE_NAME + ".restore-settings.tmp")
+
+        try {
+            MindsicDatabase.closeForRestore()
+            context.deleteDatabase(MindsicDatabase.DATABASE_NAME)
+            File(databaseFile.path + "-wal").delete()
+            File(databaseFile.path + "-shm").delete()
+            previousFile.delete()
+            restoreTempFile.delete()
+            markerFile.delete()
+            markerTempFile.delete()
+
+            settings.setSyncInterval("06:00:00")
+            settings.setDashboardWidgets(listOf(DashboardWidget.SUMMARY))
+            val originalDatabase = MindsicDatabase.get(context)
+            originalDatabase.listeningEventDao().insertIgnore(listOf(event("event-before-swap", 1L)))
+            MindsicDatabase.closeForRestore()
+
+            // Model process death after current -> .previous, but before
+            // restore.tmp -> current. The replacement temp file is deliberately
+            // incomplete; recovery must prefer the intact previous database.
+            assertTrue("Could not preserve the original database as the rollback file.",
+                databaseFile.copyTo(previousFile, overwrite = true).exists())
+            assertTrue("Could not remove the live database after preserving rollback.",
+                databaseFile.delete())
+            File(databaseFile.path + "-wal").delete()
+            File(databaseFile.path + "-shm").delete()
+            restoreTempFile.writeBytes(byteArrayOf(1, 2, 3))
+            DatabaseBackupManager.stageRestoreRecovery(
+                context,
+                syncInterval = "12:00:00",
+                dashboardWidgets = listOf(DashboardWidget.SOURCES),
+                databaseExistedBeforeRestore = true
+            )
+
+            val recovered = MindsicDatabase.get(context)
+            assertEquals(
+                "Recovery between the two renames did not preserve the original rows.",
+                listOf("event-before-swap"),
+                recovered.listeningEventDao()
+                    .getForPeriod("2026-12-26", "2026-12-26")
+                    .map { it.id }
+            )
+            assertEquals("A pre-install crash must not apply backup preferences.",
+                "06:00:00", settings.syncInterval.first())
+            assertEquals("A pre-install crash must preserve the current dashboard configuration.",
+                listOf(DashboardWidget.SUMMARY), settings.dashboardWidgets.first())
+            assertFalse("Recovery left the rollback database behind.", previousFile.exists())
+            assertFalse("Recovery left the incomplete replacement temp file behind.", restoreTempFile.exists())
+            assertFalse("Recovery left the pre-swap settings marker behind.", markerFile.exists())
+        } finally {
+            MindsicDatabase.closeForRestore()
+            context.deleteDatabase(MindsicDatabase.DATABASE_NAME)
+            File(databaseFile.path + "-wal").delete()
+            File(databaseFile.path + "-shm").delete()
+            previousFile.delete()
+            restoreTempFile.delete()
+            File(restoreTempFile.path + "-wal").delete()
+            File(restoreTempFile.path + "-shm").delete()
+            markerFile.delete()
+            markerTempFile.delete()
+            settings.setSyncInterval(SettingsRepository.DEFAULT_SYNC_INTERVAL)
+            settings.setDashboardWidgets(DashboardWidgetConfig.DEFAULTS)
+        }
+    }
+
     private fun event(id: String, receivedAt: Long): ListeningEventEntity =
         ListeningEventEntity(
             id = id,
