@@ -92,7 +92,8 @@ class CrossDomainInsightsEngineTest {
             mood("before", start.minusDays(1), 100.0),
             mood("inside-1", start, 1.0),
             mood("inside-2", start.plusDays(1), 2.0),
-            mood("lag-tail", end.plusDays(1), 3.0)
+            mood("inside-3", start.plusDays(2), 3.0),
+            mood("lag-tail", end.plusDays(1), 4.0)
         )
 
         val result = CrossDomainInsightsEngine.analyze(moods, events, start, end, listOf(0, 1))
