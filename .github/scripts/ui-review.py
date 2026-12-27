@@ -30,11 +30,17 @@ def snapshot(name, expected):
 
 
 def tap(root, label):
+    options = []
     for node in root.iter("node"):
-        if label in [node.get("text"), node.get("content-desc")]:
-            a,b,c,d = map(int, re.findall(r"\d+", node.attrib["bounds"]))
-            adb("shell", "input", "tap", str((a+c)//2), str((b+d)//2))
-            return
+        names = (node.get("text", ""), node.get("content-desc", ""))
+        if any(label in name for name in names):
+            a, b, c, d = map(int, re.findall(r"-?\d+", node.attrib["bounds"]))
+            if c > a and d > b:
+                options.append((label not in names, (c-a)*(d-b), (c+a)//2, (b+d)//2))
+    if options:
+        _, _, x, y = min(options)
+        adb("shell", "input", "tap", str(x), str(y))
+        return
     raise RuntimeError("No control " + label)
 
 
