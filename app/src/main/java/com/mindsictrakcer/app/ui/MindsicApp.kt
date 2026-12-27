@@ -41,6 +41,7 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -96,6 +97,8 @@ import com.mindsictrakcer.app.data.importer.MindTrackerCsvImporter
 import com.mindsictrakcer.app.data.importer.MoodImportRepository
 import com.mindsictrakcer.app.data.importer.SyncInterval
 import com.mindsictrakcer.app.data.settings.SettingsRepository
+import com.mindsictrakcer.app.data.settings.DashboardWidget
+import com.mindsictrakcer.app.data.settings.DashboardWidgetConfig
 import com.mindsictrakcer.app.domain.calendar.RecordsCalendarEngine
 import com.mindsictrakcer.app.domain.music.MusicEraAnalysis
 import com.mindsictrakcer.app.domain.music.MusicEraEngine
@@ -720,84 +723,196 @@ private fun HomeScreen(
     latestYandexSync: com.mindsictrakcer.app.data.db.SyncHistoryEntity?,
     onImportClick: () -> Unit
 ) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val settings = remember(context) { SettingsRepository(context) }
+    val dashboardWidgets by settings.dashboardWidgets.collectAsState(
+        initial = DashboardWidgetConfig.DEFAULTS
+    )
+    var showDashboardEditor by rememberSaveable { mutableStateOf(false) }
     val latest = entries.firstOrNull()
+
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
-            Text("Mindsic Trakcer", fontSize = 26.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onBackground)
-            Text("Музыка, привычки и эмоциональная динамика", color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.68f), fontSize = 14.sp)
-        }
-        item {
-            Card(shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
-                Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(if (entries.isEmpty()) "Добро пожаловать в Mindsic Trakcer!" else "С возвращением!", fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
-                    Text(
-                        if (entries.isEmpty()) "Импортируй экспорт Mind Tracker. Сохраним только настроение, энергию и стресс."
-                        else "В локальной базе ${entries.size} записей Mind Tracker.",
-                        fontSize = 14.sp
-                    )
-                    if (entries.isEmpty()) Button(onClick = onImportClick) { Text("Импортировать Mind Tracker") }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text("Mindsic Trakcer", fontSize = 26.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onBackground)
+                    Text("Музыка, привычки и эмоциональная динамика", color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.68f), fontSize = 14.sp)
+                }
+                TextButton(onClick = { showDashboardEditor = true }) {
+                    Text("Настроить")
                 }
             }
         }
-        item {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                StatTile("Оценки", entries.size.toString(), Modifier.weight(1f))
-                StatTile("Прослушивания", if (listeningCount == 0) "—" else listeningCount.toString(), Modifier.weight(1f))
-            }
-        }
-        if (latest != null) {
-            item {
-                Text("Последняя запись", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-                Card(shape = RoundedCornerShape(20.dp)) {
-                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text(formatDateTime(latest.occurredAtLocal), color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f), fontSize = 13.sp)
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            ValuePill("Настроение", latest.mood)
-                            ValuePill("Энергия", latest.energy)
-                            ValuePill("Стресс", latest.stress)
+        items(dashboardWidgets, key = { it.id }) { widget ->
+            when (widget) {
+                DashboardWidget.WELCOME -> {
+                    Card(
+                        shape = RoundedCornerShape(24.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
+                    ) {
+                        Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(if (entries.isEmpty()) "Добро пожаловать в Mindsic Trakcer!" else "С возвращением!", fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+                            Text(
+                                if (entries.isEmpty()) "Импортируй экспорт Mind Tracker. Сохраним только настроение, энергию и стресс."
+                                else "В локальной базе ${entries.size} записей Mind Tracker.",
+                                fontSize = 14.sp
+                            )
+                            if (entries.isEmpty()) Button(onClick = onImportClick) { Text("Импортировать Mind Tracker") }
                         }
                     }
                 }
-            }
-        }
-        item {
-            Text("Источники данных", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-            Card(shape = RoundedCornerShape(20.dp)) {
-                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                        Text("Mind Tracker")
-                        Text(if (entries.isEmpty()) "Ожидает импорт" else "Импортирован", color = MaterialTheme.colorScheme.primary, fontSize = 12.sp)
+                DashboardWidget.SUMMARY -> {
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        StatTile("Оценки", entries.size.toString(), Modifier.weight(1f))
+                        StatTile("Прослушивания", if (listeningCount == 0) "—" else listeningCount.toString(), Modifier.weight(1f))
                     }
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                        Text("Яндекс Музыка")
-                        val musicStatus = when (yandexState) {
-                            YandexConnectionState.NotConfigured -> if (latestYandexSync?.status == "SUCCESS") "Импортирована история" else "Не подключена"
-                            YandexConnectionState.NeedsAuthorization -> "Требуется авторизация"
-                            is YandexConnectionState.Ready -> "Подключена"
-                            is YandexConnectionState.Unavailable -> if (latestYandexSync?.status == "SUCCESS") "История импортирована" else "Проверка недоступна"
-                        }
-                        Text(musicStatus, color = if (yandexState is YandexConnectionState.Ready || latestYandexSync?.status == "SUCCESS") MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.tertiary, fontSize = 12.sp)
-                    }
-                    if (latestYandexSync != null) {
-                        Text("Последняя синхронизация: " + java.time.Instant.ofEpochMilli(latestYandexSync.finishedAtEpochMs ?: latestYandexSync.startedAtEpochMs).atZone(java.time.ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm", Locale.forLanguageTag("ru"))), fontSize = 11.sp)
-                        Text("Новых: ${latestYandexSync.newRecords} · дубликатов: ${latestYandexSync.duplicateRecords}", fontSize = 11.sp)
-                    }
-                    Text("История API сгруппирована по дням. Точное время воспроизведения не предполагается.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.62f))
                 }
-            }
-        }
-        if (latestBatch != null) {
-            item {
-                Text("Последний импорт", fontWeight = FontWeight.SemiBold)
-                Text("${latestBatch.sourceFileName} · ${latestBatch.insertedRows} новых · ${latestBatch.duplicateRows} дубликатов", fontSize = 13.sp, color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.68f))
+                DashboardWidget.LATEST_ENTRY -> {
+                    Card(shape = RoundedCornerShape(20.dp)) {
+                        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text("Последняя запись", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                            if (latest == null) {
+                                Text("Эмоциональные записи пока не импортированы.", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            } else {
+                                Text(formatDateTime(latest.occurredAtLocal), color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f), fontSize = 13.sp)
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    ValuePill("Настроение", latest.mood)
+                                    ValuePill("Энергия", latest.energy)
+                                    ValuePill("Стресс", latest.stress)
+                                }
+                            }
+                        }
+                    }
+                }
+                DashboardWidget.SOURCES -> {
+                    Card(shape = RoundedCornerShape(20.dp)) {
+                        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text("Источники данных", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                                Text("Mind Tracker")
+                                Text(if (entries.isEmpty()) "Ожидает импорт" else "Импортирован", color = MaterialTheme.colorScheme.primary, fontSize = 12.sp)
+                            }
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                                Text("Яндекс Музыка")
+                                val musicStatus = when (yandexState) {
+                                    YandexConnectionState.NotConfigured -> if (latestYandexSync?.status == "SUCCESS") "Импортирована история" else "Не подключена"
+                                    YandexConnectionState.NeedsAuthorization -> "Требуется авторизация"
+                                    is YandexConnectionState.Ready -> "Подключена"
+                                    is YandexConnectionState.Unavailable -> if (latestYandexSync?.status == "SUCCESS") "История импортирована" else "Проверка недоступна"
+                                }
+                                Text(musicStatus, color = if (yandexState is YandexConnectionState.Ready || latestYandexSync?.status == "SUCCESS") MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.tertiary, fontSize = 12.sp)
+                            }
+                            if (latestYandexSync != null) {
+                                Text("Последняя синхронизация: " + java.time.Instant.ofEpochMilli(latestYandexSync.finishedAtEpochMs ?: latestYandexSync.startedAtEpochMs).atZone(java.time.ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm", Locale.forLanguageTag("ru"))), fontSize = 11.sp)
+                                Text("Новых: ${latestYandexSync.newRecords} · дубликатов: ${latestYandexSync.duplicateRecords}", fontSize = 11.sp)
+                            }
+                            Text("История API сгруппирована по дням. Точное время воспроизведения не предполагается.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.62f))
+                        }
+                    }
+                }
+                DashboardWidget.LAST_IMPORT -> {
+                    Card(shape = RoundedCornerShape(20.dp)) {
+                        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text("Последний импорт", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                            if (latestBatch == null) {
+                                Text("Импорт Mind Tracker ещё не выполнялся.", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            } else {
+                                Text("${latestBatch.sourceFileName} · ${latestBatch.insertedRows} новых · ${latestBatch.duplicateRows} дубликатов", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                    }
+                }
             }
         }
     }
+
+    if (showDashboardEditor) {
+        DashboardWidgetEditorDialog(
+            current = dashboardWidgets,
+            onDismiss = { showDashboardEditor = false },
+            onSave = { updated ->
+                scope.launch {
+                    runCatching { settings.setDashboardWidgets(updated) }
+                        .onSuccess {
+                            showDashboardEditor = false
+                            Toast.makeText(context, "Главная страница обновлена.", Toast.LENGTH_SHORT).show()
+                        }
+                        .onFailure {
+                            Toast.makeText(context, "Не удалось сохранить настройки главной страницы: ${it.message ?: "ошибка"}", Toast.LENGTH_LONG).show()
+                        }
+                }
+            }
+        )
+    }
+}
+
+@Composable
+private fun DashboardWidgetEditorDialog(
+    current: List<DashboardWidget>,
+    onDismiss: () -> Unit,
+    onSave: (List<DashboardWidget>) -> Unit
+) {
+    var draft by remember(current) { mutableStateOf(current) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Настроить главную") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("Включай нужные блоки и меняй их порядок. Настройки сохраняются на устройстве.")
+                DashboardWidget.entries.forEach { widget ->
+                    val index = draft.indexOf(widget)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Checkbox(
+                            checked = index >= 0,
+                            onCheckedChange = { checked ->
+                                draft = DashboardWidgetConfig.toggle(draft, widget, checked)
+                            },
+                            enabled = index >= 0 || draft.isNotEmpty()
+                        )
+                        Text(widget.title, modifier = Modifier.weight(1f), fontSize = 13.sp)
+                        TextButton(
+                            onClick = { draft = DashboardWidgetConfig.move(draft, widget, -1) },
+                            enabled = index > 0
+                        ) { Text("↑") }
+                        TextButton(
+                            onClick = { draft = DashboardWidgetConfig.move(draft, widget, 1) },
+                            enabled = index >= 0 && index < draft.lastIndex
+                        ) { Text("↓") }
+                    }
+                }
+                Text("Должен оставаться включён хотя бы один блок.", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onSave(draft) }, enabled = draft.isNotEmpty()) {
+                Text("Сохранить")
+            }
+        },
+        dismissButton = {
+            Row {
+                TextButton(onClick = { onSave(DashboardWidgetConfig.DEFAULTS) }) {
+                    Text("По умолчанию")
+                }
+                TextButton(onClick = onDismiss) {
+                    Text("Отмена")
+                }
+            }
+        }
+    )
 }
 
 @Composable

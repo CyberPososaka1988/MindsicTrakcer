@@ -35,10 +35,21 @@ class SettingsRepository(private val context: Context) {
         preferences[RULE_CHECK_INTERVAL] ?: DEFAULT_RULE_CHECK_INTERVAL
     }
 
+    val dashboardWidgets: Flow<List<DashboardWidget>> = context.mindsicSettings.data.map { preferences ->
+        DashboardWidgetConfig.decode(preferences[DASHBOARD_WIDGETS])
+    }
+
     suspend fun setSyncInterval(value: String) {
         SyncInterval.parse(value)
         context.mindsicSettings.edit { preferences ->
             preferences[SYNC_INTERVAL] = value.trim()
+        }
+    }
+
+    suspend fun setDashboardWidgets(widgets: List<DashboardWidget>) {
+        val serialized = DashboardWidgetConfig.encode(widgets)
+        context.mindsicSettings.edit { preferences ->
+            preferences[DASHBOARD_WIDGETS] = serialized
         }
     }
 
@@ -96,5 +107,6 @@ class SettingsRepository(private val context: Context) {
         private val NOTIFICATION_QUIET_HOURS_START = stringPreferencesKey("notification_quiet_hours_start")
         private val NOTIFICATION_QUIET_HOURS_END = stringPreferencesKey("notification_quiet_hours_end")
         private val RULE_CHECK_INTERVAL = stringPreferencesKey("rule_check_interval")
+        private val DASHBOARD_WIDGETS = stringPreferencesKey("dashboard_widget_order")
     }
 }
