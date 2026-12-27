@@ -37,7 +37,7 @@ class DashboardWidgetConfigTest {
             DashboardWidgetConfig.toggle(start, DashboardWidget.WELCOME, false)
         )
         assertEquals(
-            start,
+            listOf(DashboardWidget.SUMMARY, DashboardWidget.WELCOME),
             DashboardWidgetConfig.toggle(
                 listOf(DashboardWidget.SUMMARY),
                 DashboardWidget.WELCOME,

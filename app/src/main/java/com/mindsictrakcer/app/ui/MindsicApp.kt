@@ -881,7 +881,7 @@ private fun DashboardWidgetEditorDialog(
                             onCheckedChange = { checked ->
                                 draft = DashboardWidgetConfig.toggle(draft, widget, checked)
                             },
-                            enabled = index >= 0 || draft.isNotEmpty()
+                            enabled = index < 0 || draft.size > 1
                         )
                         Text(widget.title, modifier = Modifier.weight(1f), fontSize = 13.sp)
                         TextButton(
