@@ -191,7 +191,11 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
     val musicEvents by listeningDao.observePage(limit = 50, offset = musicPageOffset).collectAsState(initial = emptyList())
     val topArtists by listeningDao.observeTopArtistsForPeriod(musicPeriodStartDate, musicPeriodEndDate, 10).collectAsState(initial = emptyList())
     val topTracks by listeningDao.observeTopTracksForPeriod(musicPeriodStartDate, musicPeriodEndDate, 10).collectAsState(initial = emptyList())
-    val dailyActivity by listeningDao.observeDailyActivityForPeriod(musicPeriodStartDate, musicPeriodEndDate, 30).collectAsState(initial = emptyList())
+    val dailyActivity by listeningDao.observeDailyActivityForPeriod(
+        musicPeriodStartDate,
+        musicPeriodEndDate,
+        if (musicPeriodDays <= 0) 90 else musicPeriodDays
+    ).collectAsState(initial = emptyList())
     val moodMusicDays by listeningDao.observeMoodMusicDaysForPeriod(musicPeriodStartDate, musicPeriodEndDate).collectAsState(initial = emptyList())
     val latestYandexSync by database.syncHistoryDao().observeLatestYandex().collectAsState(initial = null)
     var musicEraAnalysis by remember { mutableStateOf(MusicEraEngine.analyze(emptyList())) }
