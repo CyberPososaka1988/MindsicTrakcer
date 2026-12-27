@@ -1,6 +1,8 @@
 package com.mindsictrakcer.app.data.backup
 
 import android.content.Context
+import android.content.ContextWrapper
+import android.database.DatabaseErrorHandler
 import android.database.sqlite.SQLiteDatabase
 import android.net.Uri
 import com.mindsictrakcer.app.data.db.ListeningEventEntity
@@ -21,6 +23,7 @@ import org.junit.runner.RunWith
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.util.UUID
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
@@ -655,6 +658,70 @@ class DatabaseBackupRoundTripInstrumentedTest {
     }
 
 
+
+    @Test
+    fun backupRestoresIntoAnIndependentApplicationDataSandbox() = runBlocking {
+        val baseContext = ApplicationProvider.getApplicationContext<Context>()
+        val sandboxRoot = File(baseContext.cacheDir, "restore-sandboxes-" + UUID.randomUUID())
+        val sourceContext = IsolatedBackupContext(baseContext, File(sandboxRoot, "source"))
+        val targetContext = IsolatedBackupContext(baseContext, File(sandboxRoot, "target"))
+        val backupUri = Uri.parse("content://" + BackupTestProvider.AUTHORITY + "/independent-sandbox.zip")
+        val sourceSettings = SettingsRepository(sourceContext)
+        val targetSettings = SettingsRepository(targetContext)
+        val sourceDatabaseFile = sourceContext.getDatabasePath(MindsicDatabase.DATABASE_NAME)
+        val targetDatabaseFile = targetContext.getDatabasePath(MindsicDatabase.DATABASE_NAME)
+
+        try {
+            sourceSettings.setSyncInterval("12:00:00")
+            sourceSettings.setDashboardWidgets(listOf(DashboardWidget.SOURCES))
+            val sourceDatabase = MindsicDatabase.get(sourceContext)
+            sourceDatabase.listeningEventDao().insertIgnore(listOf(event("portable-event", 1L)))
+            DatabaseBackupManager.export(sourceContext, sourceDatabase, backupUri)
+            assertTrue("Source installation did not retain its database file.", sourceDatabaseFile.isFile)
+
+            MindsicDatabase.closeForRestore()
+            targetSettings.setSyncInterval("06:00:00")
+            targetSettings.setDashboardWidgets(listOf(DashboardWidget.SUMMARY))
+            val targetDatabase = MindsicDatabase.get(targetContext)
+            targetDatabase.listeningEventDao().insertIgnore(listOf(event("target-only-event", 2L)))
+            assertTrue(
+                "The source and target contexts must use independent database paths.",
+                sourceDatabaseFile.absolutePath != targetDatabaseFile.absolutePath
+            )
+
+            DatabaseBackupManager.restore(targetContext, backupUri)
+            val restoredTarget = MindsicDatabase.get(targetContext)
+            assertEquals(
+                listOf("portable-event"),
+                restoredTarget.listeningEventDao()
+                    .getForPeriod("2026-12-26", "2026-12-26")
+                    .map { it.id }
+            )
+            assertEquals("12:00:00", targetSettings.syncInterval.first())
+            assertEquals(listOf(DashboardWidget.SOURCES), targetSettings.dashboardWidgets.first())
+            assertTrue("Restoring the target sandbox modified the source database file.", sourceDatabaseFile.isFile)
+            assertFalse(
+                "The target sandbox retained a rollback database after successful restore.",
+                File(targetDatabaseFile.parentFile, MindsicDatabase.DATABASE_NAME + ".previous").exists()
+            )
+
+            MindsicDatabase.closeForRestore()
+            val sourceReopened = MindsicDatabase.get(sourceContext)
+            assertEquals(
+                listOf("portable-event"),
+                sourceReopened.listeningEventDao()
+                    .getForPeriod("2026-12-26", "2026-12-26")
+                    .map { it.id }
+            )
+        } finally {
+            MindsicDatabase.closeForRestore()
+            sourceContext.deleteDatabase(MindsicDatabase.DATABASE_NAME)
+            targetContext.deleteDatabase(MindsicDatabase.DATABASE_NAME)
+            sandboxRoot.deleteRecursively()
+            baseContext.contentResolver.delete(backupUri, null, null)
+        }
+    }
+
     @Test
     fun restoreRecoversFromInjectedProcessDeathAtEveryDurableSwapBoundary() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
@@ -781,4 +848,65 @@ class DatabaseBackupRoundTripInstrumentedTest {
             deduplicationKey = id,
             eventTimePrecision = "DAY_ONLY"
         )
+}
+
+
+private class IsolatedBackupContext(
+    base: Context,
+    private val sandboxRoot: File
+) : ContextWrapper(base) {
+    override fun getApplicationContext(): Context = this
+
+    override fun getDatabasePath(name: String): File {
+        val directory = ensureDirectory("databases")
+        return File(directory, name)
+    }
+
+    override fun openOrCreateDatabase(
+        name: String,
+        mode: Int,
+        factory: SQLiteDatabase.CursorFactory?
+    ): SQLiteDatabase = SQLiteDatabase.openDatabase(
+        getDatabasePath(name).absolutePath,
+        factory,
+        SQLiteDatabase.CREATE_IF_NECESSARY
+    )
+
+    override fun openOrCreateDatabase(
+        name: String,
+        mode: Int,
+        factory: SQLiteDatabase.CursorFactory?,
+        errorHandler: DatabaseErrorHandler?
+    ): SQLiteDatabase = SQLiteDatabase.openDatabase(
+        getDatabasePath(name).absolutePath,
+        factory,
+        SQLiteDatabase.CREATE_IF_NECESSARY,
+        errorHandler
+    )
+
+    override fun deleteDatabase(name: String): Boolean {
+        val database = getDatabasePath(name)
+        return listOf(
+            database,
+            File(database.path + "-wal"),
+            File(database.path + "-shm"),
+            File(database.path + "-journal")
+        ).all { file -> !file.exists() || file.delete() }
+    }
+
+    override fun getFilesDir(): File = ensureDirectory("files")
+
+    override fun getCacheDir(): File = ensureDirectory("cache")
+
+    override fun getNoBackupFilesDir(): File = ensureDirectory("no-backup")
+
+    override fun getDir(name: String, mode: Int): File = ensureDirectory(name)
+
+    private fun ensureDirectory(name: String): File {
+        val directory = File(sandboxRoot, name)
+        if (!directory.exists() && !directory.mkdirs()) {
+            throw IllegalStateException("Could not create isolated app directory: $directory")
+        }
+        return directory
+    }
 }
