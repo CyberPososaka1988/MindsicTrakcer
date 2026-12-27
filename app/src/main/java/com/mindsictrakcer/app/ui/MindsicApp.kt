@@ -102,6 +102,8 @@ import com.mindsictrakcer.app.data.settings.DashboardWidgetConfig
 import com.mindsictrakcer.app.domain.calendar.RecordsCalendarEngine
 import com.mindsictrakcer.app.domain.music.MusicEraAnalysis
 import com.mindsictrakcer.app.domain.music.MusicEraEngine
+import com.mindsictrakcer.app.domain.analytics.CrossDomainAnalysis
+import com.mindsictrakcer.app.domain.analytics.CrossDomainInsightsEngine
 import com.mindsictrakcer.app.domain.analytics.DescriptiveAnalytics
 import com.mindsictrakcer.app.domain.analytics.PersonalBaselineEngine
 import com.mindsictrakcer.app.domain.analytics.PersonalBaselineInsightDetector
@@ -204,6 +206,16 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
     var musicEraLoading by remember { mutableStateOf(false) }
     var musicEraError by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
+    var crossDomainAnalysis by remember {
+        mutableStateOf(
+            CrossDomainInsightsEngine.analyze(
+                moodEntries = emptyList(),
+                musicEvents = emptyList(),
+                periodStart = LocalDate.now().minusDays(CrossDomainInsightsEngine.DEFAULT_WINDOW_DAYS - 1L),
+                periodEnd = LocalDate.now()
+            )
+        )
+    }
 
     LaunchedEffect(listeningCount, latestYandexSync?.finishedAtEpochMs) {
         musicEraLoading = true
@@ -240,6 +252,31 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
             }
         }
     }
+    LaunchedEffect(entries, listeningCount) {
+        val periodEnd = LocalDate.now()
+        val periodStart = periodEnd.minusDays(CrossDomainInsightsEngine.DEFAULT_WINDOW_DAYS - 1L)
+        try {
+            val datedEvents = withContext(Dispatchers.IO) {
+                listeningDao.getForPeriod(periodStart.toString(), periodEnd.toString())
+            }
+            crossDomainAnalysis = withContext(Dispatchers.Default) {
+                CrossDomainInsightsEngine.analyze(
+                    moodEntries = entries,
+                    musicEvents = datedEvents,
+                    periodStart = periodStart,
+                    periodEnd = periodEnd
+                )
+            }
+        } catch (_: Exception) {
+            crossDomainAnalysis = CrossDomainInsightsEngine.analyze(
+                moodEntries = emptyList(),
+                musicEvents = emptyList(),
+                periodStart = periodStart,
+                periodEnd = periodEnd
+            )
+        }
+    }
+
     val tokenVault = remember { TokenVault(context) }
     val settingsRepository = remember { SettingsRepository(context) }
     val syncInterval by settingsRepository.syncInterval.collectAsState(initial = SettingsRepository.DEFAULT_SYNC_INTERVAL)
@@ -481,6 +518,7 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
                     entries = entries,
                     markers = markers,
                     moodMusicDays = moodMusicDays,
+                    crossDomainAnalysis = crossDomainAnalysis,
                     insights = insights,
                     onLoadMarkerEvents = { startDate, endDate ->
                         withContext(Dispatchers.IO) {
@@ -1421,6 +1459,7 @@ private fun AnalyticsScreen(
     entries: List<MoodEntryEntity>,
     markers: List<MarkerEntity>,
     moodMusicDays: List<com.mindsictrakcer.app.data.db.MoodMusicDay>,
+    crossDomainAnalysis: CrossDomainAnalysis,
     insights: List<InsightEntity>,
     onLoadMarkerEvents: suspend (String, String) -> List<ListeningEventEntity>,
     onDismissInsight: (String) -> Unit
@@ -1482,6 +1521,61 @@ private fun AnalyticsScreen(
                     }
                 }
             }
+        }
+        item { CrossDomainInsightsCard(crossDomainAnalysis) }
+    }
+}
+
+
+@Composable
+private fun CrossDomainInsightsCard(analysis: CrossDomainAnalysis) {
+    val metricOrder = listOf("Настроение", "Энергия", "Стресс")
+    Card(shape = RoundedCornerShape(18.dp)) {
+        Column(
+            Modifier.fillMaxWidth().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text("Междоменный анализ по задержке", fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+            Text(
+                "Окно: ${analysis.periodStart} — ${analysis.periodEnd}. Сравнивается число музыкальных событий с дневными оценками в тот же день и через 1–3 дня. Положительная задержка означает, что дата музыки предшествует дате оценки.",
+                fontSize = 11.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text(
+                "В расчёт входят только даты с явно указанными музыкальными событиями и доступной оценкой. Даты без событий не считаются нулевой активностью; полнота истории источника неизвестна.",
+                fontSize = 11.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            if (analysis.datedMusicDays == 0) {
+                Text("Нет музыкальных событий с явной датой в выбранном окне.", fontSize = 12.sp)
+            } else {
+                metricOrder.forEach { metric ->
+                    HorizontalDivider()
+                    Text(metric, fontWeight = FontWeight.Medium, fontSize = 13.sp)
+                    analysis.associations.filter { it.metric == metric }.forEach { association ->
+                        val evidence = when (association.evidenceLevel) {
+                            com.mindsictrakcer.app.domain.analytics.EvidenceLevel.INSUFFICIENT -> "недостаточно совпавших дат"
+                            com.mindsictrakcer.app.domain.analytics.EvidenceLevel.PRELIMINARY -> "предварительный уровень"
+                            com.mindsictrakcer.app.domain.analytics.EvidenceLevel.EXPLORATORY -> "исследовательский уровень"
+                            com.mindsictrakcer.app.domain.analytics.EvidenceLevel.STABILITY_REVIEW -> "допускает отдельную проверку устойчивости"
+                        }
+                        Text(
+                            "Музыка → оценка через ${association.lagDays} дн.: n=${association.sampleSize} · r=${association.pearson?.let(::formatNumber) ?: "—"} · ρ=${association.spearman?.let(::formatNumber) ?: "—"}",
+                            fontSize = 12.sp
+                        )
+                        Text(
+                            evidence,
+                            fontSize = 10.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+            Text(
+                "Это описательные корреляции, а не прогноз, статистическая значимость или доказательство влияния музыки на состояние. Коэффициенты подавляются при числе совпавших дат меньше 8; анализ ограничен датами с импортированными музыкальными событиями.",
+                fontSize = 10.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }
