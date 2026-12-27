@@ -39,7 +39,7 @@ These commands are the repository's current Gradle task interface; no local exec
 
 ## CI workflow
 
-Workflow file: `.github/workflows/android.yml` (the current file is `android.yml`; do not look for the obsolete name `android-apk.yml`).
+Workflow file: [`.github/workflows/android.yml`](../.github/workflows/android.yml).
 
 The workflow runs AAR metadata validation, AndroidX/Compose dependency audit, `:app:testDebugUnitTest`, Android 36 emulator instrumentation via `:app:connectedDebugAndroidTest`, `:app:assembleDebug`, and uploads the Debug APK artifact. A push to `feature/yandex-music-history` also publishes the raw Debug APK as a prerelease asset. Pull-request runs do not execute the publish job.
 
