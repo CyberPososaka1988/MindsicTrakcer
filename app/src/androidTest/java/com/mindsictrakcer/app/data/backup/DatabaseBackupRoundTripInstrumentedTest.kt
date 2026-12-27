@@ -1,6 +1,7 @@
 package com.mindsictrakcer.app.data.backup
 
 import android.content.Context
+import android.database.sqlite.SQLiteDatabase
 import android.net.Uri
 import com.mindsictrakcer.app.data.db.ListeningEventEntity
 import com.mindsictrakcer.app.data.db.MindsicDatabase
@@ -145,6 +146,25 @@ class DatabaseBackupRoundTripInstrumentedTest {
                     .map { it.id }
             )
             assertFalse("Startup recovery left the rollback file behind.", previousFile.exists())
+
+            // Simulate a crash after the replacement file was installed: SQLite can
+            // read it, but Room rejects its schema. Startup must then restore .previous.
+            MindsicDatabase.closeForRestore()
+            databaseFile.copyTo(previousFile, overwrite = true)
+            SQLiteDatabase.openOrCreateDatabase(databaseFile.absolutePath, null).use { incompatible ->
+                incompatible.version = 2
+                incompatible.execSQL("CREATE TABLE incompatible_placeholder (id INTEGER PRIMARY KEY)")
+            }
+
+            val schemaRecoveredDatabase = MindsicDatabase.get(context)
+            assertEquals(
+                "Room schema rejection did not restore the previous database.",
+                listOf("event-a"),
+                schemaRecoveredDatabase.listeningEventDao()
+                    .getForPeriod("2026-12-26", "2026-12-26")
+                    .map { it.id }
+            )
+            assertFalse("Schema-rejection recovery left the rollback file behind.", previousFile.exists())
         } finally {
             MindsicDatabase.closeForRestore()
             context.deleteDatabase(MindsicDatabase.DATABASE_NAME)
