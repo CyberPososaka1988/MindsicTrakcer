@@ -427,6 +427,139 @@ class DatabaseBackupRoundTripInstrumentedTest {
         }
     }
 
+    @Test
+    fun restoreOnFreshInstallRestoresRowsAndSettings() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val backupUri = Uri.parse("content://" + BackupTestProvider.AUTHORITY + "/fresh-install-backup.zip")
+        val settings = SettingsRepository(context)
+        val databaseFile = context.getDatabasePath(MindsicDatabase.DATABASE_NAME)
+        val databaseDirectory = databaseFile.parentFile ?: error("Database directory is unavailable.")
+        val previousFile = File(databaseDirectory, MindsicDatabase.DATABASE_NAME + ".previous")
+        val restoreTempFile = File(databaseDirectory, MindsicDatabase.DATABASE_NAME + ".restore.tmp")
+        val markerFile = File(databaseDirectory, MindsicDatabase.DATABASE_NAME + ".restore-settings.json")
+        val markerTempFile = File(databaseDirectory, MindsicDatabase.DATABASE_NAME + ".restore-settings.tmp")
+        val expectedWidgets = listOf(DashboardWidget.SOURCES, DashboardWidget.LAST_IMPORT)
+
+        try {
+            MindsicDatabase.closeForRestore()
+            context.deleteDatabase(MindsicDatabase.DATABASE_NAME)
+            File(databaseFile.path + "-wal").delete()
+            File(databaseFile.path + "-shm").delete()
+            previousFile.delete()
+            restoreTempFile.delete()
+            markerFile.delete()
+            markerTempFile.delete()
+
+            settings.setSyncInterval("12:00:00")
+            settings.setDashboardWidgets(expectedWidgets)
+            val sourceDatabase = MindsicDatabase.get(context)
+            sourceDatabase.listeningEventDao().insertIgnore(listOf(event("fresh-install-event", 1L)))
+            DatabaseBackupManager.export(context, sourceDatabase, backupUri)
+            MindsicDatabase.closeForRestore()
+
+            assertTrue("Fresh-install fixture still has a live database file.", databaseFile.delete())
+            File(databaseFile.path + "-wal").delete()
+            File(databaseFile.path + "-shm").delete()
+            settings.setSyncInterval("06:00:00")
+            settings.setDashboardWidgets(listOf(DashboardWidget.SUMMARY))
+
+            val result = DatabaseBackupManager.restore(context, backupUri)
+            assertTrue("Restore on a fresh installation did not succeed: $result", result.restored)
+            val restoredDatabase = MindsicDatabase.get(context)
+            assertEquals(
+                listOf("fresh-install-event"),
+                restoredDatabase.listeningEventDao()
+                    .getForPeriod("2026-12-26", "2026-12-26")
+                    .map { it.id }
+            )
+            assertEquals("Fresh-install restore did not apply the archived sync interval.", "12:00:00", settings.syncInterval.first())
+            assertEquals("Fresh-install restore did not apply the archived dashboard configuration.", expectedWidgets, settings.dashboardWidgets.first())
+            assertFalse("Fresh-install restore left a rollback database behind.", previousFile.exists())
+            assertFalse("Fresh-install restore left its replacement temp file behind.", restoreTempFile.exists())
+            assertFalse("Fresh-install restore left its settings marker behind.", markerFile.exists())
+            assertFalse("Fresh-install restore left a temporary settings marker behind.", markerTempFile.exists())
+        } finally {
+            MindsicDatabase.closeForRestore()
+            context.deleteDatabase(MindsicDatabase.DATABASE_NAME)
+            File(databaseFile.path + "-wal").delete()
+            File(databaseFile.path + "-shm").delete()
+            previousFile.delete()
+            restoreTempFile.delete()
+            File(restoreTempFile.path + "-wal").delete()
+            File(restoreTempFile.path + "-shm").delete()
+            markerFile.delete()
+            markerTempFile.delete()
+            context.contentResolver.delete(backupUri, null, null)
+            settings.setSyncInterval(SettingsRepository.DEFAULT_SYNC_INTERVAL)
+            settings.setDashboardWidgets(DashboardWidgetConfig.DEFAULTS)
+        }
+    }
+
+    @Test
+    fun recoveryRepeatsSettingsCommitAfterInterruption() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val settings = SettingsRepository(context)
+        val databaseFile = context.getDatabasePath(MindsicDatabase.DATABASE_NAME)
+        val databaseDirectory = databaseFile.parentFile ?: error("Database directory is unavailable.")
+        val previousFile = File(databaseDirectory, MindsicDatabase.DATABASE_NAME + ".previous")
+        val restoreTempFile = File(databaseDirectory, MindsicDatabase.DATABASE_NAME + ".restore.tmp")
+        val markerFile = File(databaseDirectory, MindsicDatabase.DATABASE_NAME + ".restore-settings.json")
+        val markerTempFile = File(databaseDirectory, MindsicDatabase.DATABASE_NAME + ".restore-settings.tmp")
+        val expectedWidgets = listOf(DashboardWidget.SOURCES, DashboardWidget.LAST_IMPORT)
+
+        try {
+            MindsicDatabase.closeForRestore()
+            context.deleteDatabase(MindsicDatabase.DATABASE_NAME)
+            File(databaseFile.path + "-wal").delete()
+            File(databaseFile.path + "-shm").delete()
+            previousFile.delete()
+            restoreTempFile.delete()
+            markerFile.delete()
+            markerTempFile.delete()
+
+            val originalDatabase = MindsicDatabase.get(context)
+            originalDatabase.listeningEventDao().insertIgnore(listOf(event("settings-commit-event", 1L)))
+            MindsicDatabase.closeForRestore()
+
+            // Model process death after the DataStore edit succeeded but before
+            // .previous and the durable marker were cleaned up.
+            databaseFile.copyTo(previousFile, overwrite = true)
+            settings.setSyncInterval("12:00:00")
+            settings.setDashboardWidgets(expectedWidgets)
+            DatabaseBackupManager.stageRestoreRecovery(
+                context,
+                syncInterval = "12:00:00",
+                dashboardWidgets = expectedWidgets,
+                databaseExistedBeforeRestore = true
+            )
+
+            val recoveredDatabase = MindsicDatabase.get(context)
+            assertEquals(
+                listOf("settings-commit-event"),
+                recoveredDatabase.listeningEventDao()
+                    .getForPeriod("2026-12-26", "2026-12-26")
+                    .map { it.id }
+            )
+            assertEquals("Recovery did not preserve the already-committed sync interval.", "12:00:00", settings.syncInterval.first())
+            assertEquals("Recovery did not preserve the already-committed dashboard configuration.", expectedWidgets, settings.dashboardWidgets.first())
+            assertFalse("Idempotent recovery left the rollback database behind.", previousFile.exists())
+            assertFalse("Idempotent recovery left the durable settings marker behind.", markerFile.exists())
+        } finally {
+            MindsicDatabase.closeForRestore()
+            context.deleteDatabase(MindsicDatabase.DATABASE_NAME)
+            File(databaseFile.path + "-wal").delete()
+            File(databaseFile.path + "-shm").delete()
+            previousFile.delete()
+            restoreTempFile.delete()
+            File(restoreTempFile.path + "-wal").delete()
+            File(restoreTempFile.path + "-shm").delete()
+            markerFile.delete()
+            markerTempFile.delete()
+            settings.setSyncInterval(SettingsRepository.DEFAULT_SYNC_INTERVAL)
+            settings.setDashboardWidgets(DashboardWidgetConfig.DEFAULTS)
+        }
+    }
+
     private fun event(id: String, receivedAt: Long): ListeningEventEntity =
         ListeningEventEntity(
             id = id,
