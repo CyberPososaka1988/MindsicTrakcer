@@ -4,6 +4,23 @@ Last reviewed: 2026-12-27
 
 This register separates confirmed build failures from cancelled runs, tool/API failures and work that has not yet been validated. It intentionally does not invent stderr excerpts.
 
+## Resolved instrumentation-test failure — backup destination URI
+
+| Run | Source SHA | Event | Terminal result | Evidence |
+|---|---|---|---|---|
+| [#522](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52066280028) | `fadd5fe6d475f0014a714caa1f05aac09a445a5c` | push | failure | SQLite migration instrumentation step failed in the backup round-trip test. |
+| [#523](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52066284090) | `fadd5fe6d475f0014a714caa1f05aac09a445a5c` | pull_request | failure | Job `160990515220`, step `Run SQLite migration instrumentation tests`. |
+
+Exact assertion from the PR job log:
+
+```
+java.lang.AssertionError: Export did not create the provider backup file: /data/user/0/com.mindsictrakcer.app.test/cache/mindsic-backup-instrumentation.zip
+```
+
+Cause: the test asserted that the archive existed under the instrumentation APK's cache directory. Export writes through a destination content URI; the provider owns its cache context, so the test inspected the wrong app-private path. This was a test-environment assumption, not evidence that the production export algorithm failed.
+
+Correction: commit `2950037f0c60615dd3c4970047d97e084f99dc7f` changed the test to read the exported bytes through `ContentResolver.openInputStream(backupUri)` and delete the test archive through the provider URI. Push Run #526 and PR Run #527 passed on `53d76f4f80ba857c0da24d138ab03c989308db9d`. The later Run #530/#531 pair also passed the strengthened tamper-rejection and CSV Room round-trip instrumentation tests on `660f398b2ac765541679583a33e473a1524c6566`.
+
 ## Observed CI cancellations
 
 | Run | Source SHA | Event | Terminal result | Evidence / interpretation |
@@ -11,21 +28,23 @@ This register separates confirmed build failures from cancelled runs, tool/API f
 | [#455](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52014797615) | `c0a2a64b91591f946c8e4af6ee5d5896e3d3cd74` | pull_request | cancelled | Run ended as cancelled; no build-failure stderr is recorded in the available run metadata. |
 | [#456](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52014808123) | `49e791a63da44637bd7842c743d0e67db0a196ad` | pull_request | cancelled | Run ended as cancelled; do not classify as a failed compilation. |
 | [#457](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52014813532) | `49e791a63da44637bd7842c743d0e67db0a196ad` | pull_request | cancelled | Run ended as cancelled; do not classify as a failed compilation. |
+| [#528](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52068263592) | `26cf813ae7676a5d0b58c23b54757c30ba88e8c3` | push | cancelled | Superseded by newer source commit `660f398b2ac765541679583a33e473a1524c6566`; not a build failure. |
+| [#529](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52068271387) | `26cf813ae7676a5d0b58c23b54757c30ba88e8c3` | pull_request | cancelled | Superseded by newer source commit `660f398b2ac765541679583a33e473a1524c6566`; not a build failure. |
 
 The workflow declares `concurrency.cancel-in-progress: true`. That setting can cancel an earlier run when a newer run in the same concurrency group starts. The metadata is consistent with superseded runs, but the exact cancellation actor/reason and stderr are not asserted here.
 
 ## Current successful comparison
 
-For source SHA `d08f74483d329f269fc6e3664f20b32b2fce2467`, both [push run #458](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52014816397) and [PR run #459](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52014823271) completed successfully, including AAR metadata audit, AndroidX/Compose audit, unit tests, Debug APK assembly and artifact upload. See [BUILD.md](BUILD.md).
+For source SHA `660f398b2ac765541679583a33e473a1524c6566`, [push run #530](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52068788879) and [PR run #531](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52068793143) both completed successfully. Both passed AAR metadata validation, AndroidX/Compose audit, JVM unit tests, Android 36 emulator instrumentation (3 tests), Debug APK assembly and artifact upload; the push run also published the direct beta APK. See [BUILD.md](BUILD.md).
 
 ## Known validation gaps (not CI failures)
 
 - No Gradle Wrapper is present; local reproducibility requires a separately installed Gradle 8.13/JDK 17/Android SDK 36.
-- Room migration instrumentation against a real SQLite database remains outstanding.
-- Full backup/restore round-trip, crash-injection and cross-device restore are not established by current tests.
+- Real SQLite migration instrumentation is now passing; full Room v1 schema/identity-hash validation and exported schema snapshots remain outstanding.
+- Android 36 backup export→restore, tamper rejection and interrupted-swap recovery are instrumented; exhaustive crash injection, API 26–28 runtime and cross-device restore remain unverified.
 - Physical installation and behavior on TECNO CAMON 30 / TECNO CL6 with Android 16 are not verified.
 - Yandex history is sourced from an unofficial API; stable event identity, pagination/completeness and exact playback timestamps are not guaranteed.
-- The planned full CSV fixture matrix is not yet evidenced; see [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md).
+- JVM CSV parser fixtures and an Android in-memory Room import/re-import/correction integration test are evidenced; physical SAF/file-backed import interaction remains unverified. See [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md).
 
 ## Logging rule for future failures
 
