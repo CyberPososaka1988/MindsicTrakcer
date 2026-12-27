@@ -428,6 +428,83 @@ class DatabaseBackupRoundTripInstrumentedTest {
     }
 
     @Test
+    fun recoveryRestartsWhenRollbackCopyWasInterrupted() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val settings = SettingsRepository(context)
+        val databaseFile = context.getDatabasePath(MindsicDatabase.DATABASE_NAME)
+        val databaseDirectory = databaseFile.parentFile ?: error("Database directory is unavailable.")
+        val previousFile = File(databaseDirectory, MindsicDatabase.DATABASE_NAME + ".previous")
+        val restoreTempFile = File(databaseDirectory, MindsicDatabase.DATABASE_NAME + ".restore.tmp")
+        val markerFile = File(databaseDirectory, MindsicDatabase.DATABASE_NAME + ".restore-settings.json")
+        val markerTempFile = File(databaseDirectory, MindsicDatabase.DATABASE_NAME + ".restore-settings.tmp")
+
+        try {
+            MindsicDatabase.closeForRestore()
+            context.deleteDatabase(MindsicDatabase.DATABASE_NAME)
+            File(databaseFile.path + "-wal").delete()
+            File(databaseFile.path + "-shm").delete()
+            previousFile.delete()
+            restoreTempFile.delete()
+            markerFile.delete()
+            markerTempFile.delete()
+
+            settings.setSyncInterval("06:00:00")
+            settings.setDashboardWidgets(listOf(DashboardWidget.SUMMARY))
+            val originalDatabase = MindsicDatabase.get(context)
+            originalDatabase.listeningEventDao().insertIgnore(listOf(event("event-before-rollback-copy", 1L)))
+            MindsicDatabase.closeForRestore()
+
+            assertTrue(
+                "Could not preserve the original database as the rollback file.",
+                databaseFile.copyTo(previousFile, overwrite = true).exists()
+            )
+            // Model process death while the rollback file is being copied back:
+            // the active path exists but contains only an incomplete database.
+            databaseFile.writeBytes(byteArrayOf(1, 2, 3))
+            DatabaseBackupManager.stageRestoreRecovery(
+                context,
+                syncInterval = "12:00:00",
+                dashboardWidgets = listOf(DashboardWidget.SOURCES),
+                databaseExistedBeforeRestore = true
+            )
+
+            val recovered = MindsicDatabase.get(context)
+            assertEquals(
+                "Recovery did not retry from the intact rollback file after an interrupted copy.",
+                listOf("event-before-rollback-copy"),
+                recovered.listeningEventDao()
+                    .getForPeriod("2026-12-26", "2026-12-26")
+                    .map { it.id }
+            )
+            assertEquals(
+                "A failed replacement must not apply backup preferences.",
+                "06:00:00",
+                settings.syncInterval.first()
+            )
+            assertEquals(
+                listOf(DashboardWidget.SUMMARY),
+                settings.dashboardWidgets.first()
+            )
+            assertFalse("Recovery left the rollback database behind.", previousFile.exists())
+            assertFalse("Recovery left the settings marker behind.", markerFile.exists())
+            assertFalse("Recovery left the replacement temp file behind.", restoreTempFile.exists())
+        } finally {
+            MindsicDatabase.closeForRestore()
+            context.deleteDatabase(MindsicDatabase.DATABASE_NAME)
+            File(databaseFile.path + "-wal").delete()
+            File(databaseFile.path + "-shm").delete()
+            previousFile.delete()
+            restoreTempFile.delete()
+            File(restoreTempFile.path + "-wal").delete()
+            File(restoreTempFile.path + "-shm").delete()
+            markerFile.delete()
+            markerTempFile.delete()
+            settings.setSyncInterval(SettingsRepository.DEFAULT_SYNC_INTERVAL)
+            settings.setDashboardWidgets(DashboardWidgetConfig.DEFAULTS)
+        }
+    }
+
+    @Test
     fun restoreOnFreshInstallRestoresRowsAndSettings() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val backupUri = Uri.parse("content://" + BackupTestProvider.AUTHORITY + "/fresh-install-backup.zip")
