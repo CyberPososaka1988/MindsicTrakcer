@@ -8,6 +8,7 @@ import com.mindsictrakcer.app.data.db.MindsicDatabase
 import androidx.room.withTransaction
 import com.mindsictrakcer.app.data.importer.SyncInterval
 import com.mindsictrakcer.app.data.settings.SettingsRepository
+import com.mindsictrakcer.app.data.settings.DashboardWidgetConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.first
@@ -53,13 +54,16 @@ object DatabaseBackupManager {
         } finally {
             snapshotFile.delete()
         }
-        val syncInterval = SettingsRepository(context).syncInterval.first()
+        val settings = SettingsRepository(context)
+        val syncInterval = settings.syncInterval.first()
+        val dashboardWidgets = DashboardWidgetConfig.encode(settings.dashboardWidgets.first())
         val manifest = JSONObject()
             .put("formatVersion", FORMAT_VERSION)
             .put("databaseVersion", database.openHelper.readableDatabase.version)
             .put("createdAtEpochMs", System.currentTimeMillis())
             .put("databaseEntry", DATABASE_ENTRY)
             .put("syncInterval", syncInterval)
+            .put("dashboardWidgets", dashboardWidgets)
             .put("sha256", sha256(bytes))
             .toString()
 
@@ -239,6 +243,11 @@ object DatabaseBackupManager {
             tempFile.delete()
             throw BackupException("В резервной копии сохранён некорректный интервал синхронизации.")
         }
+        val manifestDashboardWidgets = manifest.optString("dashboardWidgets")
+            .takeIf { it.isNotBlank() && it != "null" }
+        val restoredDashboardWidgets = manifestDashboardWidgets?.let {
+            DashboardWidgetConfig.decode(it)
+        }
         if (manifestDatabaseVersion != databaseVersion) {
             tempFile.delete()
             throw BackupException("Версия базы не совпадает с манифестом резервной копии.")
@@ -264,7 +273,7 @@ object DatabaseBackupManager {
                     throw BackupException("Восстановленная база не прошла проверку целостности.")
                 }
             }
-            SettingsRepository(context).setSyncInterval(restoredSyncInterval)
+            SettingsRepository(context).restoreBackupSettings(restoredSyncInterval, restoredDashboardWidgets)
         } catch (error: Exception) {
             MindsicDatabase.closeForRestore()
             currentFile.delete()

@@ -53,6 +53,24 @@ class SettingsRepository(private val context: Context) {
         }
     }
 
+    /**
+     * Restores backup-owned preferences in one DataStore transaction.
+     * Older archives without a dashboard field leave the current dashboard untouched.
+     */
+    suspend fun restoreBackupSettings(
+        syncInterval: String,
+        dashboardWidgets: List<DashboardWidget>?
+    ) {
+        SyncInterval.parse(syncInterval)
+        val serializedWidgets = dashboardWidgets?.let(DashboardWidgetConfig::encode)
+        context.mindsicSettings.edit { preferences ->
+            preferences[SYNC_INTERVAL] = syncInterval.trim()
+            if (serializedWidgets != null) {
+                preferences[DASHBOARD_WIDGETS] = serializedWidgets
+            }
+        }
+    }
+
     suspend fun setAutomaticRuleChecksEnabled(enabled: Boolean) {
         context.mindsicSettings.edit { preferences ->
             preferences[AUTOMATIC_RULE_CHECKS_ENABLED] = enabled

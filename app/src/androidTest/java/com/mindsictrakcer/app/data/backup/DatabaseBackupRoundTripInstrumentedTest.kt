@@ -5,6 +5,8 @@ import android.net.Uri
 import com.mindsictrakcer.app.data.db.ListeningEventEntity
 import com.mindsictrakcer.app.data.db.MindsicDatabase
 import com.mindsictrakcer.app.data.settings.SettingsRepository
+import com.mindsictrakcer.app.data.settings.DashboardWidget
+import com.mindsictrakcer.app.data.settings.DashboardWidgetConfig
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlinx.coroutines.flow.first
@@ -35,7 +37,9 @@ class DatabaseBackupRoundTripInstrumentedTest {
         val restoreTempFile = File(databaseDirectory, MindsicDatabase.DATABASE_NAME + ".restore.tmp")
 
         try {
+            val exportedDashboardWidgets = listOf(DashboardWidget.SOURCES, DashboardWidget.LAST_IMPORT)
             settings.setSyncInterval("12:00:00")
+            settings.setDashboardWidgets(exportedDashboardWidgets)
             val database = MindsicDatabase.get(context)
             database.listeningEventDao().insertIgnore(listOf(event("event-a", 1L)))
 
@@ -46,6 +50,7 @@ class DatabaseBackupRoundTripInstrumentedTest {
 
             database.listeningEventDao().insertIgnore(listOf(event("event-b", 2L)))
             settings.setSyncInterval("06:00:00")
+            settings.setDashboardWidgets(listOf(DashboardWidget.SUMMARY))
 
             val sentinel = byteArrayOf(7, 8, 9)
             previousFile.writeBytes(sentinel)
@@ -57,6 +62,7 @@ class DatabaseBackupRoundTripInstrumentedTest {
             }
             assertTrue("Restore with an existing rollback file must be refused; actual=${refusedRestore?.javaClass?.name}: ${refusedRestore?.message}", refusedRestore is BackupException)
             assertArrayEquals("Refused restore modified the existing rollback file.", sentinel, previousFile.readBytes())
+            assertEquals("Refused restore changed dashboard settings.", listOf(DashboardWidget.SUMMARY), settings.dashboardWidgets.first())
             assertEquals(
                 "Refused restore changed the live database rows.",
                 listOf("event-a", "event-b"),
@@ -100,6 +106,7 @@ class DatabaseBackupRoundTripInstrumentedTest {
                 refusedCorruptedRestore is BackupException
             )
             assertArrayEquals("Rejected restore modified the existing rollback file.", sentinel, previousFile.readBytes())
+            assertEquals("Rejected restore changed dashboard settings.", listOf(DashboardWidget.SUMMARY), settings.dashboardWidgets.first())
             assertEquals(
                 "Rejected restore changed the live database rows.",
                 listOf("event-a", "event-b"),
@@ -124,6 +131,7 @@ class DatabaseBackupRoundTripInstrumentedTest {
                     .map { it.id }
             )
             assertEquals("Restored sync interval differs from the exported setting.", "12:00:00", settings.syncInterval.first())
+            assertEquals("Restored dashboard widgets differ from the exported configuration.", exportedDashboardWidgets, settings.dashboardWidgets.first())
 
             MindsicDatabase.closeForRestore()
             databaseFile.copyTo(previousFile, overwrite = true)
@@ -148,6 +156,7 @@ class DatabaseBackupRoundTripInstrumentedTest {
             File(restoreTempFile.path + "-shm").delete()
             context.contentResolver.delete(backupUri, null, null)
             settings.setSyncInterval(SettingsRepository.DEFAULT_SYNC_INTERVAL)
+            settings.setDashboardWidgets(DashboardWidgetConfig.DEFAULTS)
         }
     }
 
