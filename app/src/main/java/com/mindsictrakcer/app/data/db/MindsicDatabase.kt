@@ -191,9 +191,9 @@ abstract class MindsicDatabase : RoomDatabase() {
             val directory = current.parentFile ?: return false
             val previous = File(directory, "$DATABASE_NAME.previous")
             if (!previous.isFile) {
-                if (!DatabaseBackupManager.discardRestoreTemporaryFiles(context)) {
-                    throw IllegalStateException("Не удалось удалить временные файлы прерванного восстановления.")
-                }
+                // An orphaned replacement file is not the live database; cleanup failure
+                // must not prevent Room from opening an otherwise valid current database.
+                DatabaseBackupManager.discardRestoreTemporaryFiles(context)
                 return DatabaseBackupManager.discardUnstartedRestoreMarker(context)
             }
 
