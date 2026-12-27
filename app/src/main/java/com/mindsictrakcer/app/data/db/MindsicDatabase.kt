@@ -1,5 +1,7 @@
 package com.mindsictrakcer.app.data.db
 
+import com.mindsictrakcer.app.data.backup.DatabaseBackupManager
+
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import java.io.File
@@ -65,21 +67,36 @@ abstract class MindsicDatabase : RoomDatabase() {
         fun get(context: Context): MindsicDatabase = instance ?: synchronized(this) {
             instance ?: run {
                 val appContext = context.applicationContext
-                recoverInterruptedRestore(appContext)
+                val shouldApplyRestoreSettings = recoverInterruptedRestore(appContext)
                 val current = appContext.getDatabasePath(DATABASE_NAME)
                 val previous = File(current.parentFile, "$DATABASE_NAME.previous")
-                val opened = if (previous.isFile) {
-                    // Only an interrupted restore needs eager Room schema validation before
-                    // the rollback copy can be discarded. Normal startup remains lazy.
-                    val validated = try {
+                val freshInstallRestorePending =
+                    DatabaseBackupManager.hasFreshInstallRestorePending(appContext)
+                val mustValidateRestore = previous.isFile || freshInstallRestorePending
+                var applyRestoredSettings = shouldApplyRestoreSettings
+                val opened = if (mustValidateRestore) {
+                    try {
                         buildAndValidate(appContext)
                     } catch (openError: Exception) {
+                        if (!previous.isFile) throw openError
+                        applyRestoredSettings = false
                         rollbackToPreviousAndOpen(appContext, openError)
                     }
-                    completeRestoreRecovery(appContext)
-                    validated
                 } else {
                     buildDatabase(appContext)
+                }
+                if (mustValidateRestore || previous.isFile) {
+                    try {
+                        runBlocking(Dispatchers.IO) {
+                            DatabaseBackupManager.completeRestoreRecovery(
+                                appContext,
+                                applySettings = applyRestoredSettings
+                            )
+                        }
+                    } catch (recoveryError: Exception) {
+                        opened.close()
+                        throw recoveryError
+                    }
                 }
                 opened.also { instance = it }
             }
@@ -164,32 +181,28 @@ abstract class MindsicDatabase : RoomDatabase() {
             }
         }
 
-        private fun completeRestoreRecovery(context: Context) {
-            val current = context.getDatabasePath(DATABASE_NAME)
-            File(current.parentFile, "$DATABASE_NAME.previous").delete()
-            File(current.parentFile, "$DATABASE_NAME.restore.tmp").delete()
-        }
-
         /**
          * If the replacement passes SQLite integrity, keep .previous until Room has opened
          * it and validated the schema. A SQLite-valid file can still have an incompatible
          * Room schema or identity hash.
          */
-        private fun recoverInterruptedRestore(context: Context) {
+        private fun recoverInterruptedRestore(context: Context): Boolean {
             val current = context.getDatabasePath(DATABASE_NAME)
-            val directory = current.parentFile ?: return
+            val directory = current.parentFile ?: return false
             val previous = File(directory, "$DATABASE_NAME.previous")
             val temporary = File(directory, "$DATABASE_NAME.restore.tmp")
             if (!previous.isFile) {
                 temporary.delete()
-                return
+                return DatabaseBackupManager.discardUnstartedRestoreMarker(context)
             }
 
             val currentIsValid = current.isFile && isValidDatabase(current)
             val previousIsValid = isValidDatabase(previous)
             when {
                 currentIsValid -> {
-                    // Keep the rollback file until buildAndValidate() succeeds.
+                    // Keep the rollback file until Room has opened the replacement schema.
+                    temporary.delete()
+                    return true
                 }
                 previousIsValid -> {
                     deleteDatabaseAndSidecars(current)
@@ -203,12 +216,13 @@ abstract class MindsicDatabase : RoomDatabase() {
                             copyError
                         )
                     }
+                    temporary.delete()
+                    return false
                 }
                 else -> throw IllegalStateException(
                     "Текущая база и резервная копия предыдущей базы повреждены. Файлы сохранены для ручного восстановления."
                 )
             }
-            temporary.delete()
         }
 
         private fun isValidDatabase(file: File): Boolean = runCatching {
