@@ -39,7 +39,7 @@ Verified steps include AAR metadata validation, AndroidX/Compose dependency audi
 
 - Workflow artifact ID: `18006230163`
 - Artifact ZIP size: 20,013,160 bytes
-- Artifact archive SHA-256: `3e17f3bbd3ccb623a12bf43211de81524d7b0e49dbec003c2792218c0d8d46e4`
+- Artifact archive SHA-256: `3e17f3bbd3ccb623a12bf43211de81524d7b0e49dbec003c2792218c0d8f46e4`
 - Release tag: `beta-4cb4bf85a690`
 - APK: [app-debug.apk](https://github.com/CyberPososaka1988/MindsicTrakcer/releases/download/beta-4cb4bf85a690/app-debug.apk)
 - APK size: 20,817,694 bytes
