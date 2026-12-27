@@ -83,11 +83,31 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      - name: Run SQLite migration instrumentation tests
+      - name: Run SQLite migration instrumentation tests (API 36)
         uses: ReactiveCircus/android-emulator-runner@v2
         with:
           api-level: 36
           target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          script: gradle --no-daemon --stacktrace --console=plain :app:connectedDebugAndroidTest
+
+      - name: Run backup/restore instrumentation tests (API 28 legacy WAL snapshot)
+        uses: ReactiveCircus/android-emulator-runner@v2
+        with:
+          api-level: 28
+          target: default
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          script: gradle --no-daemon --stacktrace --console=plain :app:connectedDebugAndroidTest
+
+      - name: Run backup/restore instrumentation tests (API 26 legacy WAL snapshot)
+        uses: ReactiveCircus/android-emulator-runner@v2
+        with:
+          api-level: 26
+          target: default
           arch: x86_64
           profile: pixel_2
           disable-animations: true
