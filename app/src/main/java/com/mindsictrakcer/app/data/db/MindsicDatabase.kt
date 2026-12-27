@@ -196,7 +196,9 @@ abstract class MindsicDatabase : RoomDatabase() {
                 return DatabaseBackupManager.discardUnstartedRestoreMarker(context)
             }
 
-            val currentIsValid = current.isFile && isValidDatabase(current)
+            val currentIsValid = current.isFile &&
+                isValidDatabase(current) &&
+                DatabaseBackupManager.hasValidRestoreMarker(context)
             val previousIsValid = isValidDatabase(previous)
             when {
                 currentIsValid -> {
