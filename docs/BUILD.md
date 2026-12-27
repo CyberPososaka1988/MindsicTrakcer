@@ -41,23 +41,24 @@ These commands are the repository's current Gradle task interface; no local exec
 
 Workflow file: [`.github/workflows/android.yml`](../.github/workflows/android.yml).
 
-The workflow runs AAR metadata validation, AndroidX/Compose dependency audit, `:app:testDebugUnitTest`, Android 36 emulator instrumentation via `:app:connectedDebugAndroidTest`, `:app:assembleDebug`, and uploads the Debug APK artifact. A push to `feature/yandex-music-history` also publishes the raw Debug APK as a prerelease asset. Pull-request runs do not execute the publish job.
+The workflow runs AAR metadata validation, AndroidX/Compose dependency audit, `:app:testDebugUnitTest`, Android 36 migration instrumentation, API 28 and API 26 backup/restore instrumentation via `:app:connectedDebugAndroidTest`, `:app:assembleDebug`, and uploads the Debug APK artifact. A push to `feature/yandex-music-history` also publishes the raw Debug APK as a prerelease asset. Pull-request runs do not execute the publish job.
 
 ### Latest verified repository revision
 
-Repository and application/source commit: `e1b2ea856c11a6ca027f9f76b317ba00bc676bcd`.
+Latest CI-verified application/source commit: `63f73cd127e6341702f82e5c571b67c72051f60f`.
 
 | Run | Event | Terminal result | Debug artifact |
 |---|---|---|---|
-| [#548](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52088675603) | push | success | ID `17967652479`, ZIP size 19,964,105 bytes |
-| [#549](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52088681702) | pull_request | success | ID `17966974775`, ZIP size 19,964,107 bytes; publication correctly skipped |
+| [#584](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52099184725) | pull_request | success | ID `17972626332`, ZIP size 19,967,585 bytes, SHA-256 `5f0875fcec948d64dc61936ce4bff3f18acebf2cc10f4d6a22923bed0a998ead`; publication correctly skipped |
+| [#583](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52099180126) | push | failure before tests | No APK artifact; `:app:javaPreCompileDebug` could not resolve dependencies because Maven Central returned HTTP 429 |
+| [#573](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52096043241) | push | success on prior source SHA `16c3442d8e89046ddf770749c4adbd049e73238f` | Earlier APK publication and artifact evidence; not the current source revision |
 
-Both runs completed AAR metadata validation, AndroidX/Compose audit, JVM unit tests, Android 36 emulator instrumentation (4 tests, including Room migration and backup/restore validation), Debug APK assembly and artifact upload. The push run also completed direct beta publication.
+PR Run #584 completed AAR metadata validation, AndroidX/Compose audit, JVM unit tests, Android 36 migration instrumentation, API 28 and API 26 backup/restore instrumentation, Debug APK assembly and artifact upload. The diagnostic artifact is ID `17972965732`, ZIP size 85,323 bytes, SHA-256 `ec1a19dc6fcd4996dcbd4cfb0b32bc8dbc2b9b9af2a26e3fcf0e67eef0503b76`. The push run failure is an external Maven Central rate limit and did not execute application tests.
 
-### Published APK evidence
+### Last published raw APK evidence
 
 - File: `app-debug.apk`
-- Repository/application source commit: `e1b2ea856c11a6ca027f9f76b317ba00bc676bcd`
+- Repository/application source commit: `e1b2ea856c11a6ca027f9f76b317ba00bc676bcd` (older than the latest CI-verified source revision; no raw APK has yet been published for `63f73cd127e6341702f82e5c571b67c72051f60f`)
 - Release tag: `beta-e1b2ea856c11`
 - Size: `20,768,542` bytes
 - SHA-256: `29618efa81fac067f0ed093817ee1cf9cf64f16cdda5a93d5a6945d6e0e5a5ec`
