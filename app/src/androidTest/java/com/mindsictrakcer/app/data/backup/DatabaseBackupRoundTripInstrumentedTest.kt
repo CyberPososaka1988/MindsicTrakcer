@@ -677,6 +677,7 @@ class DatabaseBackupRoundTripInstrumentedTest {
         fun clearDatabaseState() {
             MindsicDatabase.closeForRestore()
             context.deleteDatabase(MindsicDatabase.DATABASE_NAME)
+            if (databaseFile.exists()) databaseFile.delete()
             listOf(
                 File(databaseFile.path + "-wal"),
                 File(databaseFile.path + "-shm"),
@@ -703,6 +704,7 @@ class DatabaseBackupRoundTripInstrumentedTest {
             clearDatabaseState()
 
             stages.forEachIndexed { index, stage ->
+                clearDatabaseState()
                 settings.setSyncInterval("06:00:00")
                 settings.setDashboardWidgets(listOf(DashboardWidget.SUMMARY))
                 val liveDatabase = MindsicDatabase.get(context)
