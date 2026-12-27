@@ -66,6 +66,28 @@ Both runs completed AAR metadata validation, AndroidX/Compose audit, JVM unit te
 
 This is a **Debug APK**, not a signed production Release APK. CI artifact ZIP size is not the APK file size. Do not substitute the artifact archive's size for the APK size.
 
+### Latest verified repository revision — Cross-domain Insights
+
+Repository commit: `4cb4bf85a69089edcaa99ce2f942218b6546eca7`; later documentation-only commits record this evidence without changing application source.
+
+| Run | Event | Terminal result | Debug artifact |
+|---|---|---|---|
+| [#640](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52182165674) | push | success | ID `18006230163`, ZIP size 20,013,160 bytes |
+| [#641](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52182171749) | pull_request | success | APK build and upload passed; publication correctly skipped |
+
+Both runs passed AAR metadata validation, AndroidX/Compose dependency audit, JVM unit tests, Android 36 Room migration instrumentation, API 28 and API 26 backup/restore instrumentation, and Debug APK assembly. Push Run #640 published the raw beta APK.
+
+### Published APK evidence — Cross-domain Insights
+
+- File: `app-debug.apk`
+- Build/source commit: `4cb4bf85a69089edcaa99ce2f942218b6546eca7`
+- Release tag: `beta-4cb4bf85a690`
+- Size: `20,817,694` bytes
+- SHA-256: `93a8eb2c7b1cd9bba44f9d774c936c6d6c6f1bb494acef85fd33f6a212afaba3`
+- Download: [app-debug.apk](https://github.com/CyberPososaka1988/MindsicTrakcer/releases/download/beta-4cb4bf85a690/app-debug.apk)
+
+CI artifact ZIP ID `18006230163`, size 20,013,160 bytes, SHA-256 `3e17f3bbd3ccb623a12bf43211de81524d7b0e49dbec003c2792218c0d8f46e4`. The extracted APK hash matches the published release asset digest. This is a Debug APK, not a signed production Release APK. Physical-device installation is not verified.
+
 ## Recording a future build
 
 For every build claimed as verified, record all available fields:
