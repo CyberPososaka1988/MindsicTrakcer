@@ -53,7 +53,7 @@ Last implementation follow-up: 2026-12-28. Latest CI-verified application/source
 
 ## Remaining scope
 
-See the unified completion plan and the 2026-12-27 status-correction audit. Remaining work includes CSV scale metadata/normalization; stable Yandex event identity and API response fixtures; Paging for large datasets; period-based music analytics and more robust time-series inference; broader Insights Engine and Music Eras refinements; marker period comparisons; richer experiment scenarios; expanded rule actions; notification/device delivery validation; configurable dashboard; exported Room schema snapshots; deterministic injection of individual low-level filesystem failures; physical two-device backup/restore and TECNO CL6 / Android 16 validation; full UI/load/device tests. The diagnostic report share flow still needs physical-device verification.
+See the unified completion plan and the 2026-12-27 status-correction audit. Remaining work includes CSV scale metadata/normalization; stable Yandex event identity and API response fixtures; Paging for large datasets; more robust time-series inference; Music Eras refinements; marker-linked insight overlays; richer experiment scenarios; expanded rule actions; notification/device delivery validation; exported Room schema snapshots; deterministic injection of individual low-level filesystem failures; physical two-device backup/restore and TECNO CL6 / Android 16 validation; full UI/load/device tests. The diagnostic report share flow still needs physical-device verification.
 
 ## Evidence-backed verification ledger
 
