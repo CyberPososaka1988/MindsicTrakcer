@@ -301,6 +301,41 @@ class DatabaseBackupRoundTripInstrumentedTest {
             )
             assertFalse("Fresh-install recovery left its marker behind.", markerFile.exists())
             assertFalse("Fresh-install recovery left a rollback file behind.", previousFile.exists())
+
+            // A process death while the marker is still being written must not apply
+            // backup preferences to the pre-restore database.
+            MindsicDatabase.closeForRestore()
+            settings.setSyncInterval("06:00:00")
+            settings.setDashboardWidgets(listOf(DashboardWidget.SUMMARY))
+            markerTempFile.writeText("{")
+            val partialMarkerDatabase = MindsicDatabase.get(context)
+            assertFalse("An incomplete temporary marker must be discarded on startup.", markerTempFile.exists())
+            assertEquals("A partial marker must not apply backup settings.", "06:00:00", settings.syncInterval.first())
+            assertEquals(listOf(DashboardWidget.SUMMARY), settings.dashboardWidgets.first())
+            assertEquals(
+                listOf("event-pre-swap"),
+                partialMarkerDatabase.listeningEventDao()
+                    .getForPeriod("2026-12-26", "2026-12-26")
+                    .map { it.id }
+            )
+
+            // A malformed durable marker must cause a safe rollback to .previous.
+            MindsicDatabase.closeForRestore()
+            databaseFile.copyTo(previousFile, overwrite = true)
+            markerFile.writeText(
+                """{"version":1,"syncInterval":"invalid","databaseExistedBeforeRestore":true,"dashboardWidgets":null}"""
+            )
+            val invalidMarkerRecoveredDatabase = MindsicDatabase.get(context)
+            assertEquals("Invalid marker recovery must not apply untrusted settings.", "06:00:00", settings.syncInterval.first())
+            assertEquals(listOf(DashboardWidget.SUMMARY), settings.dashboardWidgets.first())
+            assertEquals(
+                listOf("event-pre-swap"),
+                invalidMarkerRecoveredDatabase.listeningEventDao()
+                    .getForPeriod("2026-12-26", "2026-12-26")
+                    .map { it.id }
+            )
+            assertFalse("Invalid marker recovery did not remove the rollback file.", previousFile.exists())
+            assertFalse("Invalid marker recovery did not remove the invalid marker.", markerFile.exists())
         } finally {
             MindsicDatabase.closeForRestore()
             context.deleteDatabase(MindsicDatabase.DATABASE_NAME)
