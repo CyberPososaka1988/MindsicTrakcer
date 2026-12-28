@@ -472,7 +472,7 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
                 .padding(WindowInsets.navigationBars.asPaddingValues())
         ) {
             when (selectedTab) {
-                0 -> HomeScreen(entries, listeningCount, batches.firstOrNull(), yandexState, latestYandexSync) { selectedTab = 5 }
+                0 -> HomeScreen(entries, insights, listeningCount, batches.firstOrNull(), yandexState, latestYandexSync) { selectedTab = 5 }
                 1 -> MusicScreen(
                     overview = musicOverview, events = musicEvents, totalCount = listeningCount,
                     topArtists = topArtists, topTracks = topTracks, dailyActivity = dailyActivity,
@@ -784,6 +784,7 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
 @Composable
 private fun HomeScreen(
     entries: List<MoodEntryEntity>,
+    insights: List<InsightEntity>,
     listeningCount: Int,
     latestBatch: com.mindsictrakcer.app.data.db.ImportBatchEntity?,
     yandexState: YandexConnectionState,
@@ -896,6 +897,24 @@ private fun HomeScreen(
                             } else {
                                 Text("${latestBatch.sourceFileName} · ${latestBatch.insertedRows} новых · ${latestBatch.duplicateRows} дубликатов", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
+                        }
+                    }
+                }
+                DashboardWidget.INSIGHTS -> {
+                    Card(shape = RoundedCornerShape(20.dp)) {
+                        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                            Text("Сохранённые наблюдения", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                            val activeInsights = insights.filter { it.status == "NEW" }.take(3)
+                            if (activeInsights.isEmpty()) {
+                                Text("Пока нет активных описательных наблюдений.", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            } else {
+                                activeInsights.forEach { insight ->
+                                    Text(insight.title, fontWeight = FontWeight.Medium, fontSize = 13.sp)
+                                    Text("${insight.periodStart ?: "—"} — ${insight.periodEnd ?: "—"} · n=${insight.sampleSize}", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Text(insight.description, fontSize = 12.sp)
+                                }
+                            }
+                            Text("Наблюдения описывают личные данные и не устанавливают причинность.", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }

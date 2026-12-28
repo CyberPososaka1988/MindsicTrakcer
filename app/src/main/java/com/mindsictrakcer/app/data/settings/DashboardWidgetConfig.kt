@@ -5,7 +5,8 @@ enum class DashboardWidget(val id: String, val title: String) {
     SUMMARY("summary", "Сводные показатели"),
     LATEST_ENTRY("latest_entry", "Последняя эмоциональная запись"),
     SOURCES("sources", "Статус источников данных"),
-    LAST_IMPORT("last_import", "Результат последнего CSV-импорта")
+    LAST_IMPORT("last_import", "Результат последнего CSV-импорта"),
+    INSIGHTS("insights", "Сохранённые наблюдения")
 }
 
 /**
@@ -18,7 +19,8 @@ object DashboardWidgetConfig {
         DashboardWidget.SUMMARY,
         DashboardWidget.LATEST_ENTRY,
         DashboardWidget.SOURCES,
-        DashboardWidget.LAST_IMPORT
+        DashboardWidget.LAST_IMPORT,
+        DashboardWidget.INSIGHTS
     )
 
     fun decode(serialized: String?): List<DashboardWidget> {

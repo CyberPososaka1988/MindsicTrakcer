@@ -12,6 +12,11 @@ class DashboardWidgetConfigTest {
     }
 
     @Test
+    fun defaultDashboardIncludesSavedInsightPreview() {
+        assertEquals(true, DashboardWidget.INSIGHTS in DashboardWidgetConfig.DEFAULTS)
+    }
+
+    @Test
     fun codecPreservesUserOrderAndEnabledWidgets() {
         val selected = listOf(
             DashboardWidget.SOURCES,
