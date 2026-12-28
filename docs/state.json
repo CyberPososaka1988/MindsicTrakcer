@@ -1,9 +1,9 @@
 {
   "schema_version": 2,
-  "updated_at": "2026-12-28T12:35:36Z",
+  "updated_at": "2026-12-28T16:57:32Z",
   "branch": "feature/yandex-music-history",
-  "head_sha": "e3cf3890f9c01d924df1c8eaea016e4df5d54238",
-  "head_sha_semantics": "Snapshot parent SHA immediately before this state commit. The commit advances live branch HEAD; verify live refs and CI on resume.",
+  "head_sha": "044e09647c7bd52db5d51465f242f7433b93fbcd",
+  "head_sha_semantics": "Snapshot parent SHA immediately before this documentation-only state/report commit. The live branch advances to the docs commit; application source remains parent SHA 044e09647c7bd52db5d51465f242f7433b93fbcd. Verify live refs and CI on resume.",
   "pull_request": {
     "number": 2,
     "state": "open",
@@ -12,83 +12,74 @@
     "head": "feature/yandex-music-history",
     "base": "fix/androidx-api36-aar-metadata",
     "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/pull/2",
-    "head_sha": "e3cf3890f9c01d924df1c8eaea016e4df5d54238"
+    "head_sha": "044e09647c7bd52db5d51465f242f7433b93fbcd"
   },
   "ci": {
     "workflow": "MindsicTrakcer Android Build",
     "workflow_file": ".github/workflows/android.yml",
     "latest_verified_runs": [
       {
-        "run_number": 817,
-        "run_id": 52294110418,
-        "event": "pull_request",
-        "status": "completed",
-        "conclusion": "success",
-        "head_sha": "1ccb9401207f44a7a93e5093fdbab8a7073c7a74",
-        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52294110418"
-      },
-      {
-        "run_number": 816,
-        "run_id": 52294110193,
-        "event": "pull_request",
-        "status": "completed",
-        "conclusion": "success",
-        "head_sha": "1ccb9401207f44a7a93e5093fdbab8a7073c7a74",
-        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52294110193"
-      },
-      {
-        "run_number": 815,
-        "run_id": 52294105167,
+        "run_number": 859,
+        "run_id": 52340082216,
         "event": "push",
         "status": "completed",
         "conclusion": "success",
-        "head_sha": "1ccb9401207f44a7a93e5093fdbab8a7073c7a74",
-        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52294105167"
+        "head_sha": "044e09647c7bd52db5d51465f242f7433b93fbcd",
+        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52340082216"
+      },
+      {
+        "run_number": 858,
+        "run_id": 52321522608,
+        "event": "push",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "4f0eced97d931cd57a043f76deec6c1e4c31af39",
+        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52321522608"
       }
     ],
     "verified_steps": [
       "AAR metadata verification",
       "AndroidX/Compose dependency audit",
       "JVM unit tests",
-      "Android 36 SQLite Room migration instrumentation",
-      "Android 28 backup/restore instrumentation (legacy WAL snapshot)",
-      "Android 26 backup/restore instrumentation (legacy WAL snapshot)",
-      "Debug APK assembly",
+      "Android API 36 SQLite Room migration instrumentation",
+      "Android API 28 backup/restore instrumentation (legacy WAL snapshot)",
+      "Android API 26 backup/restore instrumentation (legacy WAL snapshot)",
+      "Debug APK build",
       "APK and diagnostics artifact upload",
       "Push-only beta Debug APK publication"
     ],
     "artifacts": [
       {
-        "run_number": 817,
-        "event": "pull_request",
-        "artifact_id": 18051080787,
-        "artifact_name": "MindsicTrakcer-debug",
-        "artifact_archive_size_bytes": 20096615,
-        "expires_at": "2027-01-11T12:34:22Z"
-      },
-      {
-        "run_number": 817,
-        "event": "pull_request",
-        "artifact_id": 18050336756,
-        "artifact_name": "MindsicTrakcer-build-diagnostics",
-        "artifact_archive_size_bytes": 104113,
-        "expires_at": "2027-01-11T12:34:21Z"
-      },
-      {
-        "run_number": 815,
+        "run_number": 859,
         "event": "push",
-        "artifact_id": 18050018014,
+        "artifact_id": 18070400800,
         "artifact_name": "MindsicTrakcer-debug",
-        "artifact_archive_size_bytes": 20096617,
-        "expires_at": "2027-01-11T12:33:33Z"
+        "artifact_archive_size_bytes": 20265034,
+        "expires_at": null
       },
       {
-        "run_number": 815,
+        "run_number": 859,
         "event": "push",
-        "artifact_id": 18050436493,
+        "artifact_id": 18068439843,
         "artifact_name": "MindsicTrakcer-build-diagnostics",
-        "artifact_archive_size_bytes": 105246,
-        "expires_at": "2027-01-11T12:33:31Z"
+        "artifact_archive_size_bytes": 105553,
+        "expires_at": null
+      },
+      {
+        "run_number": 858,
+        "event": "push",
+        "artifact_id": 18061452953,
+        "artifact_name": "MindsicTrakcer-debug",
+        "artifact_archive_size_bytes": 20265028,
+        "expires_at": null
+      },
+      {
+        "run_number": 858,
+        "event": "push",
+        "artifact_id": 18059889658,
+        "artifact_name": "MindsicTrakcer-build-diagnostics",
+        "artifact_archive_size_bytes": 105272,
+        "expires_at": null
       }
     ],
     "latest_attempts": [
@@ -123,19 +114,20 @@
   },
   "last_verified_build": {
     "variant": "debug",
-    "repository_sha": "1ccb9401207f44a7a93e5093fdbab8a7073c7a74",
-    "application_source_sha": "1ccb9401207f44a7a93e5093fdbab8a7073c7a74",
-    "workflow_run_id": 52294105167,
-    "workflow_run_number": 815,
+    "repository_sha": "044e09647c7bd52db5d51465f242f7433b93fbcd",
+    "application_source_sha": "044e09647c7bd52db5d51465f242f7433b93fbcd",
+    "workflow_run_id": 52340082216,
+    "workflow_run_number": 859,
     "event": "push",
-    "artifact_id": 18050018014,
+    "artifact_id": 18070400800,
     "artifact_name": "MindsicTrakcer-debug",
-    "artifact_archive_size_bytes": 20096617,
-    "apk_release_tag": "beta-1ccb9401207f",
+    "artifact_archive_size_bytes": 20265034,
+    "apk_release_tag": "beta-044e09647c7b",
     "apk_file": "app-debug.apk",
-    "apk_size_bytes": 20901364,
-    "apk_sha256": null,
-    "apk_url": "https://github.com/CyberPososaka1988/MindsicTrakcer/releases/download/beta-1ccb9401207f/app-debug.apk",
+    "apk_size_bytes": 21065204,
+    "apk_sha256": "b6ddcf10e01c2348cb594f478f8e31516566712d059e169e77274ec6d42e6924",
+    "apk_url": "https://github.com/CyberPososaka1988/MindsicTrakcer/releases/download/beta-044e09647c7b/app-debug.apk",
+    "release_url": "https://github.com/CyberPososaka1988/MindsicTrakcer/releases/tag/beta-044e09647c7b",
     "raw_release_published": true,
     "production_signed_release": false
   },
@@ -152,7 +144,7 @@
     "android_build_tools": "36.0.0",
     "gradle_wrapper_present": false
   },
-  "next_step": "Export and check in Room schema snapshots for the current v2 schema and historically reconstructed v1 schema; do not change the Room schema, migrations or data contract.",
+  "next_step": "Continue with the current product direction: inspect the existing predictor and implement the Transformer predictor without a world model; preserve current data contracts and do not add a world-model subsystem.",
   "blockers": [
     "No Gradle Wrapper; local builds require installed Gradle 8.13, JDK 17 and Android SDK 36.",
     "Physical device validation on TECNO CAMON 30 / TECNO CL6 with Android 16 is not verified.",
@@ -160,40 +152,98 @@
     "Individual low-level filesystem rename/delete failures are not deterministically injected; five durable restore interruption stages are covered.",
     "Historical Room v1 entity evidence is reconstructed from original source commit 90c274110839331b0d44e761decb8c4c38a9092b and validated by Room; exported schema snapshots remain outstanding."
   ],
-  "scope_note": "Snapshot records the latest CI-verified application/source revision and its evidence. Documentation-only commits may advance repository HEAD without changing application source. Always verify the live branch ref, PR and Actions records before relying on this snapshot.",
+  "scope_note": "This snapshot is taken at parent application/source SHA 044e09647c7bd52db5d51465f242f7433b93fbcd immediately before a documentation-only commit. PR #9 merged the verified beta branch into feature/yandex-music-history. No direct changes to main, fix/androidx-api36-aar-metadata, PR #1 or PR #2; stale UI branch and historical integration branches remain preserved.",
   "latest_ci_build": {
     "variant": "debug",
-    "repository_sha": "1ccb9401207f44a7a93e5093fdbab8a7073c7a74",
-    "application_source_sha": "1ccb9401207f44a7a93e5093fdbab8a7073c7a74",
-    "workflow_run_id": 52294105167,
-    "workflow_run_number": 815,
+    "repository_sha": "044e09647c7bd52db5d51465f242f7433b93fbcd",
+    "application_source_sha": "044e09647c7bd52db5d51465f242f7433b93fbcd",
+    "workflow_run_id": 52340082216,
+    "workflow_run_number": 859,
     "event": "push",
-    "artifact_id": 18050018014,
+    "artifact_id": 18070400800,
     "artifact_name": "MindsicTrakcer-debug",
-    "artifact_archive_size_bytes": 20096617,
-    "apk_release_tag": "beta-1ccb9401207f",
+    "artifact_archive_size_bytes": 20265034,
+    "apk_release_tag": "beta-044e09647c7b",
     "apk_file": "app-debug.apk",
-    "apk_size_bytes": 20901364,
-    "apk_sha256": null,
-    "apk_url": "https://github.com/CyberPososaka1988/MindsicTrakcer/releases/download/beta-1ccb9401207f/app-debug.apk",
+    "apk_size_bytes": 21065204,
+    "apk_sha256": "b6ddcf10e01c2348cb594f478f8e31516566712d059e169e77274ec6d42e6924",
+    "apk_url": "https://github.com/CyberPososaka1988/MindsicTrakcer/releases/download/beta-044e09647c7b/app-debug.apk",
+    "release_url": "https://github.com/CyberPososaka1988/MindsicTrakcer/releases/tag/beta-044e09647c7b",
     "raw_release_published": true,
     "production_signed_release": false
   },
-  "application_source_sha": "1ccb9401207f44a7a93e5093fdbab8a7073c7a74",
-  "candidate_application_source_sha": "1ccb9401207f44a7a93e5093fdbab8a7073c7a74",
+  "application_source_sha": "044e09647c7bd52db5d51465f242f7433b93fbcd",
+  "candidate_application_source_sha": "044e09647c7bd52db5d51465f242f7433b93fbcd",
   "pending_ci_runs": [],
   "ui_integration": {
     "branch": "feature/full-ui-ux-redesign",
     "head_sha": "83b7426b8627255dfc392cc9326ce4eb7a367dd6",
+    "merge_base": "a021c4a118d7b6dfaba2178d34ca61a4e65127d9",
     "ahead_by": 3,
-    "behind_by": 46,
+    "behind_by": 127,
+    "unique_commits": [
+      {
+        "sha": "b73dd71fc4668a1eb2ba2dd38a2cd5cf37a9ef52",
+        "message": "ui: define the two palettes and typography, enable isolated branch verification"
+      },
+      {
+        "sha": "dfcd06b8e5c60fd5b3d44c3f7482907dd9c7e691",
+        "message": "ui: connect four destinations, day journal, local music search, analysis, workflows and emulator checks"
+      },
+      {
+        "sha": "83b7426b8627255dfc392cc9326ce4eb7a367dd6",
+        "message": "ui: restore baseline reference in rule editor and target merged accessibility labels in review"
+      }
+    ],
     "decision": "selective-port",
+    "status": "The selected adapted UI work is already present in feature/yandex-music-history; do not merge this stale branch wholesale.",
+    "port_commits": [
+      "a8ac1a92efbc",
+      "5e77427e4764",
+      "7a8681cbfda4",
+      "56d624be4a44",
+      "89174d800057",
+      "49a1fbe37d32"
+    ],
     "ported_files": [
       "app/src/main/java/com/mindsictrakcer/app/ui/Navigation.kt",
       "app/src/main/java/com/mindsictrakcer/app/ui/theme/Theme.kt",
-      "app/src/main/java/com/mindsictrakcer/app/ui/MindsicApp.kt"
+      "app/src/main/java/com/mindsictrakcer/app/ui/MindsicApp.kt",
+      "app/src/main/java/com/mindsictrakcer/app/ui/Components.kt",
+      "app/src/main/java/com/mindsictrakcer/app/ui/AutomationCardRedesign.kt",
+      "app/src/main/java/com/mindsictrakcer/app/ui/JournalRedesign.kt",
+      "app/src/main/java/com/mindsictrakcer/app/ui/Reports.kt",
+      "app/src/main/java/com/mindsictrakcer/app/ui/MusicScreen.kt"
     ],
-    "full_branch_merge": false
+    "full_branch_merge": false,
+    "categories": {
+      "visual": [
+        "palette/typography",
+        "shared Compose components",
+        "Home/Journal/Reports/Settings/Tools screen layouts",
+        "Music screen layout"
+      ],
+      "navigation": [
+        "Navigation.kt destinations and route wiring in MindsicApp.kt"
+      ],
+      "business_logic": "No model/DAO/Room migration was required by the UI-only branch; screen-level query and callback contracts were adapted to the current working branch.",
+      "data_models_database_migrations": "No UI-branch model, Room schema or migration change was selected.",
+      "superseded": [
+        "old standalone Analysis.kt/Home.kt/Journal.kt/Settings.kt/Tools.kt screen implementations; stale MusicScreen and MindsicApp variants"
+      ],
+      "retained_or_reused": [
+        "Navigation.kt and Theme.kt already ported; Components/AutomationCard/JournalRedesign/Reports and current MusicScreen adaptations already in working branch"
+      ]
+    },
+    "superseded_pr": {
+      "number": 7,
+      "state": "open",
+      "draft": true,
+      "head": "integration/ui-divergence-2026-12-28-r2",
+      "head_sha": "561449b16c02baf37676df1f2c92de8251d16fa9",
+      "base": "fix/androidx-api36-aar-metadata",
+      "merge": false
+    }
   },
   "continuity_baseline": {
     "audit_date": "2026-12-28",
@@ -213,24 +263,25 @@
   "execution_handoff": {
     "protocol_version": "1.4.0",
     "task_status": "completed",
-    "current_stage": "restore_validation_confirmation_verified_on_exact_sha",
+    "current_stage": "ui_divergence_reconciled_and_verified_beta_merged_into_working_branch",
     "completed_criteria": [
-      "OAuth token input no longer uses saveable Compose state",
-      "Dashboard supports 7/30/90/365-day periods",
-      "Leap-year timeline regression test added",
-      "Restore archive validation now occurs before a separate explicit confirmation",
-      "Restore operation revalidates the archive after confirmation and before the database swap",
-      "Instrumentation test proves preview validation leaves active database rows and settings unchanged",
-      "Exact-SHA PR CI run #817 and push CI run #815 completed successfully; Debug APK artifact and beta prerelease published"
+      "Rechecked live refs, default branch, merge bases, ahead/behind counts and open PR targets.",
+      "Confirmed feature/full-ui-ux-redesign is 3 commits ahead and 127 behind feature/yandex-music-history; common ancestor a021c4a118d7b6dfaba2178d34ca61a4e65127d9.",
+      "Classified the three UI-only commits and confirmed the adapted UI work is already selectively ported in the current working branch; full stale UI branch was not merged.",
+      "Confirmed the r2 integration PR contains stale warning text and is superseded; PR #7 left Open + Draft and marked superseded.",
+      "Merged beta/artist-mood-exploration into feature/yandex-music-history through PR #9; merge commit 044e09647c7bd52db5d51465f242f7433b93fbcd preserves both parents and has a tree identical to the tested beta source.",
+      "Exact-SHA push CI run #859 succeeded, including unit tests, API 36 migration instrumentation, API 28/26 backup/restore instrumentation, Debug APK build and beta publication.",
+      "Published Debug APK beta-044e09647c7b; production signing was not claimed.",
+      "PR #2 remains Open + Draft; PR #6 remains open against main; main and the fix base were not modified."
     ],
-    "pending_action": "Export and check in Room schema snapshots for the current v2 schema and historically reconstructed v1 schema; do not change the Room schema, migrations or data contract.",
+    "pending_action": "Continue with the current product direction: inspect the existing predictor and implement the Transformer predictor without a world model; preserve current data contracts and do not add a world-model subsystem.",
     "pending_ci_runs": [],
     "approval_required": [
-      "Merge PR #2 or any PR",
-      "Change Room schema, backup format, CSV identity or other persistent data contracts"
+      "Merge PR #2 or PR #6 into their respective base branches",
+      "Close superseded Draft PRs #7 and #8",
+      "Change Room schema/migrations, backup format, CSV identity or other persistent data contracts"
     ],
-    "stop_reason": "TASK_COMPLETE",
-    "previous_stop_correction": "The prior stop report incorrectly marked TASK_COMPLETE despite an available restore UX action. This was a premature POLICY stop; the action has now been completed and verified."
+    "stop_reason": "TASK_COMPLETE"
   },
   "pull_requests": [
     {
@@ -240,7 +291,7 @@
       "merged": false,
       "head": "feature/yandex-music-history",
       "base": "fix/androidx-api36-aar-metadata",
-      "head_sha": "e3cf3890f9c01d924df1c8eaea016e4df5d54238",
+      "head_sha": "044e09647c7bd52db5d51465f242f7433b93fbcd",
       "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/pull/2"
     },
     {
@@ -260,10 +311,125 @@
       "merged": false,
       "head": "feature/yandex-music-history",
       "base": "main",
-      "head_sha": "f846e558ced6b9ddf78f0ce6079a3e92453fce7a",
+      "head_sha": "044e09647c7bd52db5d51465f242f7433b93fbcd",
       "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/pull/6"
+    },
+    {
+      "number": 7,
+      "state": "open",
+      "draft": true,
+      "merged": false,
+      "superseded": true,
+      "head": "integration/ui-divergence-2026-12-28-r2",
+      "base": "fix/androidx-api36-aar-metadata",
+      "head_sha": "561449b16c02baf37676df1f2c92de8251d16fa9",
+      "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/pull/7"
+    },
+    {
+      "number": 8,
+      "state": "open",
+      "draft": true,
+      "merged": false,
+      "superseded": true,
+      "head": "integration/ui-divergence-2026-12-28-r3",
+      "base": "beta/artist-mood-exploration",
+      "head_sha": "f7e68623373ea8d2e01e65544b0e74eecf51ff1c",
+      "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/pull/8"
+    },
+    {
+      "number": 9,
+      "state": "closed",
+      "draft": false,
+      "merged": true,
+      "head": "beta/artist-mood-exploration",
+      "base": "feature/yandex-music-history",
+      "head_sha": "4f0eced97d931cd57a043f76deec6c1e4c31af39",
+      "merge_commit_sha": "044e09647c7bd52db5d51465f242f7433b93fbcd",
+      "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/pull/9"
     }
   ],
-  "snapshot_parent_sha": "e3cf3890f9c01d924df1c8eaea016e4df5d54238",
-  "last_report": "docs/agent_runs/stop_2026-12-28T12-35-36Z.json"
+  "snapshot_parent_sha": "044e09647c7bd52db5d51465f242f7433b93fbcd",
+  "last_report": "docs/agent_runs/stop_2026-12-28T16-57-32Z.json",
+  "branches": {
+    "default_branch": "main",
+    "refs": [
+      {
+        "name": "main",
+        "head_sha": "b33fe5cbfb1019e053cc94fdef91d0f80040afe8"
+      },
+      {
+        "name": "fix/androidx-api36-aar-metadata",
+        "head_sha": "65c8cab523c4db25923a8fbc078281882f33b0ab"
+      },
+      {
+        "name": "feature/yandex-music-history",
+        "head_sha": "044e09647c7bd52db5d51465f242f7433b93fbcd"
+      },
+      {
+        "name": "feature/full-ui-ux-redesign",
+        "head_sha": "83b7426b8627255dfc392cc9326ce4eb7a367dd6"
+      },
+      {
+        "name": "beta/artist-mood-exploration",
+        "head_sha": "4f0eced97d931cd57a043f76deec6c1e4c31af39"
+      },
+      {
+        "name": "integration/ui-divergence-2026-12-28-r2",
+        "head_sha": "561449b16c02baf37676df1f2c92de8251d16fa9"
+      },
+      {
+        "name": "integration/ui-divergence-2026-12-28-r3",
+        "head_sha": "f7e68623373ea8d2e01e65544b0e74eecf51ff1c"
+      }
+    ]
+  },
+  "main_comparison": {
+    "base": "main",
+    "base_head": "b33fe5cbfb1019e053cc94fdef91d0f80040afe8",
+    "working_branch": "feature/yandex-music-history",
+    "working_head": "044e09647c7bd52db5d51465f242f7433b93fbcd",
+    "merge_base": "457d1554475287ec014e2473c35e5195e07a3ac6",
+    "working_ahead_by": 440,
+    "working_behind_by": 3,
+    "main_unique_commits": [
+      {
+        "sha": "b33fe5cbfb1019e053cc94fdef91d0f80040afe8",
+        "message": "docs: preserve complete original technical specification"
+      },
+      {
+        "sha": "25f34acead4c024af0f080f33068c981970d7bb7",
+        "message": "Remove accidental feature-only analytics file from main"
+      },
+      {
+        "sha": "902d3e0e28f9a4e670afc82c41962024128087a7",
+        "message": "Add guarded day-level music and mood correlation"
+      }
+    ],
+    "decision": "Do not merge into main as part of this UI reconciliation; preserve the three main-only commits and use PR #6 for any later deliberate integration."
+  },
+  "beta_integration": {
+    "branch": "beta/artist-mood-exploration",
+    "head_sha": "4f0eced97d931cd57a043f76deec6c1e4c31af39",
+    "base_branch": "feature/yandex-music-history",
+    "base_sha_before_merge": "7a77c379c998ace3b01e19d213217ea128dd0ecd",
+    "ahead_by": 4,
+    "behind_by": 0,
+    "merge_base": "7a77c379c998ace3b01e19d213217ea128dd0ecd",
+    "pr_number": 9,
+    "pr_url": "https://github.com/CyberPososaka1988/MindsicTrakcer/pull/9",
+    "merged": true,
+    "merge_commit_sha": "044e09647c7bd52db5d51465f242f7433b93fbcd",
+    "merge_method": "merge",
+    "merge_tree_sha": "7015c0b80b4bdc7e27da55ac90e4adb294fd8d2f",
+    "beta_tree_sha": "7015c0b80b4bdc7e27da55ac90e4adb294fd8d2f",
+    "tree_identical_to_verified_beta": true,
+    "changed_files": [
+      ".github/workflows/android.yml",
+      "app/src/main/java/com/mindsictrakcer/app/data/db/Daos.kt",
+      "app/src/main/java/com/mindsictrakcer/app/domain/analytics/ArtistMoodAnalysisEngine.kt",
+      "app/src/main/java/com/mindsictrakcer/app/ui/MindsicApp.kt",
+      "app/src/main/java/com/mindsictrakcer/app/ui/MusicScreen.kt",
+      "app/src/test/java/com/mindsictrakcer/app/domain/analytics/ArtistMoodAnalysisEngineTest.kt"
+    ]
+  }
 }
