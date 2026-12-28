@@ -7,6 +7,7 @@ on:
       - main
       - fix/androidx-api36-aar-metadata
       - feature/yandex-music-history
+      - beta/artist-mood-exploration
     paths-ignore:
       - 'AGENTS.md'
       - '**.md'
@@ -150,7 +151,7 @@ jobs:
 
   publish-beta-apk:
     name: Publish direct beta APK
-    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/feature/yandex-music-history' }}
+    if: ${{ github.event_name == 'push' && (github.ref == 'refs/heads/feature/yandex-music-history' || github.ref == 'refs/heads/beta/artist-mood-exploration') }}
     needs: build
     runs-on: ubuntu-latest
     permissions:

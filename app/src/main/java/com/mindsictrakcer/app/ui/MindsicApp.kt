@@ -103,6 +103,7 @@ import com.mindsictrakcer.app.data.settings.DashboardWidgetConfig
 import com.mindsictrakcer.app.domain.calendar.RecordsCalendarEngine
 import com.mindsictrakcer.app.domain.calendar.InsightCalendarOverlayEngine
 import com.mindsictrakcer.app.domain.analytics.DashboardTimelineEngine
+import com.mindsictrakcer.app.domain.analytics.ArtistMoodAnalysisEngine
 import com.mindsictrakcer.app.domain.music.MusicEraAnalysis
 import com.mindsictrakcer.app.domain.music.MusicEraEngine
 import com.mindsictrakcer.app.domain.analytics.CrossDomainAnalysis
@@ -221,6 +222,7 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
     val listeningCount by listeningDao.observeCount().collectAsState(initial = 0)
     var musicPageOffset by rememberSaveable { mutableIntStateOf(0) }
     val musicEvents by listeningDao.observePage(limit = 50, offset = musicPageOffset).collectAsState(initial = emptyList())
+    val artistAnalysisEvents by listeningDao.observeArtistAnalysisEvents(musicPeriodStartDate, musicPeriodEndDate).collectAsState(initial = emptyList())
     val topArtists by listeningDao.observeTopArtistsForPeriod(musicPeriodStartDate, musicPeriodEndDate, 10).collectAsState(initial = emptyList())
     val topTracks by listeningDao.observeTopTracksForPeriod(musicPeriodStartDate, musicPeriodEndDate, 10).collectAsState(initial = emptyList())
     val topAlbums by listeningDao.observeTopAlbumsForPeriod(musicPeriodStartDate, musicPeriodEndDate, 10).collectAsState(initial = emptyList())
@@ -499,6 +501,7 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
                     topArtists = topArtists, topTracks = topTracks,
                     topAlbums = topAlbums, topGenres = topGenres, dailyActivity = dailyActivity,
                     moodMusicDays = moodMusicDays,
+                    artistMoodInsights = remember(artistAnalysisEvents, entries) { ArtistMoodAnalysisEngine.analyze(artistAnalysisEvents, entries) },
                     latestSync = latestYandexSync,
                     connectionState = yandexState,
                     musicEraAnalysis = musicEraAnalysis,
@@ -545,6 +548,7 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
                     entries = entries,
                     markers = markers,
                     moodMusicDays = moodMusicDays,
+                    artistMoodInsights = remember(artistAnalysisEvents, entries) { ArtistMoodAnalysisEngine.analyze(artistAnalysisEvents, entries) },
                     crossDomainAnalysis = crossDomainAnalysis,
                     insights = insights,
                     onLoadMarkerEvents = { startDate, endDate ->
@@ -1644,6 +1648,7 @@ private fun AnalyticsScreen(
     entries: List<MoodEntryEntity>,
     markers: List<MarkerEntity>,
     moodMusicDays: List<com.mindsictrakcer.app.data.db.MoodMusicDay>,
+    artistMoodInsights: List<com.mindsictrakcer.app.domain.analytics.ArtistMoodInsight>,
     crossDomainAnalysis: CrossDomainAnalysis,
     insights: List<InsightEntity>,
     onLoadMarkerEvents: suspend (String, String) -> List<ListeningEventEntity>,
@@ -1719,6 +1724,7 @@ private fun AnalyticsScreen(
                 }
             }
         }
+        item { ArtistMoodCorrelationCard(artistMoodInsights) }
         item { CrossDomainInsightsCard(crossDomainAnalysis) }
         if (observedDays < DescriptiveAnalytics.MINIMUM_ANALYSIS_DAYS) {
             item {

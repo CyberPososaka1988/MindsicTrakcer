@@ -15,6 +15,7 @@ import androidx.compose.ui.unit.sp
 import com.mindsictrakcer.app.data.db.*
 import com.mindsictrakcer.app.data.yandex.YandexConnectionState
 import com.mindsictrakcer.app.domain.analytics.StatisticalAnalysis
+import com.mindsictrakcer.app.domain.analytics.ArtistMoodInsight
 import com.mindsictrakcer.app.domain.music.MusicEraAnalysis
 import com.mindsictrakcer.app.domain.music.MusicEraReadiness
 import com.mindsictrakcer.app.domain.music.MusicEraTransitionStatus
@@ -34,6 +35,7 @@ internal fun MusicScreen(
     topGenres: List<MusicRank>,
     dailyActivity: List<DailyListeningCount>,
     moodMusicDays: List<MoodMusicDay>,
+    artistMoodInsights: List<ArtistMoodInsight>,
     latestSync: SyncHistoryEntity?,
     connectionState: YandexConnectionState,
     musicEraAnalysis: MusicEraAnalysis,
@@ -141,6 +143,7 @@ internal fun MusicScreen(
                 error = musicEraError
             )
         }
+        item { ArtistMoodCorrelationCard(artistMoodInsights) }
         item {
             Text("Музыка и эмоциональные оценки", fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
             Panel(tint = MaterialTheme.colorScheme.secondaryContainer) {
@@ -200,6 +203,45 @@ internal fun MusicScreen(
     }
 }
 
+@Composable
+internal fun ArtistMoodCorrelationCard(insights: List<ArtistMoodInsight>) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("Исполнители и настроение", fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
+        Text("Исследовательское сопоставление дней с записью исполнителя и эмоциональными оценками за те же дни.", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (insights.isEmpty()) {
+            MusicEmpty("Пока нет датированных исполнителей и совпадающих эмоциональных оценок.")
+        } else {
+            insights.forEach { insight ->
+                Panel {
+                    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Text(insight.artist, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                        Text("${insight.eventCount} событий истории · ${insight.activeDays} дней с записью · n=${insight.matchedMoodDays} дней с оценками", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        ArtistMetricLine("Настроение", insight.mood)
+                        ArtistMetricLine("Энергия", insight.energy)
+                        ArtistMetricLine("Стресс", insight.stress)
+                    }
+                }
+            }
+        }
+        Text("Важно: отсутствие исполнителя в импортированной истории не доказывает, что его не слушали. История может быть неполной; дни без записи — только условная группа сравнения. Корреляция не означает причинность, малые выборки нестабильны.", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun ArtistMetricLine(label: String, metric: com.mindsictrakcer.app.domain.analytics.ArtistMoodMetric) {
+    val result = metric.association
+    val pearson = result.pearson?.let { String.format(Locale.US, "%.2f", it) } ?: "—"
+    val spearman = result.spearman?.let { String.format(Locale.US, "%.2f", it) } ?: "—"
+    val present = metric.averageWhenRecorded?.let { String.format(Locale.US, "%.1f", it) } ?: "—"
+    val absent = metric.averageWhenNotRecorded?.let { String.format(Locale.US, "%.1f", it) } ?: "—"
+    val evidence = when (result.evidenceLevel) {
+        com.mindsictrakcer.app.domain.analytics.EvidenceLevel.INSUFFICIENT -> "мало данных"
+        com.mindsictrakcer.app.domain.analytics.EvidenceLevel.PRELIMINARY -> "предварительно"
+        com.mindsictrakcer.app.domain.analytics.EvidenceLevel.EXPLORATORY -> "исследовательски"
+        com.mindsictrakcer.app.domain.analytics.EvidenceLevel.STABILITY_REVIEW -> "можно оценивать устойчивость"
+    }
+    Text("$label: r=$pearson · ρ=$spearman · n=${result.sampleSize} · с записью $present / без записи $absent · $evidence", fontSize = 11.sp)
+}
 @Composable
 private fun MusicErasCard(
     analysis: MusicEraAnalysis,
