@@ -8,16 +8,16 @@ import java.time.LocalDate
 
 class StatisticalAnalysisTest {
     @Test
-    fun suppressesQuantitativeResultsBelowEightObservations() {
-        val result = StatisticalAnalysis.assess((1..7).map { it.toDouble() to (it * 2.0) })
+    fun suppressesQuantitativeResultsBelowThreeObservations() {
+        val result = StatisticalAnalysis.assess((1..2).map { it.toDouble() to (it * 2.0) })
         assertEquals(EvidenceLevel.INSUFFICIENT, result.evidenceLevel)
         assertNull(result.pearson)
         assertNull(result.spearman)
     }
 
     @Test
-    fun eightToNineteenIsPreliminaryAndProvidesBothCorrelations() {
-        val result = StatisticalAnalysis.assess((1..8).map { it.toDouble() to (it * 3.0) })
+    fun threeToNineteenIsPreliminaryAndProvidesBothCorrelations() {
+        val result = StatisticalAnalysis.assess((1..3).map { it.toDouble() to (it * 3.0) })
         assertEquals(EvidenceLevel.PRELIMINARY, result.evidenceLevel)
         assertEquals(1.0, result.pearson!!, 1e-9)
         assertEquals(1.0, result.spearman!!, 1e-9)

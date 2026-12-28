@@ -12,16 +12,19 @@ data class AssociationResult(
 )
 
 object StatisticalAnalysis {
+    /** Minimum matched calendar days for an explicitly preliminary descriptive association. */
+    const val MINIMUM_ASSOCIATION_DAYS = 3
+
     fun assess(points: List<Pair<Double, Double>>): AssociationResult {
         val valid = points.filter { it.first.isFinite() && it.second.isFinite() }
         val n = valid.size
         val level = when {
-            n < 8 -> EvidenceLevel.INSUFFICIENT
+            n < MINIMUM_ASSOCIATION_DAYS -> EvidenceLevel.INSUFFICIENT
             n < 20 -> EvidenceLevel.PRELIMINARY
             n < 30 -> EvidenceLevel.EXPLORATORY
             else -> EvidenceLevel.STABILITY_REVIEW
         }
-        if (n < 8) return AssociationResult(n, null, null, level)
+        if (n < MINIMUM_ASSOCIATION_DAYS) return AssociationResult(n, null, null, level)
         return AssociationResult(
             sampleSize = n,
             pearson = correlation(valid.map { it.first }, valid.map { it.second }),

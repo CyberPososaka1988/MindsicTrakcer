@@ -1723,7 +1723,7 @@ private fun AnalyticsScreen(
         if (observedDays < DescriptiveAnalytics.MINIMUM_ANALYSIS_DAYS) {
             item {
                 Text(
-                    "Недостаточно данных: n = $observedDays. Для более устойчивого описательного анализа нужно минимум ${DescriptiveAnalytics.MINIMUM_ANALYSIS_DAYS} разных дней.",
+                    "Ого, пока маловато: n = $observedDays. Для первых прикидок сойдёт, но нужно хотя бы ${DescriptiveAnalytics.MINIMUM_ANALYSIS_DAYS} разных дня — не будем делать выводы по настроению одного понедельника 😅",
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp),
                     color = MaterialTheme.colorScheme.error,
                     fontSize = 12.sp,
@@ -1762,7 +1762,7 @@ private fun CrossDomainInsightsCard(analysis: CrossDomainAnalysis) {
                     Text(metric, fontWeight = FontWeight.Medium, fontSize = 13.sp)
                     analysis.associations.filter { it.metric == metric }.forEach { association ->
                         val evidence = when (association.evidenceLevel) {
-                            com.mindsictrakcer.app.domain.analytics.EvidenceLevel.INSUFFICIENT -> "недостаточно совпавших дат"
+                            com.mindsictrakcer.app.domain.analytics.EvidenceLevel.INSUFFICIENT -> "пока маловато совпавших дат — нужно хотя бы 3"
                             com.mindsictrakcer.app.domain.analytics.EvidenceLevel.PRELIMINARY -> "предварительный уровень"
                             com.mindsictrakcer.app.domain.analytics.EvidenceLevel.EXPLORATORY -> "исследовательский уровень"
                             com.mindsictrakcer.app.domain.analytics.EvidenceLevel.STABILITY_REVIEW -> "допускает отдельную проверку устойчивости"
@@ -1780,7 +1780,7 @@ private fun CrossDomainInsightsCard(analysis: CrossDomainAnalysis) {
                 }
             }
             Text(
-                "Это описательные корреляции, а не прогноз, статистическая значимость или доказательство влияния музыки на состояние. Коэффициенты подавляются при числе совпавших дат меньше 8; анализ ограничен датами с импортированными музыкальными событиями.",
+                "Это описательные корреляции, а не прогноз, статистическая значимость или доказательство влияния музыки на состояние. Коэффициенты показываются от 3 совпавших дней; при меньшей выборке приложение не притворяется статистическим оракулом 😅 Анализ ограничен датами с импортированными музыкальными событиями.",
                 fontSize = 10.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -3921,7 +3921,7 @@ private fun AssociationRow(
     if (result.pearson != null) {
         Text("Pearson ${formatNumber(result.pearson)} · Spearman ${result.spearman?.let(::formatNumber) ?: "—"}", fontSize = 13.sp)
     } else {
-        Text("Численный коэффициент не показывается до 8 совпадающих дней.", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("Коэффициент появится после 3 совпавших дней.", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

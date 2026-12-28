@@ -99,8 +99,15 @@ class CrossDomainInsightsEngineTest {
         val result = CrossDomainInsightsEngine.analyze(moods, events, start, end, listOf(0, 1))
 
         assertEquals(2, result.datedMusicDays)
-        assertEquals(2, result.associations.single { it.metric == "Настроение" && it.lagDays == 0 }.sampleSize)
-        assertEquals(2, result.associations.single { it.metric == "Настроение" && it.lagDays == 1 }.sampleSize)
+        val sameDay = result.associations.single { it.metric == "Настроение" && it.lagDays == 0 }
+        val nextDay = result.associations.single { it.metric == "Настроение" && it.lagDays == 1 }
+        assertEquals(2, sameDay.sampleSize)
+        assertEquals(2, nextDay.sampleSize)
+        assertEquals(EvidenceLevel.INSUFFICIENT, sameDay.evidenceLevel)
+        assertNull(sameDay.pearson)
+        assertNull(sameDay.spearman)
+        assertNull(nextDay.pearson)
+        assertNull(nextDay.spearman)
     }
 
     @Test
