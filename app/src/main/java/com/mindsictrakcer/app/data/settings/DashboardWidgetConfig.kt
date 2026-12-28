@@ -3,6 +3,7 @@ package com.mindsictrakcer.app.data.settings
 enum class DashboardWidget(val id: String, val title: String) {
     WELCOME("welcome", "Приветствие и импорт"),
     SUMMARY("summary", "Сводные показатели"),
+    TIMELINE("timeline", "Динамика эмоций"),
     LATEST_ENTRY("latest_entry", "Последняя эмоциональная запись"),
     SOURCES("sources", "Статус источников данных"),
     LAST_IMPORT("last_import", "Результат последнего CSV-импорта"),
@@ -17,6 +18,7 @@ object DashboardWidgetConfig {
     val DEFAULTS: List<DashboardWidget> = listOf(
         DashboardWidget.WELCOME,
         DashboardWidget.SUMMARY,
+        DashboardWidget.TIMELINE,
         DashboardWidget.LATEST_ENTRY,
         DashboardWidget.SOURCES,
         DashboardWidget.LAST_IMPORT,

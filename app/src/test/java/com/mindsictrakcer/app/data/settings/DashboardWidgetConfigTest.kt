@@ -17,6 +17,11 @@ class DashboardWidgetConfigTest {
     }
 
     @Test
+    fun defaultDashboardIncludesDailyTimeline() {
+        assertEquals(true, DashboardWidget.TIMELINE in DashboardWidgetConfig.DEFAULTS)
+    }
+
+    @Test
     fun previouslySavedDashboardSelectionDoesNotAutoEnableNewWidgets() {
         assertEquals(
             listOf(DashboardWidget.WELCOME, DashboardWidget.SUMMARY),

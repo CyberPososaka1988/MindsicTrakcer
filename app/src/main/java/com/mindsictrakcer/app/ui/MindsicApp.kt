@@ -102,6 +102,7 @@ import com.mindsictrakcer.app.data.settings.DashboardWidget
 import com.mindsictrakcer.app.data.settings.DashboardWidgetConfig
 import com.mindsictrakcer.app.domain.calendar.RecordsCalendarEngine
 import com.mindsictrakcer.app.domain.calendar.InsightCalendarOverlayEngine
+import com.mindsictrakcer.app.domain.analytics.DashboardTimelineEngine
 import com.mindsictrakcer.app.domain.music.MusicEraAnalysis
 import com.mindsictrakcer.app.domain.music.MusicEraEngine
 import com.mindsictrakcer.app.domain.analytics.CrossDomainAnalysis
@@ -801,6 +802,15 @@ private fun HomeScreen(
         initial = DashboardWidgetConfig.DEFAULTS
     )
     var showDashboardEditor by rememberSaveable { mutableStateOf(false) }
+    var timelinePeriodDays by rememberSaveable { mutableIntStateOf(30) }
+    val dashboardTimeline = remember(entries, timelinePeriodDays) {
+        val endDate = LocalDate.now()
+        DashboardTimelineEngine.build(
+            entries = entries,
+            startDate = endDate.minusDays(timelinePeriodDays - 1L),
+            endDate = endDate
+        )
+    }
     val latest = entries.firstOrNull()
 
     LazyColumn(
@@ -846,6 +856,13 @@ private fun HomeScreen(
                         StatTile("Оценки", entries.size.toString(), Modifier.weight(1f))
                         StatTile("Прослушивания", if (listeningCount == 0) "—" else listeningCount.toString(), Modifier.weight(1f))
                     }
+                }
+                DashboardWidget.TIMELINE -> {
+                    DashboardTimelineCard(
+                        timeline = dashboardTimeline,
+                        periodDays = timelinePeriodDays,
+                        onPeriodChange = { timelinePeriodDays = it }
+                    )
                 }
                 DashboardWidget.LATEST_ENTRY -> {
                     Card(shape = RoundedCornerShape(20.dp)) {
@@ -945,6 +962,77 @@ private fun HomeScreen(
                 }
             }
         )
+    }
+}
+
+@Composable
+private fun DashboardTimelineCard(
+    timeline: com.mindsictrakcer.app.domain.analytics.DashboardTimeline,
+    periodDays: Int,
+    onPeriodChange: (Int) -> Unit
+) {
+    Card(shape = RoundedCornerShape(20.dp)) {
+        Column(
+            Modifier.fillMaxWidth().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(9.dp)
+        ) {
+            Text("Динамика эмоций", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf(7, 30, 90).forEach { days ->
+                    androidx.compose.material3.FilterChip(
+                        selected = periodDays == days,
+                        onClick = { onPeriodChange(days) },
+                        label = { Text("$days дн.") }
+                    )
+                }
+            }
+            Text(
+                "${timeline.startDate.format(DateTimeFormatter.ofPattern("dd.MM"))} — ${timeline.endDate.format(DateTimeFormatter.ofPattern("dd.MM"))}",
+                fontSize = 11.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            DashboardMetricTimeline("Настроение", timeline.days.map { it.date to it.mood })
+            DashboardMetricTimeline("Энергия", timeline.days.map { it.date to it.energy })
+            DashboardMetricTimeline("Стресс", timeline.days.map { it.date to it.stress })
+            Text(
+                "Показаны средние значения за календарный день. Пропуски не интерполируются; каждая линия масштабируется по наблюдаемому диапазону своей метрики.",
+                fontSize = 10.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+@Composable
+private fun DashboardMetricTimeline(
+    label: String,
+    dailyValues: List<Pair<LocalDate, Double?>>
+) {
+    val points = dailyValues.mapIndexedNotNull { index, (date, value) ->
+        value?.takeIf(Double::isFinite)?.let { Triple(index, date, it) }
+    }
+    Text("$label · ${points.size}/${dailyValues.size} дней", fontSize = 12.sp, fontWeight = FontWeight.Medium)
+    if (points.isEmpty()) {
+        Text("Нет значений за выбранный период.", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        return
+    }
+    val lineColor = MaterialTheme.colorScheme.primary
+    Canvas(Modifier.fillMaxWidth().height(38.dp)) {
+        val minimum = points.minOf { it.third }
+        val maximum = points.maxOf { it.third }
+        val valueSpan = (maximum - minimum).takeIf { it > 0.0 } ?: 1.0
+        val indexSpan = (dailyValues.size - 1).coerceAtLeast(1).toFloat()
+        fun x(index: Int) = size.width * index / indexSpan
+        fun y(value: Double) = size.height - 4.dp.toPx() -
+            (((value - minimum) / valueSpan).toFloat() * (size.height - 8.dp.toPx()))
+        points.forEachIndexed { pointIndex, point ->
+            val current = Offset(x(point.first), y(point.third))
+            val previous = points.getOrNull(pointIndex - 1)
+            if (previous != null && previous.first + 1 == point.first) {
+                drawLine(lineColor, Offset(x(previous.first), y(previous.third)), current, strokeWidth = 2.dp.toPx())
+            }
+            drawCircle(lineColor, radius = 2.5.dp.toPx(), center = current)
+        }
     }
 }
 
