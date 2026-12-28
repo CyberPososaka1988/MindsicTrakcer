@@ -2,7 +2,7 @@
   "schema_version": 2,
   "updated_at": "2026-12-28",
   "branch": "feature/yandex-music-history",
-  "head_sha": "d3b7811f98f61846c630b739a1bdefb33e91f92e",
+  "head_sha": "ea92ab9a30da0eff226c4943564afdce783e9dbe",
   "head_sha_semantics": "Snapshot checked against live GitHub at snapshot_parent_sha immediately before this state-only commit. The state commit advances HEAD by one; this is not a live API. application_source_sha is the last CI-verified app-source revision. Re-check live refs, PRs and Actions on resume.",
   "pull_request": {
     "number": 2,
@@ -12,7 +12,7 @@
     "head": "feature/yandex-music-history",
     "base": "fix/androidx-api36-aar-metadata",
     "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/pull/2",
-    "head_sha": "d3b7811f98f61846c630b739a1bdefb33e91f92e"
+    "head_sha": "ea92ab9a30da0eff226c4943564afdce783e9dbe"
   },
   "ci": {
     "workflow": "MindsicTrakcer Android Build",
@@ -178,22 +178,22 @@
       "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52257138367"
     },
     {
-      "run_number": 703,
-      "run_id": 52257416119,
+      "run_number": 705,
+      "run_id": 52257697843,
       "event": "pull_request",
       "status": "in_progress",
       "conclusion": null,
       "head_sha": "d3b7811f98f61846c630b739a1bdefb33e91f92e",
-      "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52257416119"
+      "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52257697843"
     },
     {
-      "run_number": 704,
-      "run_id": 52257420147,
+      "run_number": 706,
+      "run_id": 52257699291,
       "event": "pull_request",
       "status": "in_progress",
       "conclusion": null,
       "head_sha": "d3b7811f98f61846c630b739a1bdefb33e91f92e",
-      "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52257420147"
+      "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52257699291"
     }
   ],
   "ui_integration": {
@@ -209,7 +209,7 @@
     ],
     "full_branch_merge": false
   },
-  "snapshot_parent_sha": "d3b7811f98f61846c630b739a1bdefb33e91f92e",
+  "snapshot_parent_sha": "ea92ab9a30da0eff226c4943564afdce783e9dbe",
   "continuity_baseline": {
     "audit_date": "2026-12-28",
     "premature_stop_episodes": 6,
@@ -237,7 +237,7 @@
       "Implementation status refreshed and baseline recorded",
       "Replay #696/#697: unchanged; POLICY stop is illegitimate"
     ],
-    "pending_action": "Wait for runs #698/#703/#704 terminal results; inspect jobs/steps/artifacts for current SHA, then verify PR #6 and refresh state.",
+    "pending_action": "Wait for runs #698, #705 and #706 to reach terminal status; inspect jobs/steps/artifacts for their exact SHAs. Then verify the new PR #6 head and create the final state snapshot.",
     "approval_required": [
       "Merge PR #6 or any PR; changes outside explicitly authorized file allowlist."
     ],
@@ -252,7 +252,7 @@
       "merged": false,
       "head": "feature/yandex-music-history",
       "base": "fix/androidx-api36-aar-metadata",
-      "head_sha": "d3b7811f98f61846c630b739a1bdefb33e91f92e",
+      "head_sha": "ea92ab9a30da0eff226c4943564afdce783e9dbe",
       "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/pull/2"
     },
     {
@@ -273,7 +273,7 @@
       "merged": false,
       "head": "feature/yandex-music-history",
       "base": "main",
-      "head_sha": "d3b7811f98f61846c630b739a1bdefb33e91f92e",
+      "head_sha": "ea92ab9a30da0eff226c4943564afdce783e9dbe",
       "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/pull/6",
       "note": "Review only; broad pre-existing feature branch diff; no merge authorization"
     }
