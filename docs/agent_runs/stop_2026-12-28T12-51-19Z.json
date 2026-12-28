@@ -1,0 +1,40 @@
+{
+  "timestamp": "2026-12-28T12:51:19Z",
+  "branch": "integration/ui-divergence-2026-12-28-r2",
+  "head_sha": "c5bbe30c9879139a06169e9b10618d5ff4b6c7da",
+  "stop_class": "TASK_COMPLETE",
+  "legitimate": true,
+  "last_action": "Verified live divergence, rejected unsafe wholesale merge, created a fresh integration branch from the current functional HEAD, and recorded the decision and evidence in existing handoff documents.",
+  "next_step_available": "Future separate task: adapt the remaining UI screens one by one against the current app APIs; no safe additional direct transfer remains in this branch-divergence scope.",
+  "ci": {
+    "status": "success_on_exact_sha",
+    "runs": [
+      {
+        "run_number": 820,
+        "run_id": 52296289950,
+        "event": "pull_request",
+        "head_sha": "c5bbe30c9879139a06169e9b10618d5ff4b6c7da",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "run_number": 821,
+        "run_id": 52296293269,
+        "event": "pull_request",
+        "head_sha": "c5bbe30c9879139a06169e9b10618d5ff4b6c7da",
+        "status": "completed",
+        "conclusion": "success"
+      }
+    ]
+  },
+  "notes": [
+    "UI branch feature/full-ui-ux-redesign HEAD 83b7426b8627255dfc392cc9326ce4eb7a367dd6; working branch feature/yandex-music-history HEAD c5bbe30c9879139a06169e9b10618d5ff4b6c7da; merge base a021c4a118d7b6dfaba2178d34ca61a4e65127d9; UI is 3 ahead and 113 behind.",
+    "Unique UI commits: b73dd71fc4668a1eb2ba2dd38a2cd5cf37a9ef52; dfcd06b8e5c60fd5b3d44c3f7482907dd9c7e691; 83b7426b8627255dfc392cc9326ce4eb7a367dd6.",
+    "Theme.kt and AndroidManifest.xml have identical live blob SHAs in both branches. Navigation foundations and selective MindsicApp routing adaptation are already present in the working branch.",
+    "MindsicApp.kt diverges 691 vs 4013 lines; wholesale replacement is rejected. MusicScreen and the standalone UI modules are not proven drop-in compatible. No Room schema/migration path is unique to the UI branch.",
+    "Existing integration/ui-divergence-2026-12-28 was not reused because it has diverged history (6 ahead / 12 behind) and stale documentation state. New branch is based directly on current functional HEAD.",
+    "PR #2 remains Open + Draft; PR #5 and PR #6 remain Open; none merged, retargeted or modified. main, PR #1 and both source branches unchanged.",
+    "No app source change was imported in this task because all confirmed shared foundations are already present and the remaining UI-only modules require adaptation rather than direct merge.",
+    "CI runs #820 and #821 both completed successfully on exact SHA c5bbe30c9879139a06169e9b10618d5ff4b6c7da; no push run was claimed."
+  ]
+}
