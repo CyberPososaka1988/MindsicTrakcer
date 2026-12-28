@@ -24,8 +24,8 @@ class ListeningEventDaoPeriodInstrumentedTest {
             val dao = database.listeningEventDao()
             dao.insertIgnore(
                 listOf(
-                    event("in-period", "2026-12-27", "Current track", "Artist A, Artist B"),
-                    event("outside-period", "2026-11-01", "Older track", "Artist C"),
+                    event("in-period", "2026-12-27", "Current track", "Artist A, Artist B", "Current Album", "Rock"),
+                    event("outside-period", "2026-11-01", "Older track", "Artist C", "Older Album", "Jazz"),
                     event("unknown-date", null, "Undated track", "Artist D")
                 )
             )
@@ -46,6 +46,13 @@ class ListeningEventDaoPeriodInstrumentedTest {
 
             val tracks = dao.observeTopTracksForPeriod("2026-12-21", "2026-12-27").first()
             assertEquals(listOf("Current track"), tracks.map { it.label })
+
+            val albums = dao.observeTopAlbumsForPeriod("2026-12-21", "2026-12-27").first()
+            assertEquals(listOf("Current Album"), albums.map { it.label })
+            assertEquals("Artist A, Artist B", albums.single().artist)
+
+            val genres = dao.observeTopGenresForPeriod("2026-12-21", "2026-12-27").first()
+            assertEquals(listOf("Rock"), genres.map { it.label })
 
             val daily = dao.observeDailyActivityForPeriod("2026-12-21", "2026-12-27").first()
             assertEquals(listOf("2026-12-27"), daily.map { it.day })
@@ -71,14 +78,16 @@ class ListeningEventDaoPeriodInstrumentedTest {
         id: String,
         date: String?,
         title: String,
-        artist: String
+        artist: String,
+        album: String? = null,
+        genre: String? = null
     ) = ListeningEventEntity(
         id = id,
         trackId = id,
         trackTitle = title,
         artist = artist,
-        album = null,
-        genre = null,
+        album = album,
+        genre = genre,
         occurredAtEpochMs = null,
         occurredDate = date,
         trackDurationMs = 180_000L,

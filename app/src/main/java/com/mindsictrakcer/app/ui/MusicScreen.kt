@@ -31,6 +31,8 @@ internal fun MusicScreen(
     totalCount: Int,
     topArtists: List<MusicRank>,
     topTracks: List<MusicRank>,
+    topAlbums: List<MusicRank>,
+    topGenres: List<MusicRank>,
     dailyActivity: List<DailyListeningCount>,
     moodMusicDays: List<MoodMusicDay>,
     latestSync: SyncHistoryEntity?,
@@ -129,6 +131,8 @@ internal fun MusicScreen(
         }
         item { MusicRankCard("Исполнители", topArtists) }
         item { MusicRankCard("Часто встречающиеся треки", topTracks) }
+        item { MusicRankCard("Альбомы", topAlbums) }
+        item { MusicRankCard("Жанры", topGenres) }
         item {
             MusicErasCard(
                 analysis = musicEraAnalysis,

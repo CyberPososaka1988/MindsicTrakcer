@@ -151,6 +151,28 @@ interface ListeningEventDao {
     fun observeTopTracksForPeriod(startDate: String?, endDate: String?, limit: Int = 10): Flow<List<MusicRank>>
 
     @Query("""
+        SELECT album AS label, artist AS artist, COUNT(*) AS eventCount
+        FROM listening_events
+        WHERE TRIM(COALESCE(album, '')) <> ''
+          AND (:startDate IS NULL OR occurred_date BETWEEN :startDate AND :endDate)
+        GROUP BY album, artist
+        ORDER BY eventCount DESC, label COLLATE NOCASE ASC, artist COLLATE NOCASE ASC
+        LIMIT :limit
+    """)
+    fun observeTopAlbumsForPeriod(startDate: String?, endDate: String?, limit: Int = 10): Flow<List<MusicRank>>
+
+    @Query("""
+        SELECT genre AS label, NULL AS artist, COUNT(*) AS eventCount
+        FROM listening_events
+        WHERE TRIM(COALESCE(genre, '')) <> ''
+          AND (:startDate IS NULL OR occurred_date BETWEEN :startDate AND :endDate)
+        GROUP BY genre
+        ORDER BY eventCount DESC, label COLLATE NOCASE ASC
+        LIMIT :limit
+    """)
+    fun observeTopGenresForPeriod(startDate: String?, endDate: String?, limit: Int = 10): Flow<List<MusicRank>>
+
+    @Query("""
         SELECT occurred_date AS day, COUNT(*) AS eventCount
         FROM listening_events
         WHERE occurred_date IS NOT NULL
