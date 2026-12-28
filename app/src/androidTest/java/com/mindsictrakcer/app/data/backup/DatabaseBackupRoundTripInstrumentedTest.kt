@@ -31,6 +31,59 @@ import java.util.zip.ZipOutputStream
 @RunWith(AndroidJUnit4::class)
 class DatabaseBackupRoundTripInstrumentedTest {
     @Test
+    fun validateRestorePreviewsArchiveWithoutReplacingCurrentDatabase() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val backupUri = Uri.parse("content://" + BackupTestProvider.AUTHORITY + "/validate-preview.zip")
+        val settings = SettingsRepository(context)
+        val databaseFile = context.getDatabasePath(MindsicDatabase.DATABASE_NAME)
+        val databaseDirectory = databaseFile.parentFile ?: error("Database directory is unavailable.")
+        val previousFile = File(databaseDirectory, MindsicDatabase.DATABASE_NAME + ".previous")
+        val restoreTempFile = File(databaseDirectory, MindsicDatabase.DATABASE_NAME + ".restore.tmp")
+
+        try {
+            val backupWidgets = listOf(DashboardWidget.SOURCES, DashboardWidget.LAST_IMPORT)
+            val liveWidgets = listOf(DashboardWidget.SUMMARY)
+            settings.setSyncInterval("12:00:00")
+            settings.setDashboardWidgets(backupWidgets)
+            val database = MindsicDatabase.get(context)
+            database.listeningEventDao().insertIgnore(listOf(event("backup-row", 1L)))
+            DatabaseBackupManager.export(context, database, backupUri)
+
+            database.listeningEventDao().insertIgnore(listOf(event("live-row", 2L)))
+            settings.setSyncInterval("06:00:00")
+            settings.setDashboardWidgets(liveWidgets)
+
+            val preview = DatabaseBackupManager.validateRestore(context, backupUri)
+
+            assertEquals("Preview returned the wrong SQLite version.", database.openHelper.readableDatabase.version, preview.databaseVersion)
+            assertTrue("Preview did not report the archive database size.", preview.databaseSizeBytes > 0L)
+            assertEquals(
+                "Validation replaced or removed rows in the active database.",
+                listOf("backup-row", "live-row"),
+                database.listeningEventDao().getForPeriod("2026-12-26", "2026-12-26").map { it.id }
+            )
+            assertEquals("Validation changed the active sync interval.", "06:00:00", settings.syncInterval.first())
+            assertEquals("Validation changed the active dashboard settings.", liveWidgets, settings.dashboardWidgets.first())
+            assertFalse("Validation created a rollback database.", previousFile.exists())
+            assertFalse("Validation staged a replacement in the active database directory.", restoreTempFile.exists())
+        } finally {
+            MindsicDatabase.closeForRestore()
+            context.deleteDatabase(MindsicDatabase.DATABASE_NAME)
+            File(databaseFile.path + "-wal").delete()
+            File(databaseFile.path + "-shm").delete()
+            previousFile.delete()
+            restoreTempFile.delete()
+            File(restoreTempFile.path + "-wal").delete()
+            File(restoreTempFile.path + "-shm").delete()
+            File(databaseDirectory, MindsicDatabase.DATABASE_NAME + ".restore-settings.json").delete()
+            File(databaseDirectory, MindsicDatabase.DATABASE_NAME + ".restore-settings.tmp").delete()
+            context.contentResolver.delete(backupUri, null, null)
+            settings.setSyncInterval(SettingsRepository.DEFAULT_SYNC_INTERVAL)
+            settings.setDashboardWidgets(DashboardWidgetConfig.DEFAULTS)
+        }
+    }
+
+    @Test
     fun exportRestorePreservesRowsAndSettingsAndRecoversInterruptedSwap() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val backupUri = Uri.parse("content://" + BackupTestProvider.AUTHORITY + "/backup.zip")
