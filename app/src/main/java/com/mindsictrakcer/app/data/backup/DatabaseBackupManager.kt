@@ -26,6 +26,11 @@ class BackupException(message: String) : Exception(message)
 
 data class BackupRestoreResult(val backupDatabaseVersion: Int, val restored: Boolean)
 
+data class BackupRestorePreview(
+    val databaseVersion: Int,
+    val databaseSizeBytes: Long
+)
+
 /** Deterministic interruption points used by instrumentation tests; production restore has no observer. */
 internal enum class RestoreStage {
     AFTER_RECOVERY_MARKER_STAGED,
@@ -181,6 +186,107 @@ object DatabaseBackupManager {
         }
         return bytes
     }
+
+    /**
+     * Validates an archive without touching the active database or restore-recovery files.
+     * The UI must obtain this preview before asking for explicit restore confirmation.
+     * restore() validates the URI again after confirmation before it starts the database swap.
+     */
+    suspend fun validateRestore(context: Context, source: Uri): BackupRestorePreview =
+        withContext(Dispatchers.IO) {
+            val manifestBytes = ByteArrayOutputStream()
+            val dbBytes = ByteArrayOutputStream()
+            var foundManifest = false
+            var foundDb = false
+
+            context.contentResolver.openInputStream(source)?.use { raw ->
+                ZipInputStream(raw).use { zip ->
+                    while (true) {
+                        val entry = zip.nextEntry ?: break
+                        when (entry.name) {
+                            MANIFEST_ENTRY -> {
+                                if (foundManifest) throw BackupException("В архиве повторяется манифест.")
+                                copyBounded(zip, manifestBytes, 64 * 1024)
+                                foundManifest = true
+                            }
+                            DATABASE_ENTRY -> {
+                                if (foundDb) throw BackupException("В архиве повторяется файл базы.")
+                                copyBounded(zip, dbBytes, MAX_DATABASE_BYTES)
+                                foundDb = true
+                            }
+                            else -> throw BackupException("В архиве обнаружен неизвестный элемент: ${entry.name}.")
+                        }
+                        zip.closeEntry()
+                    }
+                }
+            } ?: throw BackupException("Не удалось открыть резервную копию.")
+
+            if (!foundManifest || !foundDb) {
+                throw BackupException("В архиве отсутствуют обязательные файлы.")
+            }
+            val manifest = runCatching {
+                JSONObject(manifestBytes.toByteArray().toString(Charsets.UTF_8))
+            }.getOrElse {
+                throw BackupException("Повреждён манифест резервной копии.")
+            }
+            val formatVersion = manifest.optInt("formatVersion", -1)
+            if (formatVersion != FORMAT_VERSION) {
+                throw BackupException("Неподдерживаемая версия резервной копии: $formatVersion.")
+            }
+            val bytes = dbBytes.toByteArray()
+            if (bytes.isEmpty() || bytes.size.toLong() > MAX_DATABASE_BYTES) {
+                throw BackupException("Недопустимый размер файла базы.")
+            }
+            if (!constantTimeEquals(manifest.optString("sha256"), sha256(bytes))) {
+                throw BackupException("Контрольная сумма базы не совпадает. Восстановление отменено.")
+            }
+
+            val databaseFile = context.getDatabasePath(MindsicDatabase.DATABASE_NAME)
+            val databaseDirectory = databaseFile.parentFile
+                ?: throw BackupException("Не удалось определить каталог базы данных.")
+            val previousFile = File(databaseDirectory, "${MindsicDatabase.DATABASE_NAME}.previous")
+            if (previousFile.exists()) {
+                throw BackupException(
+                    "Обнаружен rollback-файл незавершённого восстановления. Сначала завершите проверку предыдущей базы."
+                )
+            }
+
+            val validationFile = File(context.cacheDir, "mindsic-restore-validation-${UUID.randomUUID()}.db")
+            val databaseVersion = try {
+                validationFile.writeBytes(bytes)
+                validateSqlite(validationFile)
+            } finally {
+                validationFile.delete()
+                restoreTemporarySidecars(validationFile).forEach(File::delete)
+            }
+            if (databaseVersion !in 1..2) {
+                throw BackupException("Неподдерживаемая версия базы в резервной копии: DB $databaseVersion. Поддерживаются DB 1–2.")
+            }
+            if (manifest.optInt("databaseVersion", -1) != databaseVersion) {
+                throw BackupException("Версия базы не совпадает с манифестом резервной копии.")
+            }
+
+            val manifestSyncInterval = manifest.optString("syncInterval")
+                .takeIf { it.isNotBlank() && it != "null" }
+            val restoredSyncInterval = manifestSyncInterval
+                ?: SettingsRepository(context).syncInterval.first()
+            try {
+                SyncInterval.parse(restoredSyncInterval)
+            } catch (_: Exception) {
+                throw BackupException("В резервной копии сохранён некорректный интервал синхронизации.")
+            }
+            manifest.optString("dashboardWidgets")
+                .takeIf { it.isNotBlank() && it != "null" }
+                ?.let { value ->
+                    try {
+                        DashboardWidgetConfig.decode(value)
+                    } catch (_: Exception) {
+                        throw BackupException("В резервной копии сохранена некорректная конфигурация панели.")
+                    }
+                }
+
+            BackupRestorePreview(databaseVersion, bytes.size.toLong())
+        }
 
     suspend fun restore(context: Context, source: Uri): BackupRestoreResult =
         restoreInternal(context, source, observer = null)
