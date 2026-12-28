@@ -387,15 +387,15 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
         runCatching { RuleNotificationService.flushPending(context, database) }
     }
 
-    var selectedTab by rememberSaveable { mutableIntStateOf(0) }
+    val nav = rememberNavigator()
     var preview by remember { mutableStateOf<CsvImportPreview?>(null) }
     var pendingCsvUri by remember { mutableStateOf<Uri?>(null) }
     var pendingReportCsv by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     var statusMessage by remember { mutableStateOf<String?>(null) }
 
-    LaunchedEffect(selectedTab) {
-        if (selectedTab == 5) {
+    LaunchedEffect(nav.page) {
+        if (nav.page !in setOf(Page.HOME, Page.MUSIC, Page.JOURNAL, Page.ANALYSIS, Page.REPORTS)) {
             systemNotificationsAllowed.value = AndroidNotificationDispatcher.hasPermission(context)
         }
     }
@@ -414,7 +414,7 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
                     MindTrackerCsvImporter.parse(bytes, name, mapping)
                 }
                 preview = parsed
-                selectedTab = 5
+                nav.open(Page.SETTINGS)
                 statusMessage = "Файл проверен. Данные ещё не сохранены."
             } catch (e: Exception) {
                 toast(context, "Ошибка импорта: ${e.message ?: "неизвестная ошибка"}")
@@ -478,27 +478,10 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
         if (initialSharedUri != null) loadCsv(initialSharedUri)
     }
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        bottomBar = {
-            NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
-                navItems.forEachIndexed { index, item ->
-                    NavigationBarItem(
-                        selected = selectedTab == index,
-                        onClick = { selectedTab = index },
-                        icon = { androidx.compose.material3.Icon(item.icon, contentDescription = item.title) },
-                        label = { Text(item.title) }
-                    )
-                }
-            }
-        }
-    ) { innerPadding ->
-        Box(
-            Modifier.fillMaxSize().padding(innerPadding)
-                .padding(WindowInsets.navigationBars.asPaddingValues())
-        ) {
-            when (selectedTab) {
-                0 -> HomeScreen(
+    AppShell(nav, notificationHistory.count { !it.read }) { page ->
+        Box(Modifier.fillMaxSize()) {
+            when (page) {
+                Page.HOME -> HomeScreen(
                     entries = entries,
                     insights = insights,
                     listeningCount = listeningCount,
@@ -508,9 +491,9 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
                     dashboardTimeline = dashboardTimeline,
                     timelinePeriodDays = dashboardTimelinePeriodDays,
                     onTimelinePeriodChange = { dashboardTimelinePeriodDays = it },
-                    onImportClick = { selectedTab = 5 }
+                    onImportClick = { nav.open(Page.SETTINGS) }
                 )
-                1 -> MusicScreen(
+                Page.MUSIC -> MusicScreen(
                     overview = musicOverview, events = musicEvents, totalCount = listeningCount,
                     topArtists = topArtists, topTracks = topTracks,
                     topAlbums = topAlbums, topGenres = topGenres, dailyActivity = dailyActivity,
@@ -536,9 +519,9 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
                             } finally { busy = false }
                         }
                     },
-                    onOpenSettings = { selectedTab = 5 }
+                    onOpenSettings = { nav.open(Page.SETTINGS) }
                 )
-                2 -> RecordsScreen(
+                Page.JOURNAL -> RecordsScreen(
                     entries = entries,
                     markers = markers,
                     insights = insights,
@@ -557,7 +540,7 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
                         withContext(Dispatchers.IO) { database.markerDao().deleteById(id) }
                     }
                 )
-                3 -> AnalyticsScreen(
+                Page.ANALYSIS -> AnalyticsScreen(
                     entries = entries,
                     markers = markers,
                     moodMusicDays = moodMusicDays,
@@ -580,7 +563,7 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
                         }
                     }
                 )
-                4 -> ReportsScreen(
+                Page.REPORTS -> ReportsScreen(
                     savedReports = savedReports,
                     onBuildReport = { startDate, endDate ->
                         withContext(Dispatchers.IO) {
@@ -1631,6 +1614,7 @@ private fun AnalyticsScreen(
     onLoadMarkerEvents: suspend (String, String) -> List<ListeningEventEntity>,
     onDismissInsight: (String) -> Unit
 ) {
+    val nav = LocalNav.current
     val moodAssociation = remember(moodMusicDays) { StatisticalAnalysis.assess(moodMusicDays.mapNotNull { day -> day.averageMood?.let { day.eventCount.toDouble() to it } }) }
     val energyAssociation = remember(moodMusicDays) { StatisticalAnalysis.assess(moodMusicDays.mapNotNull { day -> day.averageEnergy?.let { day.eventCount.toDouble() to it } }) }
     val stressAssociation = remember(moodMusicDays) { StatisticalAnalysis.assess(moodMusicDays.mapNotNull { day -> day.averageStress?.let { day.eventCount.toDouble() to it } }) }
@@ -1651,8 +1635,13 @@ private fun AnalyticsScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            Text("Аналитика", fontSize = 26.sp, fontWeight = FontWeight.SemiBold)
-            Text("Описательная статистика по импортированным оценкам", color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.65f), fontSize = 13.sp)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Аналитика", fontSize = 26.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Описательная статистика по импортированным оценкам", color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.65f), fontSize = 13.sp)
+                }
+                TextButton(onClick = { nav.open(Page.REPORTS) }) { Text("Отчёты") }
+            }
         }
         item {
             Card(shape = RoundedCornerShape(18.dp)) {
