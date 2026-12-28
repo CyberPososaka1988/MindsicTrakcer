@@ -4552,7 +4552,7 @@ internal fun DashboardEditor(settings: SettingsRepository) {
 private fun AnalyticsDetailScreen(
     page: Page,
     entries: List<MoodEntryEntity>,
-    artistMoodInsights: List<ArtistMoodInsight>,
+    artistMoodInsights: List<com.mindsictrakcer.app.domain.analytics.ArtistMoodInsight>,
     crossDomainAnalysis: CrossDomainAnalysis,
     insights: List<InsightEntity>,
     onDismissInsight: (String) -> Unit
