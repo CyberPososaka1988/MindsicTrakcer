@@ -393,6 +393,8 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
     var pendingReportCsv by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     var statusMessage by remember { mutableStateOf<String?>(null) }
+    var pendingRestoreUri by remember { mutableStateOf<Uri?>(null) }
+    var restorePreview by remember { mutableStateOf<com.mindsictrakcer.app.data.backup.BackupRestorePreview?>(null) }
 
     LaunchedEffect(nav.page) {
         if (nav.page !in setOf(Page.HOME, Page.MUSIC, Page.JOURNAL, Page.ANALYSIS, Page.REPORTS)) {
@@ -464,12 +466,11 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
         if (uri != null) scope.launch {
             busy = true
             try {
-                val result = DatabaseBackupManager.restore(context, uri)
-                toast(context, "База восстановлена. Приложение обновит данные.")
-                preview = null
-                context.findActivity()?.recreate()
+                val checked = DatabaseBackupManager.validateRestore(context, uri)
+                pendingRestoreUri = uri
+                restorePreview = checked
             } catch (e: Exception) {
-                toast(context, "Восстановление отменено: ${e.message}")
+                toast(context, "Резервная копия не прошла проверку: ${e.message}")
             } finally { busy = false }
         }
     }
@@ -785,6 +786,54 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
                         yandexSource.clearToken()
                         yandexState = YandexConnectionState.NotConfigured
                         toast(context, "Токен удалён с устройства.")
+                    }
+                )
+            }
+            val checkedRestore = restorePreview
+            if (checkedRestore != null && pendingRestoreUri != null) {
+                AlertDialog(
+                    onDismissRequest = {
+                        pendingRestoreUri = null
+                        restorePreview = null
+                    },
+                    title = { Text("Восстановить резервную копию?") },
+                    text = {
+                        Text(
+                            "Архив проверен: база версии ${checkedRestore.databaseVersion}, " +
+                                "${"%.1f".format(checkedRestore.databaseSizeBytes / (1024.0 * 1024.0))} МБ. " +
+                                "Текущие локальные записи и история прослушиваний будут заменены данными из копии. " +
+                                "Замена ещё не началась."
+                        )
+                    },
+                    confirmButton = {
+                        TextButton(
+                            onClick = {
+                                val selectedUri = pendingRestoreUri
+                                pendingRestoreUri = null
+                                restorePreview = null
+                                if (selectedUri != null) scope.launch {
+                                    busy = true
+                                    try {
+                                        DatabaseBackupManager.restore(context, selectedUri)
+                                        toast(context, "База восстановлена. Приложение обновит данные.")
+                                        preview = null
+                                        context.findActivity()?.recreate()
+                                    } catch (error: Exception) {
+                                        toast(context, "Восстановление отменено: ${error.message}")
+                                    } finally {
+                                        busy = false
+                                    }
+                                }
+                            }
+                        ) { Text("Заменить данные") }
+                    },
+                    dismissButton = {
+                        TextButton(
+                            onClick = {
+                                pendingRestoreUri = null
+                                restorePreview = null
+                            }
+                        ) { Text("Отмена") }
                     }
                 )
             }
