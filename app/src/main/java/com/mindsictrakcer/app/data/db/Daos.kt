@@ -92,6 +92,15 @@ interface ListeningEventDao {
 
     @Query("SELECT * FROM listening_events ORDER BY COALESCE(occurred_date, '') DESC, received_at_epoch_ms DESC LIMIT :limit OFFSET :offset")
     fun observePage(limit: Int, offset: Int): Flow<List<ListeningEventEntity>>
+    
+    /** All dated events for exploratory artist/day analysis. */
+    @Query("""
+        SELECT * FROM listening_events
+        WHERE occurred_date IS NOT NULL
+          AND (:startDate IS NULL OR occurred_date BETWEEN :startDate AND :endDate)
+        ORDER BY occurred_date ASC, received_at_epoch_ms ASC
+    """)
+    fun observeArtistAnalysisEvents(startDate: String?, endDate: String): Flow<List<ListeningEventEntity>>
 
     @Query("""
         SELECT * FROM listening_events
