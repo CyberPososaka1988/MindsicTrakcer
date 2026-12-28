@@ -1,0 +1,53 @@
+{
+  "timestamp": "2026-12-28T10:58:00Z",
+  "branch": "integration/ui-divergence-2026-12-28",
+  "head_sha": "78a27315789431b83ad3fbca42e5abc1b197a5b9",
+  "stop_class": "TASK_COMPLETE",
+  "legitimate": true,
+  "last_action": "Completed exact-HEAD CI inspection for the UI branch and default branch, including the main branch failure log; updated the audit handoff.",
+  "next_step_available": "Keep using the integration branch as the safe base. Any UI behavior still absent from the functional branch requires individual compatibility review; do not merge the old UI branch.",
+  "ci": {
+    "status": "functional_branch_success; ui_branch_success; main_branch_failure; integration_doc_only_no_run",
+    "runs": [
+      {
+        "run_number": 792,
+        "run_id": 52278084708,
+        "event": "pull_request",
+        "head_sha": "fcc7b817f48212daa40f8e116911c1f2e0367478",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "run_number": 793,
+        "run_id": 52278087507,
+        "event": "pull_request",
+        "head_sha": "fcc7b817f48212daa40f8e116911c1f2e0367478",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "run_number": 607,
+        "run_id": 52129416118,
+        "event": "push",
+        "head_sha": "83b7426b8627255dfc392cc9326ce4eb7a367dd6",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "run_number": 57,
+        "run_id": 51817621656,
+        "event": "push",
+        "head_sha": "b33fe5cbfb1019e053cc94fdef91d0f80040afe8",
+        "status": "completed",
+        "conclusion": "failure",
+        "failed_step": ":app:checkDebugAarMetadata"
+      }
+    ]
+  },
+  "notes": [
+    "UI branch exact HEAD passed Run #607; direct beta publish was skipped.",
+    "main exact HEAD failed Run #57 at :app:checkDebugAarMetadata due 26 dependency metadata issues: Compose 1.12.1 and Lifecycle 2.11.0 require compileSdk 37 and AGP 9.1.0+, but main used compileSdk 36 and AGP 8.13.2.",
+    "Functional branch exact HEAD passed runs #792 and #793 including unit tests, Android 36 migration instrumentation, Android 28/26 backup-restore instrumentation and Debug APK assembly.",
+    "Integration branch contains only docs/IMPLEMENTATION_STATUS.md, docs/state.json and stop reports beyond the functional parent; no application source or build configuration changed."
+  ]
+}

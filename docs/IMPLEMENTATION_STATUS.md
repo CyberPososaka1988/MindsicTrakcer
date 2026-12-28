@@ -188,3 +188,10 @@ Chosen method: no merge, rebase, or cherry-pick of the old UI branch. The safe s
 - The integration branch's documentation-only audit commit does not change application source. No UI integration or application readiness is claimed.
 
 Residual risk: the UI branch remains 3 commits ahead / 101 behind and is intentionally not mergeable as a whole. The listed standalone UI behavior and history-query test still need focused review before any future selective port.
+
+
+### Cross-branch CI check — exact live branch HEADs
+
+- UI branch `83b7426b8627255dfc392cc9326ce4eb7a367dd6`: Push Run #607 (`52129416118`) completed successfully. The build job succeeded; direct beta publication was skipped. No PR-event run or combined status check was returned for this SHA.
+- Default `main` `b33fe5cbfb1019e053cc94fdef91d0f80040afe8`: Push Run #57 (`51817621656`) completed with failure in `:app:checkDebugAarMetadata`. The log reports 26 AAR metadata issues: Compose 1.12.1 and Lifecycle 2.11.0 require compile SDK 37 and AGP 9.1.0+, while that SHA uses compile SDK 36 and AGP 8.13.2. This is a historical failure on the current main HEAD, not a failure of the functional branch; the functional branch's exact-HEAD runs #792/#793 both passed.
+- No runs were returned for the documentation-only integration commit `78a27315789431b83ad3fbca42e5abc1b197a5b9` under the PR event. No application source or build configuration changed in that commit.

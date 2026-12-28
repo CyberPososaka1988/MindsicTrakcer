@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "updated_at": "2026-12-28T10:56:00Z",
+  "updated_at": "2026-12-28T10:58:00Z",
   "branch": "integration/ui-divergence-2026-12-28",
   "head_sha": "fcc7b817f48212daa40f8e116911c1f2e0367478",
   "head_sha_semantics": "Parent SHA immediately before the single documentation-only audit commit on this integration branch; verify the live branch ref on resume.",
@@ -184,6 +184,35 @@
       "b73dd71fc4668a1eb2ba2dd38a2cd5cf37a9ef52",
       "dfcd06b8e5c60fd5b3d44c3f7482907dd9c7e691",
       "83b7426b8627255dfc392cc9326ce4eb7a367dd6"
+    ],
+    "branch_ci": [
+      {
+        "branch": "feature/full-ui-ux-redesign",
+        "head_sha": "83b7426b8627255dfc392cc9326ce4eb7a367dd6",
+        "event": "push",
+        "run_number": 607,
+        "run_id": 52129416118,
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "branch": "main",
+        "head_sha": "b33fe5cbfb1019e053cc94fdef91d0f80040afe8",
+        "event": "push",
+        "run_number": 57,
+        "run_id": 51817621656,
+        "status": "completed",
+        "conclusion": "failure",
+        "failed_step": ":app:checkDebugAarMetadata",
+        "reason": "26 AAR metadata issues; Compose 1.12.1 and Lifecycle 2.11.0 require compileSdk 37 / AGP 9.1.0+, while this SHA uses compileSdk 36 / AGP 8.13.2."
+      },
+      {
+        "branch": "integration/ui-divergence-2026-12-28",
+        "head_sha": "78a27315789431b83ad3fbca42e5abc1b197a5b9",
+        "event": "pull_request",
+        "runs": [],
+        "note": "No run returned for the documentation-only integration commit."
+      }
     ]
   },
   "continuity_baseline": {
@@ -211,7 +240,8 @@
       "Classified all three unique UI commits and their changed paths",
       "Verified shared UI/navigation/theme/manifest/resource files are byte-identical",
       "Created integration/ui-divergence-2026-12-28 from feature/yandex-music-history",
-      "Verified exact-HEAD CI runs #792 and #793 succeeded"
+      "Verified exact-HEAD CI runs #792 and #793 succeeded",
+      "Checked latest exact-HEAD CI for the UI and default branches; recorded UI success and main's AAR metadata failure with log evidence"
     ],
     "pending_action": "Any future UI port must be reviewed screen-by-screen against current functional branch interfaces; do not merge/rebase/cherry-pick feature/full-ui-ux-redesign wholesale.",
     "pending_ci_runs": [],
@@ -258,7 +288,7 @@
     }
   ],
   "snapshot_parent_sha": "9ecf7525ded12f79d910d3bf697ac5bce3788da8",
-  "last_report": "docs/agent_runs/stop_2026-12-28T10-56-00Z.json",
+  "last_report": "docs/agent_runs/stop_2026-12-28T10-58-00Z.json",
   "latest_verified_runs": [
     {
       "run_number": 792,
