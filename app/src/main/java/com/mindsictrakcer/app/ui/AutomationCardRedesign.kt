@@ -46,6 +46,7 @@ import com.mindsictrakcer.app.domain.experiments.*
 import kotlinx.coroutines.launch
 import java.time.LocalTime
 
+@Composable
 fun RedesignedRuleAutomationSettingsCard(
     automaticEnabled: Boolean,
     interval: String,
