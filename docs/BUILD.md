@@ -45,7 +45,7 @@ The workflow runs AAR metadata validation, AndroidX/Compose dependency audit, `:
 
 ### Latest verified repository revision — 2026-12-28
 
-Repository HEAD: `3ba56e4d3a794b16a3b77ff5551291e09e8639c8`. Latest application/source SHA: `06dcae0d88ab443a1fc34d758a437cc894f9b62f`. A compare of these exact commits shows 21 intervening commits limited to workflow, agent instructions and documentation; no `app/` source changed.
+Latest CI-verified repository SHA: `3ba56e4d3a794b16a3b77ff5551291e09e8639c8`. Latest application/source SHA: `06dcae0d88ab443a1fc34d758a437cc894f9b62f`. A compare of these exact commits shows 21 intervening commits limited to workflow, agent instructions and documentation; no `app/` source changed.
 
 | Run | Event | Exact repository SHA | Terminal result | Debug artifact |
 |---|---|---|---|---|
