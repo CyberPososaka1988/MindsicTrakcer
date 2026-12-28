@@ -1,19 +1,10 @@
 {
   "schema_version": 2,
-  "updated_at": "2026-12-28T08:42:42Z",
-  "branch": "feature/yandex-music-history",
-  "head_sha": "0561bbb0b52a272b5db76f5d3ad13748d5da3706",
-  "head_sha_semantics": "Snapshot parent SHA immediately before this state commit. The commit advances live branch HEAD; verify live refs and CI on resume.",
-  "pull_request": {
-    "number": 2,
-    "state": "open",
-    "draft": true,
-    "merged": false,
-    "head": "feature/yandex-music-history",
-    "base": "fix/androidx-api36-aar-metadata",
-    "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/pull/2",
-    "head_sha": "9ecf7525ded12f79d910d3bf697ac5bce3788da8"
-  },
+  "updated_at": "2026-12-28T10:56:00Z",
+  "branch": "integration/ui-divergence-2026-12-28",
+  "head_sha": "fcc7b817f48212daa40f8e116911c1f2e0367478",
+  "head_sha_semantics": "Parent SHA immediately before the single documentation-only audit commit on this integration branch; verify the live branch ref on resume.",
+  "pull_request": null,
   "ci": {
     "workflow": "MindsicTrakcer Android Build",
     "workflow_file": ".github/workflows/android.yml",
@@ -167,38 +158,33 @@
   },
   "application_source_sha": "06dcae0d88ab443a1fc34d758a437cc894f9b62f",
   "candidate_application_source_sha": "06dcae0d88ab443a1fc34d758a437cc894f9b62f",
-  "pending_ci_runs": [
-    {
-      "run_number": 713,
-      "run_id": 52258015866,
-      "event": "pull_request",
-      "status": "pending",
-      "conclusion": null,
-      "head_sha": "9ecf7525ded12f79d910d3bf697ac5bce3788da8",
-      "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52258015866"
-    },
-    {
-      "run_number": 714,
-      "run_id": 52258016033,
-      "event": "pull_request",
-      "status": "pending",
-      "conclusion": null,
-      "head_sha": "9ecf7525ded12f79d910d3bf697ac5bce3788da8",
-      "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52258016033"
-    }
-  ],
+  "pending_ci_runs": [],
   "ui_integration": {
     "branch": "feature/full-ui-ux-redesign",
     "head_sha": "83b7426b8627255dfc392cc9326ce4eb7a367dd6",
+    "working_branch": "feature/yandex-music-history",
+    "working_head_sha": "fcc7b817f48212daa40f8e116911c1f2e0367478",
+    "merge_base": "a021c4a118d7b6dfaba2178d34ca61a4e65127d9",
     "ahead_by": 3,
-    "behind_by": 46,
-    "decision": "selective-port",
-    "ported_files": [
+    "behind_by": 101,
+    "decision": "no_merge_no_rebase_no_cherry_pick; byte-identical shared UI resources retained; remaining UI work requires selective port",
+    "integration_branch": "integration/ui-divergence-2026-12-28",
+    "integration_base_sha": "fcc7b817f48212daa40f8e116911c1f2e0367478",
+    "full_branch_merge": false,
+    "already_identical_files": [
       "app/src/main/java/com/mindsictrakcer/app/ui/Navigation.kt",
       "app/src/main/java/com/mindsictrakcer/app/ui/theme/Theme.kt",
-      "app/src/main/java/com/mindsictrakcer/app/ui/MindsicApp.kt"
+      "app/src/main/AndroidManifest.xml",
+      "app/src/main/res/drawable/record_mark.xml",
+      "app/src/main/res/mipmap-anydpi-v26/launcher.xml",
+      "app/src/main/res/values-night/styles.xml",
+      "app/src/main/res/values/styles.xml"
     ],
-    "full_branch_merge": false
+    "unique_commits": [
+      "b73dd71fc4668a1eb2ba2dd38a2cd5cf37a9ef52",
+      "dfcd06b8e5c60fd5b3d44c3f7482907dd9c7e691",
+      "83b7426b8627255dfc392cc9326ce4eb7a367dd6"
+    ]
   },
   "continuity_baseline": {
     "audit_date": "2026-12-28",
@@ -218,20 +204,22 @@
   "execution_handoff": {
     "protocol_version": "1.4.0",
     "task_status": "completed",
-    "current_stage": "mandatory-stop-report",
+    "current_stage": "branch-divergence-audit-complete",
     "completed_criteria": [
-      "Created docs/agent_runs/REPORT_TEMPLATE.json",
-      "Updated AGENTS.md with mandatory JSON stop report and selective startup reads",
-      "Updated continuity protocol to 1.4.0 with changelog, mandatory stop reporting, and last_report navigation",
-      "Created machine-readable stop report and linked it from docs/state.json"
+      "Read AGENTS.md, DEVELOPMENT_CONTINUITY_PROTOCOL.md, IMPLEMENTATION_STATUS.md and state.json",
+      "Verified live branch heads, default branch, merge bases and ahead/behind counts",
+      "Classified all three unique UI commits and their changed paths",
+      "Verified shared UI/navigation/theme/manifest/resource files are byte-identical",
+      "Created integration/ui-divergence-2026-12-28 from feature/yandex-music-history",
+      "Verified exact-HEAD CI runs #792 and #793 succeeded"
     ],
-    "pending_action": "Task documentation changes are complete. Android CI runs #721 and #722 on predecessor SHA f846e558ced6b9ddf78f0ce6079a3e92453fce7a completed as cancelled; no run was triggered for final documentation-only HEAD because the workflow path filter excludes docs-only changes. If a build is required, run workflow_dispatch separately with explicit authorization.",
+    "pending_action": "Any future UI port must be reviewed screen-by-screen against current functional branch interfaces; do not merge/rebase/cherry-pick feature/full-ui-ux-redesign wholesale.",
     "pending_ci_runs": [],
     "approval_required": [
-      "Merge PR #6 or any PR; edits outside the authorized allowlist."
+      "Merge/close any PR or change main/base branch."
     ],
     "stop_reason": "TASK_COMPLETE",
-    "external_orchestrator": "Not implemented; true background continuation beyond an active session is outside repository scope."
+    "external_orchestrator": "Not implemented; execution is limited to the active session."
   },
   "pull_requests": [
     {
@@ -241,7 +229,7 @@
       "merged": false,
       "head": "feature/yandex-music-history",
       "base": "fix/androidx-api36-aar-metadata",
-      "head_sha": "f846e558ced6b9ddf78f0ce6079a3e92453fce7a",
+      "head_sha": "fcc7b817f48212daa40f8e116911c1f2e0367478",
       "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/pull/2"
     },
     {
@@ -249,8 +237,10 @@
       "state": "open",
       "draft": false,
       "merged": false,
+      "mergeable": false,
       "head": "docs/final-audit-status-2026-12-28",
       "base": "feature/yandex-music-history",
+      "base_sha": "06dcae0d88ab443a1fc34d758a437cc894f9b62f",
       "head_sha": "4b56f21c64a32036205b8b6cd6c3bfcfc7a7835d",
       "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/pull/5"
     },
@@ -259,12 +249,34 @@
       "state": "open",
       "draft": false,
       "merged": false,
+      "mergeable": true,
       "head": "feature/yandex-music-history",
       "base": "main",
-      "head_sha": "f846e558ced6b9ddf78f0ce6079a3e92453fce7a",
+      "base_sha": "b33fe5cbfb1019e053cc94fdef91d0f80040afe8",
+      "head_sha": "fcc7b817f48212daa40f8e116911c1f2e0367478",
       "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/pull/6"
     }
   ],
   "snapshot_parent_sha": "9ecf7525ded12f79d910d3bf697ac5bce3788da8",
-  "last_report": "docs/agent_runs/stop_2026-12-28T08-42-42Z.json"
+  "last_report": "docs/agent_runs/stop_2026-12-28T10-56-00Z.json",
+  "latest_verified_runs": [
+    {
+      "run_number": 792,
+      "run_id": 52278084708,
+      "event": "pull_request",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "fcc7b817f48212daa40f8e116911c1f2e0367478",
+      "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52278084708"
+    },
+    {
+      "run_number": 793,
+      "run_id": 52278087507,
+      "event": "pull_request",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "fcc7b817f48212daa40f8e116911c1f2e0367478",
+      "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52278087507"
+    }
+  ]
 }

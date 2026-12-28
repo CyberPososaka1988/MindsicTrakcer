@@ -138,3 +138,53 @@ The CSV correction identity still uses source filename + row number + local time
 - **Was stopping legitimate:** **NO**. A known, authorized next action remained.
 - **Did the answer change versus the audit episode:** **NO**. The documentation now states the correct terminal-gate behavior and makes the illegitimacy explicit, but it does not mechanically force a chat agent or keep a session alive. This replay confirms the documentation contract, not an external orchestrator.
 - **External runner:** true background continuation after the active session ends remains outside repository scope and requires a separately deployed orchestrator.
+
+
+## UI branch divergence re-check — 2026-12-28
+
+Live GitHub state was rechecked before any integration action.
+
+- Default branch: `main` at `b33fe5cbfb1019e053cc94fdef91d0f80040afe8`.
+- Functional working branch: `feature/yandex-music-history` at `fcc7b817f48212daa40f8e116911c1f2e0367478`.
+- UI branch: `feature/full-ui-ux-redesign` at `83b7426b8627255dfc392cc9326ce4eb7a367dd6`.
+- UI vs functional branch: merge base `a021c4a118d7b6dfaba2178d34ca61a4e65127d9`; functional branch is 101 commits ahead of UI, UI is 3 commits ahead of functional branch.
+- Functional branch vs default `main`: merge base `457d1554475287ec014e2473c35e5195e07a3ac6`; functional branch is 414 commits ahead and 3 behind `main`.
+- A clean integration branch `integration/ui-divergence-2026-12-28` was created from the exact functional branch HEAD above. The source branches were not moved, rewritten, or deleted.
+
+### UI-only commits and changed paths
+
+The three commits unique to the UI branch are:
+
+1. `b73dd71fc4668a1eb2ba2dd38a2cd5cf37a9ef52` — theme redesign and UI-branch-specific CI review hooks.
+2. `dfcd06b8e5c60fd5b3d44c3f7482907dd9c7e691` — standalone UI screens, navigation, app/music orchestration, manifest/resources, and emulator UI-review tooling.
+3. `83b7426b8627255dfc392cc9326ce4eb7a367dd6` — UI-review selector adjustment and a baseline-engine import in the old Tools screen.
+
+The unique UI-side changed paths are:
+
+- CI-only: `.github/scripts/ui-review.py`, `.github/scripts/ui-review.sh`, `.github/workflows/android.yml`.
+- App shell, navigation and screens: `app/src/main/java/com/mindsictrakcer/app/ui/Analysis.kt`, `Components.kt`, `Home.kt`, `Journal.kt`, `MindsicApp.kt`, `MusicScreen.kt`, `Navigation.kt`, `Reports.kt`, `Settings.kt`, `Tools.kt`.
+- Theme and Android presentation resources: `app/src/main/java/com/mindsictrakcer/app/ui/theme/Theme.kt`, `app/src/main/AndroidManifest.xml`, `app/src/main/res/drawable/record_mark.xml`, `app/src/main/res/mipmap-anydpi-v26/launcher.xml`, `app/src/main/res/values-night/styles.xml`, `app/src/main/res/values/styles.xml`.
+- UI test: `app/src/test/java/com/mindsictrakcer/app/ui/HistoryQueryTest.kt`.
+
+### Classification and integration decision
+
+- Already ported byte-for-byte: `Navigation.kt`, `theme/Theme.kt`, `AndroidManifest.xml`, `record_mark.xml`, `launcher.xml`, and both day/night style resources. Their Git blob SHAs are identical on the two branch tips.
+- Visual: the palette/typography and Android window/icon resources above are already present on the functional branch; no duplicate port is needed.
+- Navigation: `Navigation.kt` is already identical. The functional branch has its own evolved app-shell/routing implementation.
+- Business/UI behavior requiring a separate feature-level review: the UI branch's standalone Analysis/Home/Journal/Reports/Settings/Tools screens, `MusicScreen.kt`, and `HistoryQueryTest.kt`. These are not safe to copy as a batch.
+- Superseded/high-risk orchestration: UI-branch `MindsicApp.kt` is 37,992 bytes while the functional branch version is 206,710 bytes, with different blob SHAs. UI-branch `MusicScreen.kt` also has a different blob SHA from the functional branch. Replacing either would discard or regress later application behavior.
+- `Tools.kt` and the other standalone screen files do not exist as separate paths on the functional branch; the current app shell exposes those flows through its evolved implementation. The import-only Tools change is therefore not independently portable.
+- No UI-only commit changes Room entities, DAOs, database schema, or migrations. No data-model or migration port is required by this comparison.
+- The workflow edits add branch-specific emulator review steps and should not be copied into the functional branch as part of a UI port.
+
+Chosen method: no merge, rebase, or cherry-pick of the old UI branch. The safe shared changes are already identical, while the remaining changes are either CI-only or coupled to superseded UI orchestration. The new integration branch is based on the current functional branch; further UI work must be ported screen-by-screen against current interfaces. The original UI branch remains intact.
+
+### PR and CI evidence
+
+- PR #2 remains Open + Draft; no merge action was taken.
+- PR #5 remains Open and currently reports `mergeable=false`; its base SHA is stale relative to the current functional branch. It was not modified.
+- PR #6 remains Open, targets `main`, and reports `mergeable=true`; it was not merged or retargeted.
+- CI runs #792 (`52278084708`) and #793 (`52278087507`) both completed successfully on exact functional HEAD `fcc7b817f48212daa40f8e116911c1f2e0367478`. The build job passed AAR metadata, AndroidX/Compose audit, JVM unit tests, Android 36 migration instrumentation, Android 28/26 backup/restore instrumentation, Debug APK assembly and artifact upload. The publish job was skipped.
+- The integration branch's documentation-only audit commit does not change application source. No UI integration or application readiness is claimed.
+
+Residual risk: the UI branch remains 3 commits ahead / 101 behind and is intentionally not mergeable as a whole. The listed standalone UI behavior and history-query test still need focused review before any future selective port.

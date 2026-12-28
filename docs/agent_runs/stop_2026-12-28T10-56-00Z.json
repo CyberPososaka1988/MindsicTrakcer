@@ -1,0 +1,39 @@
+{
+  "timestamp": "2026-12-28T10:56:00Z",
+  "branch": "integration/ui-divergence-2026-12-28",
+  "head_sha": "fcc7b817f48212daa40f8e116911c1f2e0367478",
+  "stop_class": "TASK_COMPLETE",
+  "legitimate": true,
+  "last_action": "Rechecked live branch divergence, classified all three UI-only commits, created the integration branch from the current functional branch, and committed the audit/status handoff without changing application source.",
+  "next_step_available": "Use the integration branch as the current safe base; review remaining UI-only screen behavior individually before any selective port. No PR was created because the branch contains only audit documentation.",
+  "ci": {
+    "status": "success_on_parent_sha; documentation_only_audit_commit_has_no_application_source_changes",
+    "runs": [
+      {
+        "run_number": 792,
+        "run_id": 52278084708,
+        "event": "pull_request",
+        "head_sha": "fcc7b817f48212daa40f8e116911c1f2e0367478",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "run_number": 793,
+        "run_id": 52278087507,
+        "event": "pull_request",
+        "head_sha": "fcc7b817f48212daa40f8e116911c1f2e0367478",
+        "status": "completed",
+        "conclusion": "success"
+      }
+    ]
+  },
+  "notes": [
+    "UI branch HEAD 83b7426b8627255dfc392cc9326ce4eb7a367dd6; functional branch HEAD fcc7b817f48212daa40f8e116911c1f2e0367478.",
+    "Merge base a021c4a118d7b6dfaba2178d34ca61a4e65127d9; UI is 3 commits ahead and 101 behind the functional branch.",
+    "Default branch main is b33fe5cbfb1019e053cc94fdef91d0f80040afe8; functional branch is 414 ahead and 3 behind main from merge base 457d1554475287ec014e2473c35e5195e07a3ac6.",
+    "Navigation.kt, Theme.kt, AndroidManifest.xml and four presentation resources have identical Git blob SHAs on both branch tips.",
+    "No Room entity/DAO/schema/migration changes occur in the three unique UI commits. Old MindsicApp.kt and MusicScreen.kt were not copied because their current functional-branch versions differ and contain later implementation.",
+    "PR #2 remains Open + Draft; PR #5 remains Open and non-mergeable; PR #6 remains Open and targets main. No PR was modified, merged or closed.",
+    "No application source was changed on the integration branch. The original UI branch and functional branch were not rewritten or deleted."
+  ]
+}
