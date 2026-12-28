@@ -102,3 +102,7 @@ The UI redesign branch is 46 commits behind the functional branch and has overla
 ### Current candidate CI
 
 PR Run #688 (source SHA ab627dcad711c1417393cdc251f3e2a96d41768f) had passed AAR metadata, dependency audit and JVM unit tests at documentation time; Android 36 instrumentation was still running. Do not record it as success until terminal status is available. Physical-device validation remains outstanding.
+
+## Cancelled CI attempt — 2026-12-28
+
+PR Run #688 (52247907672) on source SHA ab627dcad711c1417393cdc251f3e2a96d41768f was cancelled after the PR head advanced. AAR metadata, dependency audit, JVM unit tests, Android 36 migration and API 28 backup/restore completed successfully; API 26 backup/restore was cancelled and APK assembly was skipped. This is not a failed test result. Replacement Run #697 (52249146788) is running on the current source SHA 06dcae0d88ab443a1fc34d758a437cc894f9b62f; at this note its AAR audit, dependency audit and JVM unit tests have passed, and Android 36 instrumentation is in progress.

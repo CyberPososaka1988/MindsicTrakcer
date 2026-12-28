@@ -193,3 +193,10 @@
 - PR #2 остаётся Open + Draft; base: fix/androidx-api36-aar-metadata. Он не сливался.
 - feature/full-ui-ux-redesign оставлена без изменений.
 - Изменения внесены только в feature/yandex-music-history; force push и destructive Git operations не выполнялись.
+## Addendum — final UI resource port and CI rerun, 2026-12-28
+
+After the first selective UI port, the compatible visual resources were also brought into feature/yandex-music-history: adaptive launcher icon (record_mark.xml + mipmap-anydpi-v26/launcher.xml), day/night MindsicWindow styles, manifest icon/theme binding and adjustResize soft-input behavior. These files were taken from the UI branch without replacing the current data/business screens.
+
+The functional branch now stands at source candidate SHA 06dcae0d88ab443a1fc34d758a437cc894f9b62f. The UI branch feature/full-ui-ux-redesign is 52 commits behind and 3 commits ahead. Its remaining standalone screens and UI-review scripts are still not merged; the decision remains to adapt them incrementally rather than replace current feature screens.
+
+PR Run #688 (52247907672) on earlier candidate ab627dc was cancelled after PR head advanced: unit tests, API 36 migration and API 28 backup/restore had passed; API 26 was cancelled and APK assembly was skipped. This was a cancellation, not a test failure. A new full PR Run #697 (52249146788) is running on 06dcae0. At the time of this addendum, AAR metadata and AndroidX/Compose dependency audits had passed, JVM unit tests had passed, and Android 36 migration instrumentation was in progress. Do not report final success or an APK artifact until Run #697 is terminal.
