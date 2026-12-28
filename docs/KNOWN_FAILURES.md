@@ -1,6 +1,6 @@
 # Known failures, cancellations and validation gaps
 
-Last reviewed: 2026-12-27
+Last reviewed: 2026-12-28
 
 This register separates confirmed build failures from cancelled runs, tool/API failures and work that has not yet been validated. It intentionally does not invent stderr excerpts.
 
@@ -97,8 +97,8 @@ Mood entries, markers, insights, reports, rules, experiments and import batches 
 
 ### UI integration scope
 
-The UI redesign branch is 46 commits behind the functional branch and has overlapping changes in MindsicApp.kt and MusicScreen.kt. Only compatible navigation/theme code was ported. Remaining screen modules are deferred for incremental adaptation; they are not treated as merged or validated on the current functional branch.
+At functional repository HEAD `3ba56e4d3a794b16a3b77ff5551291e09e8639c8`, the UI redesign branch is 73 commits behind and 3 commits ahead. It has overlapping changes in MindsicApp.kt and MusicScreen.kt. Only compatible navigation/theme code was ported. Remaining screen modules are deferred for incremental adaptation; they are not treated as merged or validated on the current functional branch.
 
-### Current candidate CI
+### Historical candidate CI — superseded
 
-PR Run #688 (source SHA ab627dcad711c1417393cdc251f3e2a96d41768f) had passed AAR metadata, dependency audit and JVM unit tests at documentation time; Android 36 instrumentation was still running. Do not record it as success until terminal status is available. Physical-device validation remains outstanding.
+PR Run #688 was recorded while source candidate `ab627dcad711c1417393cdc251f3e2a96d41768f` was still running. That note is historical and must not be read as the current CI state. The later application/source revision `06dcae0d88ab443a1fc34d758a437cc894f9b62f` passed Runs #696/#697. Current repository HEAD `3ba56e4d3a794b16a3b77ff5551291e09e8639c8` passed PR Runs [#739](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52271997288) and [#740](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52272000737); both build jobs passed all required audit, unit-test, instrumentation, Debug APK assembly and artifact-upload steps. Their publish jobs were skipped because they were pull_request events. Physical-device validation remains outstanding.
