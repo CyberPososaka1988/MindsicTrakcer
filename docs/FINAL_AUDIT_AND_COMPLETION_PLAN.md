@@ -156,7 +156,7 @@
 
 ## Итог повторного аудита и интеграции UI — 2026-12-28
 
-Проверяемая функциональная ветка: `feature/yandex-music-history`. Проверенный application/source SHA после выборочной UI-интеграции: `06dcae0d88ab443a1fc34d758a437cc894f9b62f`. Текущий repository HEAD на момент сверки: `3ba56e4d3a794b16a3b77ff5551291e09e8639c8`; compare подтверждает 21 последующий commit без изменений `app/` source (изменялись workflow, агентские инструкции и документация). Runs #696/#697 завершились success на application/source SHA; runs #739/#740 завершились success на текущем repository HEAD. Оба последних запуска — `pull_request` events; push run для точного HEAD не обнаружен.
+Проверяемая функциональная ветка: `feature/yandex-music-history`. Проверенный application/source SHA после выборочной UI-интеграции: `06dcae0d88ab443a1fc34d758a437cc894f9b62f`. Repository HEAD на момент CI-сверки: `3ba56e4d3a794b16a3b77ff5551291e09e8639c8`; на тот момент compare подтверждал 21 последующий commit без изменений `app/` source (изменялись workflow, агентские инструкции и документация). Последующие коммиты этой документационной сессии также не меняли app source. Runs #696/#697 завершились success на application/source SHA; runs #739/#740 завершились success на текущем repository HEAD. Оба последних запуска — `pull_request` events; push run для точного HEAD не обнаружен.
 
 ### Принятое решение по UI-ветке
 
