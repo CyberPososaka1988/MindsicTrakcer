@@ -12,7 +12,7 @@
     "head": "feature/yandex-music-history",
     "base": "fix/androidx-api36-aar-metadata",
     "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/pull/2",
-    "head_sha": "ab627dcad711c1417393cdc251f3e2a96d41768f"
+    "head_sha": "06dcae0d88ab443a1fc34d758a437cc894f9b62f"
   },
   "ci": {
     "workflow": "MindsicTrakcer Android Build",
@@ -166,16 +166,16 @@
     "production_signed_release": false
   },
   "application_source_sha": "0a29611659ebe4c3dc029660b7c0aae6a9f62a6a",
-  "candidate_application_source_sha": "ab627dcad711c1417393cdc251f3e2a96d41768f",
+  "candidate_application_source_sha": "06dcae0d88ab443a1fc34d758a437cc894f9b62f",
   "pending_ci_runs": [
     {
-      "run_number": 688,
-      "run_id": 52247907672,
+      "run_number": 697,
+      "run_id": 52249146788,
       "event": "pull_request",
       "status": "in_progress",
       "conclusion": null,
-      "head_sha": "ab627dcad711c1417393cdc251f3e2a96d41768f",
-      "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52247907672",
+      "head_sha": "06dcae0d88ab443a1fc34d758a437cc894f9b62f",
+      "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52249146788",
       "verified_so_far": [
         "AAR metadata audit",
         "AndroidX/Compose dependency audit",
@@ -193,12 +193,17 @@
     "branch": "feature/full-ui-ux-redesign",
     "head_sha": "83b7426b8627255dfc392cc9326ce4eb7a367dd6",
     "ahead_by": 3,
-    "behind_by": 46,
+    "behind_by": 52,
     "decision": "selective-port",
     "ported_files": [
       "app/src/main/java/com/mindsictrakcer/app/ui/Navigation.kt",
       "app/src/main/java/com/mindsictrakcer/app/ui/theme/Theme.kt",
-      "app/src/main/java/com/mindsictrakcer/app/ui/MindsicApp.kt"
+      "app/src/main/java/com/mindsictrakcer/app/ui/MindsicApp.kt",
+      "app/src/main/AndroidManifest.xml",
+      "app/src/main/res/values/styles.xml",
+      "app/src/main/res/values-night/styles.xml",
+      "app/src/main/res/drawable/record_mark.xml",
+      "app/src/main/res/mipmap-anydpi-v26/launcher.xml"
     ],
     "full_branch_merge": false
   }
