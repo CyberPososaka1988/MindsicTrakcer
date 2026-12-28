@@ -522,7 +522,7 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
                     },
                     onOpenSettings = { nav.open(Page.SETTINGS) }
                 )
-                Page.JOURNAL -> RecordsScreen(
+                Page.JOURNAL, Page.DAY, Page.MARKER -> RedesignedJournal(
                     entries = entries,
                     markers = markers,
                     insights = insights,
@@ -1159,7 +1159,7 @@ private fun DashboardWidgetEditorDialog(
 }
 
 @Composable
-private fun RecordsScreen(
+private fun LegacyRecordsScreen(
     entries: List<MoodEntryEntity>,
     markers: List<MarkerEntity>,
     insights: List<InsightEntity>,
