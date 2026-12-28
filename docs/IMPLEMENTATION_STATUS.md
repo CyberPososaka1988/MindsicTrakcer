@@ -96,6 +96,14 @@ Latest verified repository SHA: `861f438b7d6a251f9c72214a6f42cc7c18204db9`; appl
 - PR #2 remains Open + Draft. Do not merge. `main`, PR #1 and the base branch remain untouched.
 
 
+## Marker timeline overlay follow-up
+
+- Added a date-aligned daily metric timeline for mood, energy and stress in Analytics. User markers within the observed date range are rendered as vertical overlays; missing metric dates remain gaps and are not interpolated.
+- Daily values are averaged per calendar day before plotting. Null and non-finite metric values are excluded. Markers outside the observed date range are not shown.
+- Added JVM tests for daily aggregation, missing-date gaps, marker positioning, out-of-range markers and empty/non-finite input.
+- Source and tests are committed at `e4c6941bf195d295b1e69307ab1ae2b8512ce5bb`; CI verification is pending. This change does not alter persistence, database schema, imported observations or marker comparison semantics.
+- Next action: obtain terminal CI evidence for this exact source SHA, inspect test/build results and publish a SHA-matched Debug APK if the workflow permits.
+
 ## Marker-period comparison follow-up
 
 The comparison is descriptive, not causal. It uses complete calendar-day windows of equal length immediately before and after the marker and excludes the marker's own calendar day because the imported observations do not support reliable cross-source within-day ordering. Mood/energy/stress values are averaged within each observed day first, then observed days receive equal weight. The UI reports the number of observed days on each side; a missing metric remains missing. Music output reports counts and distinct dates only for events with an explicit `occurredDate`; it does not infer zero listening on dates without imported events. No database migration or persistence contract change was required.
