@@ -148,3 +148,42 @@ The CSV correction identity still uses source filename + row number + local time
 - The separate cross-domain correlation rule remains unchanged: Pearson/Spearman coefficients are still suppressed below 8 matched dates. The 3-day threshold is a general minimum-data warning, not a claim that a 3-point correlation is statistically reliable.
 - Added `DescriptiveAnalyticsTest.countsDistinctCalendarDaysWithAtLeastOneFiniteObservation` for duplicate dates, empty values, malformed dates and non-finite values.
 - Source/test commit: `f6096f868cfcaa4ef4855bd571a9ce81f6c7d623`. Push Run #794 and PR Runs #795/#796 were queued/in progress when this note was written; do not treat CI as passed until all applicable runs reach terminal success on the exact source SHA.
+
+
+## UI branch divergence remediation — 2026-12-28
+
+### Verified live Git state
+
+- Repository default branch: `main` (`b33fe5cbfb1019e053cc94fdef91d0f80040afe8`).
+- Functional working branch at diagnosis: `feature/yandex-music-history` — `c5bbe30c9879139a06169e9b10618d5ff4b6c7da`.
+- UI branch: `feature/full-ui-ux-redesign` — `83b7426b8627255dfc392cc9326ce4eb7a367dd6`.
+- Merge base: `a021c4a118d7b6dfaba2178d34ca61a4e65127d9`.
+- Relative to the functional working branch, the UI branch is **3 commits ahead and 113 commits behind**. The three UI-only commits are:
+  - `b73dd71fc4668a1eb2ba2dd38a2cd5cf37a9ef52` — palettes/typography and isolated UI review workflow.
+  - `dfcd06b8e5c60fd5b3d44c3f7482907dd9c7e691` — new screen files, navigation/UI flows, MusicScreen rewrite, manifest/resources and emulator review.
+  - `83b7426b8627255dfc392cc9326ce4eb7a367dd6` — rule-editor baseline reference and UI-review accessibility targeting.
+- Live PR state: PR #2 Open + Draft (head `feature/yandex-music-history`, base `fix/androidx-api36-aar-metadata`); PR #5 Open, not merged; PR #6 Open, not merged. No PR was merged or retargeted.
+- Current exact-SHA PR workflow runs #820 (`52296289950`) and #821 (`52296293269`) both completed successfully on `c5bbe30c9879139a06169e9b10618d5ff4b6c7da`. Verified steps include AAR metadata, AndroidX/Compose audit, JVM unit tests, API 36 Room migration instrumentation, API 28/API 26 backup-restore instrumentation, Debug APK assembly and artifact upload. The beta publication job was skipped for PR events.
+
+### Classification of UI-only changes
+
+- **Visual/theme:** `Theme.kt` changes the palette/typography, but the live blob SHA is identical in both branches; this part is already present in the working branch.
+- **Navigation:** `Navigation.kt` is part of the prior selective integration and the working branch already contains the navigation shell; no duplicate transplant is needed.
+- **Manifest/resources:** the live `AndroidManifest.xml` is byte-identical in both branches. UI branch launcher/style resource additions are coupled to that existing setup and were not independently transplanted.
+- **Screen/UI orchestration:** UI branch adds `Analysis.kt`, `Components.kt`, `Home.kt`, `Journal.kt`, `Reports.kt`, `Settings.kt`, and `Tools.kt`; it also substantially rewrites `MindsicApp.kt` and `MusicScreen.kt`. These are an alternate split-screen/orchestration implementation. The working branch's `MindsicApp.kt` is 4,013 lines versus 691 lines on the UI branch and contains later business flows; replacing it would remove or regress current functionality. The UI branch's MusicScreen is also a divergent implementation and was not accepted wholesale.
+- **Business logic/data:** no Room schema or migration file is among the UI branch's unique changed paths. Some screen code does orchestrate history queries, analytics and marker workflows, but its integration points are coupled to the alternate UI implementation and were not proven drop-in compatible.
+- **CI/test tooling:** `.github/workflows/android.yml`, `.github/scripts/ui-review.py`, `.github/scripts/ui-review.sh`, and `HistoryQueryTest.kt` add UI-branch-only emulator review behavior. These changes were not copied because they modify CI behavior and require separate compatibility review.
+- **Already integrated / superseded:** theme, manifest and navigation foundations are present in the working tree; `MindsicApp.kt` has a selective adaptation, not a wholesale replacement. No additional UI-only change was proven safe for direct transfer from the three unique commits.
+
+### Integration decision and result
+
+- Rejected full merge, rebase and wholesale cherry-pick: the branch is 113 commits behind and has large, overlapping application/CI changes; these approaches risk reverting newer business logic and disrupting PR history.
+- Rejected cherry-picking the three commits as a unit: commit 2 contains the large alternate screen implementation and workflow changes; commit 3 depends on files from that alternate structure.
+- Chosen method: preserve the functional branch as the source of truth; retain the already integrated shared UI foundations; defer only the screen-level redesign to future file-by-file adaptation after API compatibility review.
+- Created a fresh integration branch from the exact current functional HEAD: `integration/ui-divergence-2026-12-28-r2`, based on `c5bbe30c9879139a06169e9b10618d5ff4b6c7da`. The earlier `integration/ui-divergence-2026-12-28` branch was not reused: it has a separate stale history (6 ahead / 12 behind the working branch) and only documentation-level tree differences in the live compare.
+- No application source, database schema, migrations, data contracts, original branches, `main`, PR #1/#2/#5/#6, or repository settings were changed. No force-push, destructive operation, or PR merge was performed.
+- The new integration branch is a safe current-base checkpoint. It intentionally contains no wholesale UI import; no empty PR was opened.
+
+### Residual work and risk
+
+The remaining screen redesign is not complete. Future work must adapt the UI-only screens to current repositories/ViewModels and preserve the current Yandex, analytics, import, reports, rules, notifications and backup/restore flows. This branch-divergence task does not claim completion of the full UI redesign or product readiness.
