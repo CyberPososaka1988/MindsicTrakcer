@@ -2501,7 +2501,7 @@ private fun MoreScreen(
             }
         }
         item {
-            RuleAutomationSettingsCard(
+            RedesignedRuleAutomationSettingsCard(
                 automaticEnabled = automaticRuleChecksEnabled,
                 interval = ruleCheckInterval,
                 quietHoursEnabled = notificationQuietHoursEnabled,
