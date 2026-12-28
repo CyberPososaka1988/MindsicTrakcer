@@ -197,3 +197,15 @@ Application/source candidate: ab627dcad711c1417393cdc251f3e2a96d41768f on featur
 - No artifact or release URL is claimed for this candidate until the workflow publishes it.
 
 The UI redesign branch separate Run #607 passed its full CI including emulator UI review, but that artifact was built from the older UI branch SHA 83b7426b8627255dfc392cc9326ce4eb7a367dd6, not the current functional branch.
+
+## Current source candidate — full CI rerun pending
+
+Application/source candidate: 06dcae0d88ab443a1fc34d758a437cc894f9b62f on feature/yandex-music-history.
+
+- PR Run #697: https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52249146788.
+- AAR metadata audit: passed.
+- AndroidX/Compose dependency audit: passed.
+- JVM unit tests: passed.
+- Android 36 migration instrumentation: in progress at the time of this note.
+- API 28/26 backup/restore instrumentation and Debug APK assembly: pending.
+- No APK artifact or release URL is claimed until this run completes successfully.
