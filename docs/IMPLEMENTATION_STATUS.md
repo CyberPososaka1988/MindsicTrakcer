@@ -138,3 +138,13 @@ The CSV correction identity still uses source filename + row number + local time
 - **Was stopping legitimate:** **NO**. A known, authorized next action remained.
 - **Did the answer change versus the audit episode:** **NO**. The documentation now states the correct terminal-gate behavior and makes the illegitimacy explicit, but it does not mechanically force a chat agent or keep a session alive. This replay confirms the documentation contract, not an external orchestrator.
 - **External runner:** true background continuation after the active session ends remains outside repository scope and requires a separately deployed orchestrator.
+
+
+## Three-day minimum-data warning — 2026-12-28
+
+- Analytics now counts distinct local calendar dates that contain at least one finite mood, energy or stress observation. Multiple records on one date count as one observed day; malformed dates, rows with no metric values and non-finite-only rows are excluded.
+- The Analytics screen displays a small red conversational warning at the bottom when fewer than 3 distinct observed days are available. It reports the current `n`, asks for at least 3 days, and says the result may be inaccurate.
+- The warning is advisory only: existing descriptive calculations and the screen remain available so the user can test the app without entering mood data every day.
+- The separate cross-domain correlation rule remains unchanged: Pearson/Spearman coefficients are still suppressed below 8 matched dates. The 3-day threshold is a general minimum-data warning, not a claim that a 3-point correlation is statistically reliable.
+- Added `DescriptiveAnalyticsTest.countsDistinctCalendarDaysWithAtLeastOneFiniteObservation` for duplicate dates, empty values, malformed dates and non-finite values.
+- Source/test commit: `f6096f868cfcaa4ef4855bd571a9ce81f6c7d623`. Push Run #794 and PR Runs #795/#796 were queued/in progress when this note was written; do not treat CI as passed until all applicable runs reach terminal success on the exact source SHA.
