@@ -1,0 +1,203 @@
+# Build and artifact runbook
+
+## Pinned toolchain (repository configuration)
+
+| Component | Version / value | Source |
+|---|---:|---|
+| JDK | 17 (Temurin in CI) | `.github/workflows/android.yml` |
+| Gradle | 8.13 | CI setup-gradle step |
+| Android Gradle Plugin | 8.13.2 | `gradle/libs.versions.toml` |
+| Kotlin | 2.2.21 | `gradle/libs.versions.toml` |
+| KSP | 2.2.21-2.0.4 | `gradle/libs.versions.toml` |
+| Compose BOM | 2026.06.01 | `gradle/libs.versions.toml` |
+| compileSdk / targetSdk | 36 / 36 | `app/build.gradle.kts` |
+| minSdk | 26 | `app/build.gradle.kts` |
+| Android SDK platform | android-36 | CI workflow |
+| Android build-tools | 36.0.0 | CI workflow |
+
+The repository has **no Gradle Wrapper scripts or wrapper JAR**. Do not use `./gradlew` unless a wrapper is added in a separately authorized change. CI installs Gradle 8.13 directly. A local build therefore requires a locally installed Gradle 8.13, JDK 17 and Android SDK 36.
+
+## Local commands
+
+Run from the repository root:
+
+```bash
+java -version
+gradle --version
+gradle --no-daemon --stacktrace --console=plain :app:checkDebugAarMetadata
+gradle --no-daemon --stacktrace --console=plain :app:testDebugUnitTest
+gradle --no-daemon --stacktrace --console=plain :app:assembleDebug
+```
+
+Expected Debug APK path after a successful assemble:
+
+```text
+app/build/outputs/apk/debug/app-debug.apk
+```
+
+These commands are the repository's current Gradle task interface; no local execution is claimed by this document. CI is the currently evidenced build environment.
+
+## CI workflow
+
+Workflow file: [`.github/workflows/android.yml`](../.github/workflows/android.yml).
+
+The workflow runs AAR metadata validation, AndroidX/Compose dependency audit, `:app:testDebugUnitTest`, Android 36 migration instrumentation, API 28 and API 26 backup/restore instrumentation via `:app:connectedDebugAndroidTest`, `:app:assembleDebug`, and uploads the Debug APK artifact. A push to `feature/yandex-music-history` also publishes the raw Debug APK as a prerelease asset. Pull-request runs do not execute the publish job.
+
+### Latest verified repository revision — 2026-12-28
+
+Latest CI-verified repository SHA: `3ba56e4d3a794b16a3b77ff5551291e09e8639c8`. Latest application/source SHA: `06dcae0d88ab443a1fc34d758a437cc894f9b62f`. A compare of these exact commits shows 21 intervening commits limited to workflow, agent instructions and documentation; no `app/` source changed.
+
+| Run | Event | Exact repository SHA | Terminal result | Debug artifact |
+|---|---|---|---|---|
+| [#739](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52271997288) | pull_request | `3ba56e4d...` | success | ID `18042070434`, ZIP size 20,088,200 bytes |
+| [#740](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52272000737) | pull_request | `3ba56e4d...` | success | ID `18040607469`, ZIP size 20,088,200 bytes |
+
+Both build jobs passed AAR metadata validation, AndroidX/Compose dependency audit, JVM unit tests, Android 36 Room migration instrumentation, API 28 and API 26 backup/restore instrumentation, Debug APK assembly, diagnostics upload and APK upload. The publish job was skipped for both runs because they were pull-request events. No raw prerelease APK is claimed for this repository SHA. The artifacts are Debug APK ZIP archives, not proof of a signed production Release or physical-device validation. No push-triggered run was returned for this exact SHA.
+
+### Historical verified repository revision
+
+Repository commit: `861f438b7d6a251f9c72214a6f42cc7c18204db9`. The last application/source commit is `a2180f7f670acb7a6d3fa464086dd94005517f32`; later commits add instrumentation coverage only.
+
+| Run | Event | Terminal result | Debug artifact |
+|---|---|---|---|
+| [#614](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52135697944) | push | success | ID `17986513321`, ZIP size 19,971,706 bytes, SHA-256 `2bf5212703a17d72c8ef6546a2b05781a3f9eea9ef89e4f9414d57d75798c79c` |
+| [#615](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52135704098) | pull_request | success | ID `17986997024`, ZIP size 19,971,705 bytes, SHA-256 `f110bda19a54fb442e963f2f662e63fb9aaee4fc6e394ae5c9e8939a7c099aa0`; publication correctly skipped |
+
+Both runs completed AAR metadata validation, AndroidX/Compose audit, JVM unit tests, Android 36 migration instrumentation, API 28 and API 26 backup/restore instrumentation, Debug APK assembly and artifact upload. The backup/restore instrumentation includes the five-stage interruption/recovery test and independent app-data sandbox transfer test. Push Run #614 also published the raw Debug APK prerelease asset. Diagnostics artifacts: push ID `17986164420` (93,814 bytes, SHA-256 `7e3cde60910d5a0ba07dde6c0e062d212d4134fe269b37b06da13764f1625e25`); PR ID `17987455580` (94,043 bytes, SHA-256 `536f2d3084bab5c7ad62cd2a45eaf2ad1cea32fbf72d7c9f443812ba7dfe8f92`).
+
+### Published APK evidence
+
+- File: `app-debug.apk`
+- Repository build commit: `861f438b7d6a251f9c72214a6f42cc7c18204db9`
+- Application/source commit: `a2180f7f670acb7a6d3fa464086dd94005517f32` (later commits add instrumentation tests only)
+- Release tag: `beta-861f438b7d6a`
+- Size: `20,768,542` bytes
+- SHA-256: `6aea4732d327b5195c252eb524fb39ec3f5f804bb9755e5787b91219e6edce28`
+- Download: [app-debug.apk](https://github.com/CyberPososaka1988/MindsicTrakcer/releases/download/beta-861f438b7d6a/app-debug.apk)
+
+This is a **Debug APK**, not a signed production Release APK. CI artifact ZIP size is not the APK file size. Do not substitute the artifact archive's size for the APK size.
+
+### Historical verified repository revision — Marker-linked insights and calendar overlays
+
+Repository commit: `0a29611659ebe4c3dc029660b7c0aae6a9f62a6a`.
+
+| Run | Event | Terminal result | Debug artifact |
+|---|---|---|---|
+| [#671](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52233193712) | push | success | ID `18025436826`, ZIP size 20,033,496 bytes, SHA-256 `9d3b3462e6297c2caa89790c90415b6a8a54497bf0d0304811cd3504034df8f6` |
+| [#672](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52233199167) | pull_request | success | ID `18026265438`, ZIP size 20,033,496 bytes, SHA-256 `ccdf6c01fbea69cc251b32dba2ef2a8791b7b91374af0ced3104180fad2389fe` |
+
+Both runs passed AAR metadata validation, AndroidX/Compose dependency audit, JVM unit tests, Android 36 Room migration instrumentation, API 28 and API 26 backup/restore instrumentation, Debug APK assembly and artifact upload. Push Run #671 also published the raw beta APK.
+
+### Published APK evidence — Marker-linked insights and calendar overlays
+
+- File: `app-debug.apk`
+- Build/source commit: `0a29611659ebe4c3dc029660b7c0aae6a9f62a6a`
+- Release tag: `beta-0a29611659eb`
+- Size: `20,834,078` bytes
+- SHA-256: `06800e3e89a547f9d42745853306868e2a4c43721b75d2451ba5348ed3c9ef56`
+- Download: [app-debug.apk](https://github.com/CyberPososaka1988/MindsicTrakcer/releases/download/beta-0a29611659eb/app-debug.apk)
+
+CI artifact ZIP ID `18025436826`, size 20,033,496 bytes, SHA-256 `9d3b3462e6297c2caa89790c90415b6a8a54497bf0d0304811cd3504034df8f6`. The raw release asset digest is confirmed by GitHub release metadata. This is a Debug APK, not a signed production Release APK. Physical-device installation is not verified.
+
+### Historical verified repository revision — Cross-domain Insights
+
+Repository commit: `4cb4bf85a69089edcaa99ce2f942218b6546eca7`; later documentation-only commits record this evidence without changing application source.
+
+| Run | Event | Terminal result | Debug artifact |
+|---|---|---|---|
+| [#640](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52182165674) | push | success | ID `18006230163`, ZIP size 20,013,160 bytes |
+| [#641](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52182171749) | pull_request | success | APK build and upload passed; publication correctly skipped |
+
+Both runs passed AAR metadata validation, AndroidX/Compose dependency audit, JVM unit tests, Android 36 Room migration instrumentation, API 28 and API 26 backup/restore instrumentation, and Debug APK assembly. Push Run #640 published the raw beta APK.
+
+### Published APK evidence — Cross-domain Insights
+
+- File: `app-debug.apk`
+- Build/source commit: `4cb4bf85a69089edcaa99ce2f942218b6546eca7`
+- Release tag: `beta-4cb4bf85a690`
+- Size: `20,817,694` bytes
+- SHA-256: `93a8eb2c7b1cd9bba44f9d774c936c6d6c6f1bb494acef85fd33f6a212afaba3`
+- Download: [app-debug.apk](https://github.com/CyberPososaka1988/MindsicTrakcer/releases/download/beta-4cb4bf85a690/app-debug.apk)
+
+CI artifact ZIP ID `18006230163`, size 20,013,160 bytes, SHA-256 `3e17f3bbd3ccb623a12bf43211de81524d7b0e49dbec003c2792218c0d8f46e4`. The extracted APK hash matches the published release asset digest. This is a Debug APK, not a signed production Release APK. Physical-device installation is not verified.
+
+## Recording a future build
+
+For every build claimed as verified, record all available fields:
+
+- branch and exact source commit SHA;
+- workflow name, run ID/URL, event and terminal conclusion;
+- relevant job/step conclusions;
+- artifact ID, artifact name, archive size and expiry;
+- for a raw APK: exact asset URL, byte size and SHA-256;
+- build variant (Debug or Release) and signing status;
+- physical-device validation separately, with device/OS and observed result.
+
+Calculate a locally downloaded APK digest with:
+
+```bash
+sha256sum app/build/outputs/apk/debug/app-debug.apk
+```
+
+Never infer a successful build from a queued/running/cancelled run, a green unrelated commit, or the mere existence of an APK from an older SHA. A CI Debug build does not prove production signing or device behavior.
+
+
+## Historical verified revision — 2026-12-27 follow-up
+
+The current branch HEAD is `d5790c1958ad4d95b8fc6891a7c001744d970a9b`. Both workflow runs for this exact SHA reached terminal success:
+
+| Run | Event | Run ID | Result | Evidence |
+|---|---|---:|---|---|
+| #628 | push | 52137944636 | success | AAR metadata, AndroidX/Compose audit, JVM unit tests, API 36 Room migration instrumentation, API 28 and API 26 backup/restore instrumentation, Debug APK assembly, artifact upload and raw APK publication |
+| #629 | pull_request | 52137949969 | success | Same build/test workflow; publication correctly skipped for pull-request event |
+
+Push artifact: ID `17987709434`, ZIP size 19,978,363 bytes, SHA-256 `7609c28cc94388945a71ba3f6aeef799b24790d3eaff929caa635410a39b4c2a`. Diagnostics artifact: ID `17987863530`, 96,547 bytes.
+
+### Direct APK published for this revision
+
+- Build commit: `d5790c1958ad4d95b8fc6891a7c001744d970a9b`
+- Release tag: `beta-d5790c1958ad`
+- File: `app-debug.apk`
+- Size: 20,784,926 bytes
+- SHA-256: `3e92d316d5916653e09753e28b093922958f943d75492e9636d16a771f997ca3`
+- Direct download: https://github.com/CyberPososaka1988/MindsicTrakcer/releases/download/beta-d5790c1958ad/app-debug.apk
+- Release asset ID: `953297427`
+
+This remains a Debug APK, not a signed production Release. No physical-device validation is implied. The older Run #614/#615 and `beta-861f438b7d6a` records above are historical and remain preserved.
+
+
+## Historical verified revision — marker period comparisons
+
+The application/source revision `499783400a2473cabaf6320af93b6852f146aab2` was verified by both workflow events:
+
+| Run | Event | Run ID | Result |
+|---|---|---:|---|
+| #634 | push | 52156987916 | success |
+| #635 | pull_request | 52156994031 | success |
+
+Both passed AAR metadata validation, AndroidX/Compose dependency audit, JVM unit tests (including `MarkerPeriodComparisonEngineTest`), Android 36 Room migration instrumentation, API 28 and API 26 backup/restore instrumentation, Debug APK assembly and artifact upload. Push Run #634 additionally published the direct beta APK.
+
+Push artifacts:
+- `MindsicTrakcer-debug`: artifact ID `17995316730`, archive size 19,999,739 bytes.
+- `MindsicTrakcer-build-diagnostics`: artifact ID `17995422776`, archive size 97,510 bytes.
+
+PR artifacts:
+- `MindsicTrakcer-debug`: artifact ID `17995156755`, archive size 19,999,737 bytes.
+- `MindsicTrakcer-build-diagnostics`: artifact ID `17994648038`, archive size 99,259 bytes.
+
+### Direct APK published for this revision
+
+- Build commit: `499783400a2473cabaf6320af93b6852f146aab2`
+- Release tag: `beta-499783400a24`
+- File: `app-debug.apk`
+- Size: 20,801,310 bytes
+- SHA-256: `1dce928d7cb5d7ca22c11aa7c836a786a3aa6b802eb1c8a046fd14532f2d6ab6`
+- Direct download: https://github.com/CyberPososaka1988/MindsicTrakcer/releases/download/beta-499783400a24/app-debug.apk
+
+This is a Debug APK, not a signed production Release. Physical-device installation and behavior on TECNO CAMON 30 / TECNO CL6 are not verified.
+
+## Historical UI-integration candidate — superseded candidate
+
+Application/source candidate `ab627dcad711c1417393cdc251f3e2a96d41768f` and PR Run #688 are historical intermediate evidence only. At the time of the original note, the run had not reached a terminal result; this document does not retroactively claim success for it. The candidate was superseded by application/source SHA `06dcae0d88ab443a1fc34d758a437cc894f9b62f` (source-level Runs #696/#697 success) and repository HEAD `3ba56e4d3a794b16a3b77ff5551291e09e8639c8` (PR Runs #739/#740 success). See the current verification block above.
+
+The UI redesign branch separate Run #607 passed its full CI including emulator UI review, but that artifact was built from the older UI branch SHA 83b7426b8627255dfc392cc9326ce4eb7a367dd6, not the current functional branch.

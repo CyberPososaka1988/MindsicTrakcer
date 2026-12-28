@@ -40,6 +40,8 @@ class TokenVault(context: Context) {
 
     fun clearYandexToken() {
         preferences.edit().remove("yandex_iv").remove("yandex_ciphertext").apply()
+        val keyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+        if (keyStore.containsAlias(alias)) keyStore.deleteEntry(alias)
     }
 
     private fun getOrCreateKey(): SecretKey {

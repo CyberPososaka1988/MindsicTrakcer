@@ -1,102 +1,63 @@
-# Mindsic Trakcer — Android project
+# Mindsic Trakcer — Android
 
-**Version:** 0.1.0 (foundation / first implementation increment)  
-**Application ID:** `com.mindsictrakcer.app`  
-**Platform:** Android 8.0+ (API 26+), compile/target SDK 36  
-**Language/UI:** Kotlin 2.2.21, Jetpack Compose, Material 3  
-**Local storage:** Room / SQLite
+**Application ID:** `com.mindsictrakcer.app` · **Android:** API 26+ · **Compile/Target SDK:** 36 · **Kotlin/Compose/Material 3** · **Storage:** local Room/SQLite.
 
-This repository is the beginning of the implementation described in the supplied technical specification. It is not yet a feature-complete release and it does not contain a verified APK.
+This is an active, incomplete implementation of the original 29-section specification. It is not a feature-complete release. The authoritative implementation traceability, 30-case test matrix, known defects and completion plan are in [docs/FINAL_AUDIT_AND_COMPLETION_PLAN.md](docs/FINAL_AUDIT_AND_COMPLETION_PLAN.md). The clarified technical specification is [docs/TECHNICAL_SPECIFICATION_V2.md](docs/TECHNICAL_SPECIFICATION_V2.md).
 
-## Implemented in this increment
+## Verified implementation scope
 
-- Android Gradle project structure and Compose entry point.
-- Light and dark themes based on the specified palette.
-- Four initial navigation areas: Home, Records, Analytics, More.
-- Room schema for mood entries, listening events, import/sync batches, insights, rules, notification data, markers, experiments, settings and saved reports.
-- CSV import flow via Android Storage Access Framework and Android `SEND` share intent.
-- Preview before commit; only mood, energy and stress are copied from Mind Tracker CSV.
-- CSV decoder for UTF-8, UTF-16LE/BE BOM and Windows-1251 fallback; comma/semicolon/tab delimiters; quoted commas, escaped quotes and multiline fields.
-- Date/time parsing for the formats documented in the importer.
-- Missing target values are kept as `null`; rows with all three target metrics blank are skipped.
-- Duplicate key uses timestamp + mood + energy + stress. Different ratings at the same timestamp are preserved.
-- Descriptive summaries (count, mean, median, observed min/max and comparison of the latest seven records with the preceding seven).
-- Local database backup/restore ZIP with manifest and SHA-256 integrity verification, bounded archive extraction and rollback to the previous DB if restore fails.
-- AES-GCM token vault backed by Android Keystore (not yet connected to a live Yandex authorization flow).
-- Yandex Music source contract and an explicitly unverified adapter; no fake listening events are inserted.
-- Sync interval value parser with WorkManager's 15-minute periodic minimum accounted for.
-- Unit tests for importer edge cases and descriptive analytics.
+- Compose app with Home, Music, Records, Analytics, Reports and More destinations.
+- Room schema v2, indexes and migration 1→2. Migration preserves rows with colliding legacy deduplication keys by assigning a deterministic migration suffix before creating the unique index.
+- Mind Tracker CSV share/open flow, preview, parsing of UTF-8/UTF-16 BOM and Windows-1251 fallback, comma/semicolon/tab delimiters, quoted/multiline fields, date parsing, and storage of only mood, energy and stress. Missing values remain null.
+- Import batch audit, idempotent repeat-import detection, and conservative correction of an existing row when the same source filename, row number and local timestamp are found. If a corrected fingerprint collides with another row, the previous observation is retained and counted as a duplicate rather than deleted. Ambiguous/changed timestamps are retained as separate rows rather than overwritten.
+- AES-GCM Yandex token storage using Android Keystore.
+- Read-only Yandex Music adapter for account status and day-based music history. User confirmed a real-token validation and successful history sync in an earlier session. A transient API validation failure preserves the stored token and allows retry/manual sync. The API is unofficial and subject to change.
+- Manual sync into Room, sync audit counters, unique local deduplication key.
+- Music overview, unique track/artist counts, top artists/tracks, daily event counts and history paging (50 rows).
+- Analytics includes same-day Pearson/Spearman associations and a cross-domain lag analysis (0–3 calendar days) between explicitly dated music-event counts and daily mood/energy/stress means. Coefficients are suppressed below 8 matched days. Results are descriptive associations, not causation; no p-values or significance claims are made. Missing music dates are not imputed as zero.
+- Personal Baseline compares recent daily means with a preceding reference period, reports median/quartiles and guarded baseline deviations; readiness requires at least 14 reference days and 3 recent days.
+- Music Eras profiles monthly artist distributions and detects persistent transitions, with source-coverage limitations.
+- Descriptive mood/energy/stress summaries.
+- User-managed markers in Records support create/edit/delete and calendar drilldown. Analytics compares equal 7/14/30-day calendar windows before and after each marker, excludes the marker date, equally weights observed daily mood means and counts only explicitly dated music events. Analytics also shows active persisted insight overlays when their explicit periods overlap marker comparison windows. The Records calendar marks explicit insight periods and opens the saved observation on covered dates; no dates are inferred.
+- Local notification channels/dispatcher, rule-evaluation Worker, quiet-hour and deferred-delivery policy, persisted notification history/center and user controls are implemented. Actual system delivery and background timing on TECNO CAMON 30 remain unverified.
+- Custom rules have a typed editor, validation, versioned persistence and evidence-aware execution, including periodic WorkManager evaluation. The current action model is evaluation/notification-oriented, not general-purpose automation.
+- Reports supports arbitrary ISO date ranges, 7/30-day presets, date-bounded summaries, top lists and daily mood/energy/stress rows with missing-day gaps, CSV export through Android SAF and saved report snapshots/history.
+- ZIP database backup v1 includes a manifest, SHA-256 verification, bounded extraction and SQLite integrity checks. Export/Restore share a 512 MiB database limit. Android 10+ uses `VACUUM INTO`; API 26–28 use a Room-transaction-protected database/WAL snapshot. Restore retains `.previous` until Room validates the replacement and applies backup-owned settings. Instrumentation covers five durable interruption stages and restore into an independent application-data sandbox on API 36/28/26. These are emulator/sandbox tests, not a physical two-device transfer. Password encryption is not implemented.
 
-## Build in Android Studio
+**Important semantics:** music counts are imported history events, not verified completed plays. Yandex history currently provides calendar-day precision; exact playback time, played duration, within-day order and sessions are not inferred. Track duration is not played duration. A successful prior sync does not prove that the token remains valid today.
 
-1. Install Android Studio with Android SDK Platform 36 and a JDK 17+ runtime.
-2. Open this directory (`MindsicTrakcer`) as an existing Gradle project.
-3. Use Gradle 8.13 or a compatible Gradle distribution selected by Android Studio.
-4. Allow Android Studio to resolve the plugins and dependencies from Google Maven and Maven Central.
-5. Run the `app` configuration on an Android 8.0+ emulator or device. For the stated target, use the TECNO CAMON 30 with its current supported Android version.
+- A user-facing diagnostic report action is available under **More → Отчёт об ошибке**. It shares app version, device/Android version, record counts and latest sync status; it excludes token, track titles/artists and emotional values. The user chooses the receiving app and can add an error description.
 
-The project currently does not include the Gradle wrapper JAR/scripts. They could not be generated in this environment because Gradle and the Android SDK are not installed and outbound package downloads are unavailable. Android Studio can open the project using a locally installed Gradle distribution; alternatively, generate a wrapper from Android Studio/Gradle after the first successful sync.
+## Not implemented / not verified
 
-## Data import
+The project does not yet satisfy the full original specification. Remaining scope includes CSV scale metadata/normalization where source semantics are known; stronger Yandex event identity, pagination/completeness handling and anonymized response fixtures; full Paging for large datasets; broader time-series inference and Music Eras refinements; richer experiment scenarios; expanded rule action models; broader dashboard widget catalogue/layout; exported Room schema snapshots; deterministic injection of individual low-level filesystem failures; physical two-device backup/restore; and physical target-device validation. Notification delivery and background scheduling are implemented but still require TECNO CAMON 30 / CL6 Android 16 validation. Marker-linked insight overlays, explicit-period calendar overlays and the saved-insight dashboard preview are implemented; they are not remaining scope. See `docs/IMPLEMENTATION_STATUS.md` for the evidence-backed matrix.
 
-From the app, open **More → Select CSV**, choose the Mind Tracker export, inspect the preview and confirm import. The importer stores only:
+For current repository HEAD, latest application/source SHA, CI run IDs and artifact evidence, use the canonical [Build and artifact runbook](docs/BUILD.md) and machine-readable [state snapshot](docs/state.json), then verify live GitHub before relying on them. This README intentionally does not duplicate a second operational CI ledger. The latest CI-verified repository SHA recorded in BUILD.md is `3ba56e4d3a794b16a3b77ff5551291e09e8639c8`; current checks on that SHA were PR Runs #739/#740. Both produced Debug artifacts, not a signed production Release. Physical-device validation on TECNO CAMON 30 / TECNO CL6 remains outstanding.
 
-- `Настроение` / `Mood`
-- `Энергия` / `Energy`
-- `Стресс` / `Stress`
+## Build
 
-All other CSV columns are ignored and are not mapped into Room entities. The source file itself is not copied into the app's database. Re-imports are deduplicated by the source fingerprint described above.
+Open the repository in Android Studio with JDK 17, Android SDK Platform 36 and Gradle 8.13. The repository currently has no Gradle wrapper JAR/scripts. GitHub Actions uses Gradle 8.13 on its runner. The workflow is [`.github/workflows/android.yml`](.github/workflows/android.yml). Do not treat the existence of the workflow as a passing build; check the current [Actions runs](https://github.com/CyberPososaka1988/MindsicTrakcer/actions).
 
-No scale endpoints are guessed. Observed min/max values shown in preview and analytics are descriptive values found in the imported file, not declared scale boundaries.
+## CSV import
 
-## Backup and restore
+In **More → Select CSV**, choose the official Mind Tracker export, inspect preview and confirm. Only mood, energy and stress are copied. The source file and all other columns are not stored. Identical re-imports are deduplicated by the row fingerprint. If a row is corrected, the importer updates it only when the same source filename, row number and local timestamp identify an existing row. If identity is ambiguous or the timestamp changed, the old record is preserved and a separate row is inserted. If a corrected row conflicts with an existing unique fingerprint, the prior row is retained and the conflict is counted as a duplicate; no row is deleted merely to satisfy the unique index. Automatic header matching and manual arbitrary-column mapping are available in the importer and More screen. Scale endpoints are not inferred from observed minimum/maximum values. Observed min/max are sample ranges, not declared scale boundaries.
 
-Use **More → Create backup** to create a ZIP archive. Restore validates the manifest, SHA-256 hash and SQLite integrity before replacing the active DB. A previous DB file is retained during the swap and restored if opening the new DB fails. Yandex credentials are not included.
+## Yandex Music
 
-The current backup format is version 1 and supports the current Room schema version 1. Password-based archive encryption and cross-version schema migration are not implemented yet.
+The adapter is in `app/src/main/java/com/mindsictrakcer/app/data/yandex`. It validates `/account/status`, fetches `/music-history?fullModelsCount=200` and stores the token encrypted by Android Keystore. The API is unofficial, returns day-grouped history in the current implementation and can limit full models to 200. No pagination/completeness guarantee or automatic token refresh is claimed. Token credentials are never included in backups.
 
-## Yandex Music status
+## Backup
 
-The data-source contract is isolated in `data/yandex`. It is intentionally not connected to a live undocumented API yet. The available reverse-engineered history model groups history by calendar day and does not guarantee per-play timestamps. The app therefore does not estimate exact listening times or populate synthetic playback events. A real account-level integration test and reliable event-level data contract are prerequisites for enabling synchronization.
+**More → Create backup** creates a ZIP containing the SQLite database and manifest. Restore checks format version, SHA-256, bounded entry size and SQLite integrity before attempting replacement. Export applies the same 512 MiB database limit, so it cannot produce an archive that the matching Restore rejects solely for size. Room must open and validate the restored schema before the .previous rollback copy is discarded. Startup recovery copies .previous and retains the original until Room validates the copy; a partial copy can be retried. Normal startup remains lazy. The manifest includes the sync interval; older format-v1 manifests without that field preserve the current DataStore interval. Current backup format v1 supports Room schema v1–v2. Optional password encryption, a complete compatibility matrix and a verified cross-device restore are outstanding.
 
-## Validation performed in this environment
+## Privacy
 
-The pure Kotlin CSV parser and sync interval parser were compiled with the locally available Kotlin compiler and run against the uploaded CSV:
+The inspected project contains no AI, advertising, external analytics or cloud SDK integration. `allowBackup=false`; use explicit backup/restore. Yandex token is sent only in the HTTPS Authorization header to `api.music.yandex.net`, never logged or placed in a URL.
 
-- 169 data rows; 169 accepted; 0 skipped.
-- Mood: 169 values, observed range 1–6.
-- Energy: 169 values, observed range 1–7.
-- Stress: 162 values, observed range 1–6; 7 missing values remain null.
-- Data period: 2026-01-18 18:40 through 2026-12-24 22:31.
-- Two timestamp groups contain multiple different ratings; all rows are retained.
-- `01:00:00` interval parses to 3,600,000 ms; intervals below 15 minutes are flagged as system-limited for periodic WorkManager scheduling.
+## Development status
 
-**Not validated here:** Android Gradle sync, KSP/Room code generation, complete Android compilation, runtime behavior on a physical phone, APK installation, Yandex account authentication, scheduled work, Android notifications and restore on a second device. This environment has no installed Gradle executable or Android SDK, and cannot download them. Do not treat this source archive as an installable APK.
+See [IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md) and [FINAL_AUDIT_AND_COMPLETION_PLAN.md](docs/FINAL_AUDIT_AND_COMPLETION_PLAN.md). PR #2 remains a draft against `fix/androidx-api36-aar-metadata`; PR #1 is unchanged. No PR is merged automatically.
 
-## Next implementation increments
+## Development continuity
 
-1. Validate the Yandex Music authorization route and actual account responses; implement event-level paging/deduplication only if the fields genuinely exist.
-2. Add manual CSV column mapping and a user-visible import report.
-3. Add DataStore-backed settings, WorkManager workers and notification scheduling.
-4. Implement paginated listening history and music statistics.
-5. Implement correlation methods with sample-size, time-window and confidence constraints from the specification.
-6. Add report/calendar/marker/experiment/rule screens.
-7. Add password-encrypted backups and database migrations.
-8. Run the 30 specified scenarios on the target device and produce a signed/release APK after successful builds.
-
-## Privacy notes
-
-There are no advertising, external analytics or AI SDKs in this project. The manifest has `allowBackup=false`; use the app's explicit ZIP backup/restore functions instead. The Yandex network permission is present for the future source integration, but this version does not make Yandex requests.
-
-## Build APK from a phone with GitHub Actions
-
-This repository includes `.github/workflows/android-apk.yml`. After uploading the project to a GitHub repository:
-
-1. Open the repository in a browser and select **Actions**.
-2. Select **Build Android APK** in the workflow list.
-3. Press **Run workflow**, select the `main` (or `master`) branch, then press the green **Run workflow** button.
-4. Open the started run. Wait until the job finishes successfully.
-5. In **Artifacts** at the bottom of the run page, download `MindsicTrakcer-debug-apk`.
-6. Extract the downloaded ZIP on the phone and install `app-debug.apk`. If Android asks, allow the browser or file manager to install unknown apps.
-
-A push to `main` or `master` also starts a build automatically. The workflow runs unit tests before assembling the debug APK. This is a debug build, not a Play Store release build. The first run may take several minutes while Gradle and Android dependencies are downloaded.
+AI agents and contributors must follow [AGENTS.md](AGENTS.md) and the [development continuity protocol](docs/DEVELOPMENT_CONTINUITY_PROTOCOL.md). The protocol defines task completion and stop conditions, requires terminal verification of task-relevant CI, ties artifacts to exact commit SHAs, and provides a stop-report template. Current implementation evidence and next steps are maintained in [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md).
