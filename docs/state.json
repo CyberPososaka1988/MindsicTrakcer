@@ -1,9 +1,9 @@
 {
   "schema_version": 2,
-  "updated_at": "2026-12-28T12:35:36Z",
-  "branch": "feature/yandex-music-history",
-  "head_sha": "e3cf3890f9c01d924df1c8eaea016e4df5d54238",
-  "head_sha_semantics": "Snapshot parent SHA immediately before this state commit. The commit advances live branch HEAD; verify live refs and CI on resume.",
+  "updated_at": "2026-12-28T12:51:19Z",
+  "branch": "integration/ui-divergence-2026-12-28-r2",
+  "head_sha": "c5bbe30c9879139a06169e9b10618d5ff4b6c7da",
+  "head_sha_semantics": "Integration branch is based on this exact functional source HEAD; subsequent commits in this branch are documentation-only.",
   "pull_request": {
     "number": 2,
     "state": "open",
@@ -12,7 +12,7 @@
     "head": "feature/yandex-music-history",
     "base": "fix/androidx-api36-aar-metadata",
     "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/pull/2",
-    "head_sha": "e3cf3890f9c01d924df1c8eaea016e4df5d54238"
+    "head_sha": "c5bbe30c9879139a06169e9b10618d5ff4b6c7da"
   },
   "ci": {
     "workflow": "MindsicTrakcer Android Build",
@@ -185,15 +185,16 @@
   "ui_integration": {
     "branch": "feature/full-ui-ux-redesign",
     "head_sha": "83b7426b8627255dfc392cc9326ce4eb7a367dd6",
+    "working_branch": "feature/yandex-music-history",
+    "working_head_sha": "c5bbe30c9879139a06169e9b10618d5ff4b6c7da",
+    "merge_base": "a021c4a118d7b6dfaba2178d34ca61a4e65127d9",
     "ahead_by": 3,
-    "behind_by": 46,
-    "decision": "selective-port",
-    "ported_files": [
-      "app/src/main/java/com/mindsictrakcer/app/ui/Navigation.kt",
-      "app/src/main/java/com/mindsictrakcer/app/ui/theme/Theme.kt",
-      "app/src/main/java/com/mindsictrakcer/app/ui/MindsicApp.kt"
-    ],
-    "full_branch_merge": false
+    "behind_by": 113,
+    "decision": "selective-port; shared visual/navigation foundations already present; screen-level redesign deferred for compatibility adaptation",
+    "integration_branch": "integration/ui-divergence-2026-12-28-r2",
+    "integration_base_sha": "c5bbe30c9879139a06169e9b10618d5ff4b6c7da",
+    "full_branch_merge": false,
+    "source_changes_imported_in_this_task": false
   },
   "continuity_baseline": {
     "audit_date": "2026-12-28",
@@ -213,24 +214,22 @@
   "execution_handoff": {
     "protocol_version": "1.4.0",
     "task_status": "completed",
-    "current_stage": "restore_validation_confirmation_verified_on_exact_sha",
+    "current_stage": "ui_divergence_verified_and_fresh_integration_base_created",
     "completed_criteria": [
-      "OAuth token input no longer uses saveable Compose state",
-      "Dashboard supports 7/30/90/365-day periods",
-      "Leap-year timeline regression test added",
-      "Restore archive validation now occurs before a separate explicit confirmation",
-      "Restore operation revalidates the archive after confirmation and before the database swap",
-      "Instrumentation test proves preview validation leaves active database rows and settings unchanged",
-      "Exact-SHA PR CI run #817 and push CI run #815 completed successfully; Debug APK artifact and beta prerelease published"
+      "Live branches, HEADs, default branch, merge base and ahead/behind counts verified",
+      "All three unique UI commits and changed paths classified",
+      "Full merge/rebase/whole-commit cherry-pick rejected with file-level compatibility evidence",
+      "Fresh integration branch created from current functional HEAD",
+      "No unintended application, database, data-contract, main, source-branch or PR changes",
+      "Exact-SHA PR CI runs #820 and #821 completed successfully"
     ],
-    "pending_action": "Export and check in Room schema snapshots for the current v2 schema and historically reconstructed v1 schema; do not change the Room schema, migrations or data contract.",
+    "pending_action": "Future UI work: adapt remaining screen-level redesign files individually to the current app composition and APIs; preserve current business flows. This is outside the completed branch-divergence remediation.",
     "pending_ci_runs": [],
     "approval_required": [
-      "Merge PR #2 or any PR",
-      "Change Room schema, backup format, CSV identity or other persistent data contracts"
+      "Merging or closing any PR",
+      "Changing application architecture, persistent data contracts, Room schema or migrations"
     ],
-    "stop_reason": "TASK_COMPLETE",
-    "previous_stop_correction": "The prior stop report incorrectly marked TASK_COMPLETE despite an available restore UX action. This was a premature POLICY stop; the action has now been completed and verified."
+    "stop_reason": "TASK_COMPLETE"
   },
   "pull_requests": [
     {
@@ -264,6 +263,13 @@
       "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/pull/6"
     }
   ],
-  "snapshot_parent_sha": "e3cf3890f9c01d924df1c8eaea016e4df5d54238",
-  "last_report": "docs/agent_runs/stop_2026-12-28T12-35-36Z.json"
+  "snapshot_parent_sha": "c5bbe30c9879139a06169e9b10618d5ff4b6c7da",
+  "last_report": "docs/agent_runs/stop_2026-12-28T12-51-19Z.json",
+  "integration_branch": {
+    "name": "integration/ui-divergence-2026-12-28-r2",
+    "base_branch": "feature/yandex-music-history",
+    "base_sha": "c5bbe30c9879139a06169e9b10618d5ff4b6c7da",
+    "purpose": "safe checkpoint for selective UI integration",
+    "pull_request_created": false
+  }
 }
