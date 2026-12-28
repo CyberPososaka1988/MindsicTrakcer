@@ -1,9 +1,9 @@
 {
   "schema_version": 2,
-  "updated_at": "2026-12-28T11:00:00Z",
+  "updated_at": "2026-12-28T11:10:00Z",
   "branch": "integration/ui-divergence-2026-12-28",
-  "head_sha": "8274ed99407461dac233cb7e7d056c120ddd9d67",
-  "head_sha_semantics": "Parent SHA immediately before the final documentation-only state/report commit; verify the live integration branch ref on resume.",
+  "head_sha": "f9829ad08bd9bc239a47725f808091113ec6e19e",
+  "head_sha_semantics": "Parent SHA immediately before this state/report commit; verify live integration branch HEAD on resume.",
   "pull_request": null,
   "ci": {
     "workflow": "MindsicTrakcer Android Build",
@@ -128,32 +128,34 @@
     "android_build_tools": "36.0.0",
     "gradle_wrapper_present": false
   },
-  "next_step": "Continue original-spec product work. Marker-linked insight overlays, calendar insight period markers/drilldown and saved-insight dashboard preview are implemented and CI-verified. Next priorities: dashboard timeline/period controls, richer music filters/rankings and experiment scenarios, exported Room schema snapshots, and remaining device/data-integrity validation. Preserve existing data contracts.",
+  "next_step": "Resume screen-by-screen UI port on integration/ui-divergence-2026-12-28 only with a working Gradle 8.13/JDK 17/Android SDK 36 validation environment or an authorized CI route. Preserve feature/yandex-music-history, PRs and main.",
   "blockers": [
     "No Gradle Wrapper; local builds require installed Gradle 8.13, JDK 17 and Android SDK 36.",
     "Physical device validation on TECNO CAMON 30 / TECNO CL6 with Android 16 is not verified.",
     "The independent app-data sandbox test runs on one Android runtime; physical two-device restore is not verified.",
     "Individual low-level filesystem rename/delete failures are not deterministically injected; five durable restore interruption stages are covered.",
-    "Historical Room v1 entity evidence is reconstructed from original source commit 90c274110839331b0d44e761decb8c4c38a9092b and validated by Room; exported schema snapshots remain outstanding."
+    "Historical Room v1 entity evidence is reconstructed from original source commit 90c274110839331b0d44e761decb8c4c38a9092b and validated by Room; exported schema snapshots remain outstanding.",
+    "The Android workflow does not run push builds on integration/ui-divergence-2026-12-28; PR CI is configured only for main and fix/androidx-api36-aar-metadata. Current session tools do not provide local Gradle/Android SDK checkout or workflow_dispatch."
   ],
   "scope_note": "Snapshot records the latest CI-verified application/source revision and its evidence. Documentation-only commits may advance repository HEAD without changing application source. Always verify the live branch ref, PR and Actions records before relying on this snapshot.",
   "latest_ci_build": {
     "variant": "debug",
-    "repository_sha": "0a29611659ebe4c3dc029660b7c0aae6a9f62a6a",
-    "application_source_sha": "0a29611659ebe4c3dc029660b7c0aae6a9f62a6a",
-    "workflow_run_id": 52233193712,
-    "workflow_run_number": 671,
-    "event": "push",
-    "artifact_id": 18025436826,
-    "artifact_name": "MindsicTrakcer-debug",
-    "artifact_archive_size_bytes": 20033496,
-    "artifact_sha256": "9d3b3462e6297c2caa89790c90415b6a8a54497bf0d0304811cd3504034df8f6",
-    "apk_release_tag": "beta-0a29611659eb",
+    "repository_sha": "fcc7b817f48212daa40f8e116911c1f2e0367478",
+    "application_source_sha": "fcc7b817f48212daa40f8e116911c1f2e0367478",
+    "workflow_run_ids": [
+      52278084708,
+      52278087507
+    ],
+    "workflow_run_numbers": [
+      792,
+      793
+    ],
+    "event": "pull_request",
+    "conclusion": "success",
+    "artifact_id": 18043406683,
     "apk_file": "app-debug.apk",
-    "apk_size_bytes": 20834078,
-    "apk_sha256": "06800e3e89a547f9d42745853306868e2a4c43721b75d2451ba5348ed3c9ef56",
-    "apk_url": "https://github.com/CyberPososaka1988/MindsicTrakcer/releases/download/beta-0a29611659eb/app-debug.apk",
-    "raw_release_published": true,
+    "apk_size_bytes": 20884980,
+    "apk_sha256": "122331224038c33dff4dfa7497c103afc8b70ddfe7579491aec64ac8aa96441f",
     "production_signed_release": false
   },
   "application_source_sha": "06dcae0d88ab443a1fc34d758a437cc894f9b62f",
@@ -232,24 +234,23 @@
   },
   "execution_handoff": {
     "protocol_version": "1.4.0",
-    "task_status": "completed",
-    "current_stage": "branch-divergence-audit-complete",
+    "task_status": "blocked",
+    "current_stage": "selective-ui-port-awaiting-build-validation-path",
     "completed_criteria": [
-      "Read AGENTS.md, DEVELOPMENT_CONTINUITY_PROTOCOL.md, IMPLEMENTATION_STATUS.md and state.json",
-      "Verified live branch heads, default branch, merge bases and ahead/behind counts",
-      "Classified all three unique UI commits and their changed paths",
-      "Verified shared UI/navigation/theme/manifest/resource files are byte-identical",
-      "Created integration/ui-divergence-2026-12-28 from feature/yandex-music-history",
-      "Verified exact-HEAD CI runs #792 and #793 succeeded",
-      "Checked latest exact-HEAD CI for the UI and default branches; recorded UI success and main's AAR metadata failure with log evidence",
-      "Reverified final integration branch HEAD and confirmed that the branch differs from its functional parent only by documentation and stop-report files"
+      "Read current AGENTS.md, continuity protocol, implementation status, state.json and build runbook",
+      "Verified live branch heads, PR states, merge base and ahead/behind counts",
+      "Confirmed the UI branch is 3 commits ahead / 101 behind and rejected wholesale merge/rebase/cherry-pick",
+      "Confirmed shared theme/navigation/manifest/resources are already byte-identical",
+      "Verified exact functional-source CI Runs #792 and #793 succeeded",
+      "Downloaded and SHA-256 verified the CI Debug APK from Run #792",
+      "Recorded evidence and blocker in implementation status and stop report"
     ],
-    "pending_action": "Any future UI port must be reviewed screen-by-screen against current functional branch interfaces; do not merge/rebase/cherry-pick feature/full-ui-ux-redesign wholesale.",
+    "pending_action": "Continue screen-by-screen UI port only when the integration branch can be built and tested through Gradle 8.13/JDK 17/Android SDK 36 or an authorized CI route. Do not change workflow policy or merge unrelated PRs to manufacture CI.",
     "pending_ci_runs": [],
     "approval_required": [
-      "Merge/close any PR or change main/base branch."
+      "Merge/close PRs or modify main/base branch."
     ],
-    "stop_reason": "TASK_COMPLETE",
+    "stop_reason": "REAL_BLOCKER",
     "external_orchestrator": "Not implemented; execution is limited to the active session."
   },
   "pull_requests": [
@@ -289,7 +290,7 @@
     }
   ],
   "snapshot_parent_sha": "9ecf7525ded12f79d910d3bf697ac5bce3788da8",
-  "last_report": "docs/agent_runs/stop_2026-12-28T11-00-00Z.json",
+  "last_report": "docs/agent_runs/stop_2026-12-28T11-10-00Z.json",
   "latest_verified_runs": [
     {
       "run_number": 792,
@@ -297,8 +298,7 @@
       "event": "pull_request",
       "status": "completed",
       "conclusion": "success",
-      "head_sha": "fcc7b817f48212daa40f8e116911c1f2e0367478",
-      "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52278084708"
+      "head_sha": "fcc7b817f48212daa40f8e116911c1f2e0367478"
     },
     {
       "run_number": 793,
@@ -306,8 +306,7 @@
       "event": "pull_request",
       "status": "completed",
       "conclusion": "success",
-      "head_sha": "fcc7b817f48212daa40f8e116911c1f2e0367478",
-      "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52278087507"
+      "head_sha": "fcc7b817f48212daa40f8e116911c1f2e0367478"
     }
   ]
 }
