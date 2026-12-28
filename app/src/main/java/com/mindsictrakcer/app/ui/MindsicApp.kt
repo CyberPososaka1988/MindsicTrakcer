@@ -2511,7 +2511,7 @@ private fun MoreScreen(
             )
         }
         item {
-            RulesManagerCard(
+            RedesignedRulesManagerCard(
                 rules = customRules,
                 onSaveRule = onSaveRule,
                 onDeleteRule = onDeleteRule,
@@ -2520,14 +2520,14 @@ private fun MoreScreen(
             )
         }
         item {
-            NotificationCenterCard(
+            RedesignedNotificationCenterCard(
                 items = notificationHistory,
                 onMarkRead = onMarkNotificationRead,
                 onDelete = onDeleteNotification
             )
         }
         item {
-            ExperimentManagerCard(
+            RedesignedExperimentManagerCard(
                 experiments = experiments,
                 onSaveExperiment = onSaveExperiment,
                 onRunExperiment = onRunExperiment,
