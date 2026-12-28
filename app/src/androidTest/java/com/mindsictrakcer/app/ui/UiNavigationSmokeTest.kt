@@ -66,14 +66,27 @@ class UiNavigationSmokeTest {
         val deadline = SystemClock.uptimeMillis() + timeoutMs
         do {
             val root = instrumentation.uiAutomation.rootInActiveWindow
-            val match = root?.findAccessibilityNodeInfosByText(text)
-                ?.firstOrNull { node ->
-                    node.text?.toString()?.contains(text, ignoreCase = true) == true ||
-                        node.contentDescription?.toString()?.contains(text, ignoreCase = true) == true
-                }
-            if (match != null) return match
+            if (root != null) {
+                root.refresh()
+                findTextNode(root, text)?.let { return it }
+            }
             SystemClock.sleep(200)
         } while (SystemClock.uptimeMillis() < deadline)
+        return null
+    }
+
+    private fun findTextNode(
+        node: AccessibilityNodeInfo,
+        expected: String
+    ): AccessibilityNodeInfo? {
+        if (node.text?.toString()?.contains(expected, ignoreCase = true) == true ||
+            node.contentDescription?.toString()?.contains(expected, ignoreCase = true) == true
+        ) return node
+
+        for (index in 0 until node.childCount) {
+            val child = node.getChild(index) ?: continue
+            findTextNode(child, expected)?.let { return it }
+        }
         return null
     }
 
