@@ -1,0 +1,14 @@
+{
+  "timestamp": "YYYY-MM-DDTHH:MM:SSZ",
+  "branch": "feature/yandex-music-history",
+  "head_sha": "<full-commit-sha>",
+  "stop_class": "TASK_COMPLETE",
+  "legitimate": true,
+  "last_action": "<last completed action>",
+  "next_step_available": "<next action or none>",
+  "ci": {
+    "status": "not_checked",
+    "runs": []
+  },
+  "notes": []
+}
