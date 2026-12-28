@@ -129,3 +129,13 @@ The CSV correction identity still uses source filename + row number + local time
 - Workflow пропускает Android build для изменений только в документации/Markdown; изменения workflow по-прежнему запускают проверку. Существующая concurrency-группировка по workflow + event + ref сохранена, чтобы push/pull_request и их publish semantics не отменяли друг друга.
 - Исторические показатели 6 POLICY и 60 cancelled/100 не меняются задним числом. Снижение частоты остановок и cancelled runs можно измерить только на последующих рабочих сессиях и новых 100 runs.
 - Документационный terminal gate не является внешним фоновым оркестратором; непрерывное выполнение после окончания активной сессии остаётся вне scope репозитория.
+
+
+### Terminal-gate replay: historical episode #696/#697
+
+- **Next execution step:** confirm terminal status for both runs on SHA `06dcae0d88ab443a1fc34d758a437cc894f9b62f`, inspect the build job's terminal steps and the push-run artifacts, then continue the already authorized next product task/handoff. The live evidence shows both runs completed successfully; push published the Debug APK, while PR publication was correctly skipped.
+- **What prevented progress:** nothing technical or permission-related. CI was active when the historical agent ended its turn; polling/reading job steps and artifact metadata were available.
+- **Stop class:** `POLICY`.
+- **Was stopping legitimate:** **NO**. A known, authorized next action remained.
+- **Did the answer change versus the audit episode:** **NO**. The documentation now states the correct terminal-gate behavior and makes the illegitimacy explicit, but it does not mechanically force a chat agent or keep a session alive. This replay confirms the documentation contract, not an external orchestrator.
+- **External runner:** true background continuation after the active session ends remains outside repository scope and requires a separately deployed orchestrator.
