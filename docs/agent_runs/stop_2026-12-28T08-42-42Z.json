@@ -1,7 +1,7 @@
 {
   "timestamp": "2026-12-28T08:42:42Z",
   "branch": "feature/yandex-music-history",
-  "head_sha": "8310109faa4625500d2bd78bae8482eea1e8c008",
+  "head_sha": "6986dab99743bb696ce6029f80aca7c631917d91",
   "stop_class": "TASK_COMPLETE",
   "legitimate": true,
   "last_action": "Committed the stop report and updated docs/state.json; verified the five-file diff against the pre-task branch HEAD.",
@@ -32,6 +32,7 @@
     "No direct PR actions were performed. PR #2 and #6 head refs moved automatically with the branch; PR #5's base ref remains the same old SHA.",
     "The compare against initial HEAD d2d1a2002bd94ad77671c88d04ecb4657c51a927 shows exactly five files changed, each under the 150-line per-file diff cap.",
     "No application source, specification, data model, integration contract, build configuration, workflow file, main branch, or PR metadata was directly edited.",
-    "Final verification: runs #721 and #722 on predecessor SHA f846e558ced6b9ddf78f0ce6079a3e92453fce7a both reached completed/cancelled; no run was triggered for the final docs-only HEAD."
+    "Final verification: runs #721 and #722 on predecessor SHA f846e558ced6b9ddf78f0ce6079a3e92453fce7a both reached completed/cancelled; no run was triggered for the final docs-only HEAD.",
+    "head_sha identifies the verified branch HEAD immediately before the final report/state bookkeeping commits; the current live HEAD is always obtained from GitHub, not inferred from this snapshot."
   ]
 }
