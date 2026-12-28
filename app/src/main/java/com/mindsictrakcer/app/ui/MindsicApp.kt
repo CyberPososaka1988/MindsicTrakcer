@@ -2417,7 +2417,8 @@ private fun MoreScreen(
     onSyncYandex: () -> Unit,
     onDisconnectYandex: () -> Unit
 ) {
-    var tokenInput by rememberSaveable { mutableStateOf("") }
+    // OAuth secrets must never enter Android SavedState/Bundle snapshots.
+    var tokenInput by remember { mutableStateOf("") }
     var replaceToken by rememberSaveable { mutableStateOf(false) }
     var intervalInput by rememberSaveable(syncInterval) { mutableStateOf(syncInterval) }
     var intervalError by remember { mutableStateOf<String?>(null) }
