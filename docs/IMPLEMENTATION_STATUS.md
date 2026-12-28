@@ -101,8 +101,7 @@ Latest CI-verified repository SHA: `3ba56e4d3a794b16a3b77ff5551291e09e8639c8`; l
 - Added a date-aligned daily metric timeline for mood, energy and stress in Analytics. User markers within the observed date range are rendered as vertical overlays; missing metric dates remain gaps and are not interpolated.
 - Daily values are averaged per calendar day before plotting. Null and non-finite metric values are excluded. Markers outside the observed date range are not shown.
 - Added JVM tests for daily aggregation, missing-date gaps, marker positioning, out-of-range markers and empty/non-finite input.
-- Source and tests are committed at `e4c6941bf195d295b1e69307ab1ae2b8512ce5bb`; CI verification is pending. This change does not alter persistence, database schema, imported observations or marker comparison semantics.
-- Next action: obtain terminal CI evidence for this exact source SHA, inspect test/build results and publish a SHA-matched Debug APK if the workflow permits.
+- Source change `e4c6941bf195d295b1e69307ab1ae2b8512ce5bb` added the date-aligned marker timeline and its JVM tests without changing persistence, database schema, imported observations or marker comparison semantics. This source revision is included in the later application/source revision `06dcae0d88ab443a1fc34d758a437cc894f9b62f`, which passed Runs #696/#697; the later repository HEAD `3ba56e4d3a794b16a3b77ff5551291e09e8639c8` passed #739/#740. The earlier statement that CI was pending on `e4c6941...` is historical and superseded.
 
 ## Marker-period comparison follow-up
 
@@ -110,7 +109,7 @@ The comparison is descriptive, not causal. It uses complete calendar-day windows
 
 ## UI integration and audit follow-up — 2026-12-28
 
-The current UI integration is intentionally selective. Navigation.kt, theme/Theme.kt and the MindsicApp routing adaptation are in the functional branch. Existing Yandex, analytics, import, report, rules, notification and backup/restore flows remain the active implementations. Reports are reachable from Analytics; settings/tools and notification center are reachable from the AppShell actions. The old UI branch is diverged; check the live compare before any integration of the functional branch and its app/music orchestration is not safe to merge wholesale. The remaining standalone UI screens are not yet ported. See FINAL_AUDIT_AND_COMPLETION_PLAN.md for the file-level decision and open risks.
+The current UI integration is intentionally selective. Navigation.kt, theme/Theme.kt and the MindsicApp routing adaptation are in the functional branch. Existing Yandex, analytics, import, report, rules, notification and backup/restore flows remain the active implementations. Reports are reachable from Analytics; settings/tools and notification center are reachable from the AppShell actions. The old UI branch is diverged from the functional branch; always check the live compare before integration. Its app/music orchestration is not safe to merge wholesale. The remaining standalone UI screens are not yet ported. See FINAL_AUDIT_AND_COMPLETION_PLAN.md for the file-level decision and open risks.
 
 The CSV correction identity still uses source filename + row number + local timestamp. Same-basename file collisions remain a P1 risk requiring a stable source-file identity design and likely a Room persistence migration; no schema or import semantics were changed in this pass. Yandex history still has no guaranteed pagination/completeness signal or immutable play-event ID. Collection-wide observeAll() usage remains a scaling risk without a large-dataset benchmark.
 
