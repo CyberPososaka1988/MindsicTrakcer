@@ -184,3 +184,16 @@ PR artifacts:
 - Direct download: https://github.com/CyberPososaka1988/MindsicTrakcer/releases/download/beta-499783400a24/app-debug.apk
 
 This is a Debug APK, not a signed production Release. Physical-device installation and behavior on TECNO CAMON 30 / TECNO CL6 are not verified.
+
+## Current UI-integration candidate — CI pending
+
+Application/source candidate: ab627dcad711c1417393cdc251f3e2a96d41768f on feature/yandex-music-history.
+
+- PR Run #688: https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52247907672, event pull_request.
+- AAR metadata and AndroidX/Compose dependency audit: passed.
+- JVM unit tests: passed.
+- Android 36 Room migration instrumentation: in progress at the time of this note.
+- API 28/26 backup/restore instrumentation and Debug APK assembly: pending at the time of this note.
+- No artifact or release URL is claimed for this candidate until the workflow publishes it.
+
+The UI redesign branch separate Run #607 passed its full CI including emulator UI review, but that artifact was built from the older UI branch SHA 83b7426b8627255dfc392cc9326ce4eb7a367dd6, not the current functional branch.
