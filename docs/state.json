@@ -2,8 +2,8 @@
   "schema_version": 2,
   "updated_at": "2026-12-28",
   "branch": "feature/yandex-music-history",
-  "head_sha": "3873a867901971b378fa3db8f1561adb3e47aa91",
-  "head_sha_semantics": "Snapshot verified against live branch, PR and Actions state at snapshot_parent_sha immediately before this state-only commit. This commit advances branch HEAD by one; the snapshot is not a live API. application_source_sha identifies the last CI-verified app-source revision. Re-check live GitHub on resume.",
+  "head_sha": "d3b7811f98f61846c630b739a1bdefb33e91f92e",
+  "head_sha_semantics": "Snapshot checked against live GitHub at snapshot_parent_sha immediately before this state-only commit. The state commit advances HEAD by one; this is not a live API. application_source_sha is the last CI-verified app-source revision. Re-check live refs, PRs and Actions on resume.",
   "pull_request": {
     "number": 2,
     "state": "open",
@@ -12,7 +12,7 @@
     "head": "feature/yandex-music-history",
     "base": "fix/androidx-api36-aar-metadata",
     "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/pull/2",
-    "head_sha": "3873a867901971b378fa3db8f1561adb3e47aa91"
+    "head_sha": "d3b7811f98f61846c630b739a1bdefb33e91f92e"
   },
   "ci": {
     "workflow": "MindsicTrakcer Android Build",
@@ -50,22 +50,40 @@
     ],
     "artifacts": [
       {
-        "run_number": 696,
+        "run_number": 671,
         "event": "push",
-        "artifact_id": 18031935961,
+        "artifact_id": 18025436826,
         "artifact_name": "MindsicTrakcer-debug",
-        "artifact_archive_size_bytes": 20088198,
-        "sha256": "c5e4fbc0fb1d28930f9719f427e85df1acf77a47783a0ac744f80ebd1609a290",
-        "expires_at": "2027-01-11T07:44:41Z"
+        "artifact_archive_size_bytes": 20033496,
+        "sha256": "9d3b3462e6297c2caa89790c90415b6a8a54497bf0d0304811cd3504034df8f6",
+        "expires_at": "2027-01-11T05:48:44Z"
       },
       {
-        "run_number": 697,
+        "run_number": 671,
+        "event": "push",
+        "artifact_id": 18024688117,
+        "artifact_name": "MindsicTrakcer-build-diagnostics",
+        "artifact_archive_size_bytes": 101543,
+        "sha256": "a76d2caacebfcf0190b2fa588b3783877b71916b4c0b8302cc9002f55c92b45e",
+        "expires_at": "2027-01-11T05:48:43Z"
+      },
+      {
+        "run_number": 672,
         "event": "pull_request",
-        "artifact_id": 18030563440,
+        "artifact_id": 18026265438,
         "artifact_name": "MindsicTrakcer-debug",
-        "artifact_archive_size_bytes": 20088198,
-        "sha256": "5bb244989580c9f204cbcb176a9c0112ef3fb02d3dc47b537fc7e376435c2234",
-        "expires_at": "2027-01-11T07:47:10Z"
+        "artifact_archive_size_bytes": 20033496,
+        "sha256": "ccdf6c01fbea69cc251b32dba2ef2a8791b7b91374af0ced3104180fad2389fe",
+        "expires_at": "2027-01-11T05:50:44Z"
+      },
+      {
+        "run_number": 672,
+        "event": "pull_request",
+        "artifact_id": 18025606741,
+        "artifact_name": "MindsicTrakcer-build-diagnostics",
+        "artifact_archive_size_bytes": 101841,
+        "sha256": "295ea7c6abb6d5661e65439921fd702d0fda41e02db974a4e264c74fe22533c7",
+        "expires_at": "2027-01-11T05:50:44Z"
       }
     ],
     "latest_attempts": [
@@ -89,20 +107,20 @@
   },
   "last_verified_build": {
     "variant": "debug",
-    "repository_sha": "06dcae0d88ab443a1fc34d758a437cc894f9b62f",
-    "application_source_sha": "06dcae0d88ab443a1fc34d758a437cc894f9b62f",
-    "workflow_run_id": 52249140379,
-    "workflow_run_number": 696,
+    "repository_sha": "0a29611659ebe4c3dc029660b7c0aae6a9f62a6a",
+    "application_source_sha": "0a29611659ebe4c3dc029660b7c0aae6a9f62a6a",
+    "workflow_run_id": 52233193712,
+    "workflow_run_number": 671,
     "event": "push",
-    "artifact_id": 18031935961,
+    "artifact_id": 18025436826,
     "artifact_name": "MindsicTrakcer-debug",
-    "artifact_archive_size_bytes": 20088198,
-    "artifact_sha256": "c5e4fbc0fb1d28930f9719f427e85df1acf77a47783a0ac744f80ebd1609a290",
-    "apk_release_tag": "beta-06dcae0d88ab",
+    "artifact_archive_size_bytes": 20033496,
+    "artifact_sha256": "9d3b3462e6297c2caa89790c90415b6a8a54497bf0d0304811cd3504034df8f6",
+    "apk_release_tag": "beta-0a29611659eb",
     "apk_file": "app-debug.apk",
-    "apk_size_bytes": 20884980,
-    "apk_sha256": "fcf2d293d1ea82d7575fe41c5ae14bb38d60c9909febee0ebcf62043be4f3a00",
-    "apk_url": "https://github.com/CyberPososaka1988/MindsicTrakcer/releases/download/beta-06dcae0d88ab/app-debug.apk",
+    "apk_size_bytes": 20834078,
+    "apk_sha256": "06800e3e89a547f9d42745853306868e2a4c43721b75d2451ba5348ed3c9ef56",
+    "apk_url": "https://github.com/CyberPososaka1988/MindsicTrakcer/releases/download/beta-0a29611659eb/app-debug.apk",
     "raw_release_published": true,
     "production_signed_release": false
   },
@@ -130,24 +148,25 @@
   "scope_note": "Snapshot records the latest CI-verified application/source revision and its evidence. Documentation-only commits may advance repository HEAD without changing application source. Always verify the live branch ref, PR and Actions records before relying on this snapshot.",
   "latest_ci_build": {
     "variant": "debug",
-    "repository_sha": "06dcae0d88ab443a1fc34d758a437cc894f9b62f",
-    "application_source_sha": "06dcae0d88ab443a1fc34d758a437cc894f9b62f",
-    "workflow_run_id": 52249140379,
-    "workflow_run_number": 696,
+    "repository_sha": "0a29611659ebe4c3dc029660b7c0aae6a9f62a6a",
+    "application_source_sha": "0a29611659ebe4c3dc029660b7c0aae6a9f62a6a",
+    "workflow_run_id": 52233193712,
+    "workflow_run_number": 671,
     "event": "push",
-    "artifact_id": 18031935961,
+    "artifact_id": 18025436826,
     "artifact_name": "MindsicTrakcer-debug",
-    "artifact_archive_size_bytes": 20088198,
-    "artifact_sha256": "c5e4fbc0fb1d28930f9719f427e85df1acf77a47783a0ac744f80ebd1609a290",
-    "apk_release_tag": "beta-06dcae0d88ab",
+    "artifact_archive_size_bytes": 20033496,
+    "artifact_sha256": "9d3b3462e6297c2caa89790c90415b6a8a54497bf0d0304811cd3504034df8f6",
+    "apk_release_tag": "beta-0a29611659eb",
     "apk_file": "app-debug.apk",
-    "apk_size_bytes": 20884980,
-    "apk_sha256": "fcf2d293d1ea82d7575fe41c5ae14bb38d60c9909febee0ebcf62043be4f3a00",
-    "apk_url": "https://github.com/CyberPososaka1988/MindsicTrakcer/releases/download/beta-06dcae0d88ab/app-debug.apk",
+    "apk_size_bytes": 20834078,
+    "apk_sha256": "06800e3e89a547f9d42745853306868e2a4c43721b75d2451ba5348ed3c9ef56",
+    "apk_url": "https://github.com/CyberPososaka1988/MindsicTrakcer/releases/download/beta-0a29611659eb/app-debug.apk",
     "raw_release_published": true,
     "production_signed_release": false
   },
   "application_source_sha": "06dcae0d88ab443a1fc34d758a437cc894f9b62f",
+  "candidate_application_source_sha": "06dcae0d88ab443a1fc34d758a437cc894f9b62f",
   "pending_ci_runs": [
     {
       "run_number": 698,
@@ -164,7 +183,7 @@
       "event": "pull_request",
       "status": "in_progress",
       "conclusion": null,
-      "head_sha": "3873a867901971b378fa3db8f1561adb3e47aa91",
+      "head_sha": "d3b7811f98f61846c630b739a1bdefb33e91f92e",
       "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52257416119"
     },
     {
@@ -173,7 +192,7 @@
       "event": "pull_request",
       "status": "in_progress",
       "conclusion": null,
-      "head_sha": "3873a867901971b378fa3db8f1561adb3e47aa91",
+      "head_sha": "d3b7811f98f61846c630b739a1bdefb33e91f92e",
       "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52257420147"
     }
   ],
@@ -181,7 +200,7 @@
     "branch": "feature/full-ui-ux-redesign",
     "head_sha": "83b7426b8627255dfc392cc9326ce4eb7a367dd6",
     "ahead_by": 3,
-    "behind_by": 52,
+    "behind_by": 46,
     "decision": "selective-port",
     "ported_files": [
       "app/src/main/java/com/mindsictrakcer/app/ui/Navigation.kt",
@@ -190,41 +209,7 @@
     ],
     "full_branch_merge": false
   },
-  "snapshot_parent_sha": "3873a867901971b378fa3db8f1561adb3e47aa91",
-  "pull_requests": [
-    {
-      "number": 2,
-      "state": "open",
-      "draft": true,
-      "merged": false,
-      "head": "feature/yandex-music-history",
-      "base": "fix/androidx-api36-aar-metadata",
-      "head_sha": "3873a867901971b378fa3db8f1561adb3e47aa91",
-      "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/pull/2"
-    },
-    {
-      "number": 5,
-      "state": "open",
-      "draft": false,
-      "merged": false,
-      "head": "docs/final-audit-status-2026-12-28",
-      "base": "feature/yandex-music-history",
-      "head_sha": "4b56f21c64a32036205b8b6cd6c3bfcfc7a7835d",
-      "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/pull/5",
-      "note": "Not modified by continuity remediation."
-    },
-    {
-      "number": 6,
-      "state": "open",
-      "draft": false,
-      "merged": false,
-      "head": "feature/yandex-music-history",
-      "base": "main",
-      "head_sha": "3873a867901971b378fa3db8f1561adb3e47aa91",
-      "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/pull/6",
-      "note": "Review PR includes pre-existing feature-branch changes beyond this remediation; do not merge without explicit approval."
-    }
-  ],
+  "snapshot_parent_sha": "d3b7811f98f61846c630b739a1bdefb33e91f92e",
   "continuity_baseline": {
     "audit_date": "2026-12-28",
     "premature_stop_episodes": 6,
@@ -245,18 +230,52 @@
     "task_status": "in_progress",
     "current_stage": "terminal-gate-remediation",
     "completed_criteria": [
-      "P0 terminal gate added to AGENTS.md and continuity protocol",
-      "P1 handoff schema and CI continuation protocol documented",
+      "P0 terminal gate in AGENTS.md and protocol",
+      "P1 handoff schema and CI continuation documented",
       "P2 API recovery and differential checks documented",
-      "P2 docs-only CI paths-ignore added; PR-wide diff may still trigger checks for code-bearing PRs",
+      "P2 docs-only paths-ignore added; PR-wide code diff can still trigger workflow",
       "Implementation status refreshed and baseline recorded",
-      "Historical episode #696/#697 replay: unchanged; POLICY stop remains illegitimate"
+      "Replay #696/#697: unchanged; POLICY stop is illegitimate"
     ],
-    "pending_action": "Wait for runs #698, #703 and #704 to reach terminal status; inspect jobs/steps/artifacts for the latest SHA. Verify PR #6 and retain snapshot semantics based on snapshot_parent_sha.",
+    "pending_action": "Wait for runs #698/#703/#704 terminal results; inspect jobs/steps/artifacts for current SHA, then verify PR #6 and refresh state.",
     "approval_required": [
-      "Merge PR #6 or any PR; any change outside the explicitly authorized file allowlist."
+      "Merge PR #6 or any PR; changes outside explicitly authorized file allowlist."
     ],
     "stop_reason": null,
     "external_orchestrator": "Not implemented; true background continuation beyond an active session is outside repository scope."
-  }
+  },
+  "pull_requests": [
+    {
+      "number": 2,
+      "state": "open",
+      "draft": true,
+      "merged": false,
+      "head": "feature/yandex-music-history",
+      "base": "fix/androidx-api36-aar-metadata",
+      "head_sha": "d3b7811f98f61846c630b739a1bdefb33e91f92e",
+      "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/pull/2"
+    },
+    {
+      "number": 5,
+      "state": "open",
+      "draft": false,
+      "merged": false,
+      "head": "docs/final-audit-status-2026-12-28",
+      "base": "feature/yandex-music-history",
+      "head_sha": "4b56f21c64a32036205b8b6cd6c3bfcfc7a7835d",
+      "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/pull/5",
+      "note": "Untouched"
+    },
+    {
+      "number": 6,
+      "state": "open",
+      "draft": false,
+      "merged": false,
+      "head": "feature/yandex-music-history",
+      "base": "main",
+      "head_sha": "d3b7811f98f61846c630b739a1bdefb33e91f92e",
+      "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/pull/6",
+      "note": "Review only; broad pre-existing feature branch diff; no merge authorization"
+    }
+  ]
 }
