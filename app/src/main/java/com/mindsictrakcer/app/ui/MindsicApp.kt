@@ -894,14 +894,12 @@ private fun HomeScreen(
                 DashboardWidget.WELCOME -> {
                     Panel(tint = MaterialTheme.colorScheme.primaryContainer) {
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                Subhead(if (entries.isEmpty()) "Добро пожаловать в Mindsic Trakcer!" else "С возвращением!")
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Subhead(if (entries.isEmpty()) "Добро пожаловать в Mindsic Trakcer!" else "С возвращением!")
+                                    Hint(if (entries.isEmpty()) "Импортируй экспорт Mind Tracker. Сохраним только настроение, энергию и стресс." else "В локальной базе ${entries.size} записей Mind Tracker.")
+                                }
                                 RecordArtwork(Modifier.size(76.dp))
                             }
-                            Text(
-                                if (entries.isEmpty()) "Импортируй экспорт Mind Tracker. Сохраним только настроение, энергию и стресс."
-                                else "В локальной базе ${entries.size} записей Mind Tracker.",
-                                fontSize = 14.sp
-                            )
                             if (entries.isEmpty()) Action("Импортировать Mind Tracker", onClick = onImportClick)
                     }
                 }
@@ -935,7 +933,6 @@ private fun HomeScreen(
                             }
                         }
                     }
-                }
                 DashboardWidget.SOURCES -> {
                     Panel {
                             Subhead("Источники данных")
@@ -961,7 +958,6 @@ private fun HomeScreen(
                             Text("История API сгруппирована по дням. Точное время воспроизведения не предполагается.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.62f))
                         }
                     }
-                }
                 DashboardWidget.LAST_IMPORT -> {
                     Panel {
                             Subhead("Последний импорт")
@@ -972,7 +968,6 @@ private fun HomeScreen(
                             }
                         }
                     }
-                }
                 DashboardWidget.INSIGHTS -> {
                     Panel {
                             Subhead("Сохранённые наблюдения")
