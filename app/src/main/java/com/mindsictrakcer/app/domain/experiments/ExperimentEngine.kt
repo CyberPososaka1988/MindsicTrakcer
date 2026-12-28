@@ -9,7 +9,9 @@ import java.time.LocalDate
 enum class ExperimentPredictor {
     LISTENING_EVENTS,
     UNIQUE_TRACKS,
-    UNIQUE_ARTISTS
+    UNIQUE_ARTISTS,
+    UNIQUE_ALBUMS,
+    UNIQUE_GENRES
 }
 
 enum class ExperimentOutcome {
@@ -102,6 +104,19 @@ object ExperimentEngine {
                     val coverage = rows.count { row -> row.artist.split(',').any { it.isNotBlank() } }.toDouble() / rows.size
                     if (coverage < 0.60) null
                     else rows.flatMap { it.artist.split(',').map(String::trim).filter(String::isNotBlank) }.distinct().size.toDouble()
+                }
+                ExperimentPredictor.UNIQUE_ALBUMS -> {
+                    val albums = rows.mapNotNull { row ->
+                        val title = row.album?.trim()?.takeIf(String::isNotBlank) ?: return@mapNotNull null
+                        "$title|${row.artist.trim()}"
+                    }
+                    if (albums.size.toDouble() / rows.size < 0.60) null
+                    else albums.distinctBy { it.lowercase() }.size.toDouble()
+                }
+                ExperimentPredictor.UNIQUE_GENRES -> {
+                    val genres = rows.mapNotNull { it.genre?.trim()?.takeIf(String::isNotBlank) }
+                    if (genres.size.toDouble() / rows.size < 0.60) null
+                    else genres.distinctBy { it.lowercase() }.size.toDouble()
                 }
             }
             if (value != null) musicSeries[day] = value

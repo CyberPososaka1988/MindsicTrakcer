@@ -3386,7 +3386,9 @@ private fun ExperimentManagerCard(
                 options = listOf(
                     ExperimentPredictor.LISTENING_EVENTS.name to "Число музыкальных событий",
                     ExperimentPredictor.UNIQUE_TRACKS.name to "Уникальные треки",
-                    ExperimentPredictor.UNIQUE_ARTISTS.name to "Уникальные исполнители"
+                    ExperimentPredictor.UNIQUE_ARTISTS.name to "Уникальные исполнители",
+                    ExperimentPredictor.UNIQUE_ALBUMS.name to "Уникальные альбомы",
+                    ExperimentPredictor.UNIQUE_GENRES.name to "Уникальные жанры"
                 ),
                 onSelect = { predictor = it }
             )

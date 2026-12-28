@@ -46,6 +46,71 @@ class ExperimentEngineTest {
     }
 
     @Test
+    fun supportsUniqueAlbumAndGenrePredictorsWithSufficientMetadataCoverage() {
+        val moods = (1..8).map { day ->
+            mood("mood-$day", firstMusicDay.plusDays(day.toLong()), day.toDouble())
+        }
+
+        listOf(
+            ExperimentPredictor.UNIQUE_ALBUMS to "album",
+            ExperimentPredictor.UNIQUE_GENRES to "genre"
+        ).forEach { (predictor, dimension) ->
+            val events = buildList {
+                for (day in 0..7) {
+                    repeat(day + 1) { index ->
+                        val value = "$dimension-$index"
+                        add(
+                            event(
+                                "$dimension-$day-$index",
+                                firstMusicDay.plusDays(day.toLong()),
+                                album = value.takeIf { dimension == "album" },
+                                genre = value.takeIf { dimension == "genre" }
+                            )
+                        )
+                    }
+                }
+            }
+
+            val result = ExperimentEngine.run(definition.copy(predictor = predictor), events, moods)
+
+            assertEquals(8, result.sampleSize)
+            assertEquals(ExperimentResultStatus.CRITERION_MET, result.status)
+            assertEquals(1.0, result.spearman!!, 1e-9)
+        }
+    }
+
+    @Test
+    fun excludesDaysWithInsufficientAlbumOrGenreMetadataCoverage() {
+        val moods = (1..8).map { day ->
+            mood("mood-$day", firstMusicDay.plusDays(day.toLong()), day.toDouble())
+        }
+
+        listOf(
+            ExperimentPredictor.UNIQUE_ALBUMS to "album",
+            ExperimentPredictor.UNIQUE_GENRES to "genre"
+        ).forEach { (predictor, dimension) ->
+            val events = buildList {
+                for (day in 0..7) {
+                    add(
+                        event(
+                            "$dimension-known-$day",
+                            firstMusicDay.plusDays(day.toLong()),
+                            album = "Known album".takeIf { dimension == "album" },
+                            genre = "Known genre".takeIf { dimension == "genre" }
+                        )
+                    )
+                    add(event("$dimension-missing-$day", firstMusicDay.plusDays(day.toLong())))
+                }
+            }
+
+            val result = ExperimentEngine.run(definition.copy(predictor = predictor), events, moods)
+
+            assertEquals(0, result.sampleSize)
+            assertEquals(ExperimentResultStatus.INSUFFICIENT_DATA, result.status)
+        }
+    }
+
+    @Test
     fun returnsInsufficientDataInsteadOfClassifyingShortSeries() {
         val events = (0..4).map { event("e$it", firstMusicDay.plusDays(it.toLong())) }
         val moods = (1..5).map { mood("m$it", firstMusicDay.plusDays(it.toLong()), it.toDouble()) }
@@ -122,10 +187,12 @@ class ExperimentEngineTest {
     private fun event(
         id: String,
         date: LocalDate,
-        artist: String = "Artist"
+        artist: String = "Artist",
+        album: String? = null,
+        genre: String? = null
     ) = ListeningEventEntity(
         id = id, trackId = id, trackTitle = "Track $id", artist = artist,
-        album = null, genre = null, occurredAtEpochMs = null,
+        album = album, genre = genre, occurredAtEpochMs = null,
         occurredDate = date.toString(), trackDurationMs = null, playedDurationMs = null,
         source = "YANDEX_MUSIC", receivedAtEpochMs = 0L,
         deduplicationKey = id, eventTimePrecision = "DAY_ONLY"
