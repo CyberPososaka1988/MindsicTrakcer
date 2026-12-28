@@ -109,6 +109,13 @@ The comparison is descriptive, not causal. It uses complete calendar-day windows
 
 ## UI integration and audit follow-up — 2026-12-28
 
+### Preserved beta reference — `beta/artist-mood-exploration`
+
+- Current reference head: `4f0eced97d931cd57a043f76deec6c1e4c31af39`. Keep this branch intact as the reference for the minimalist daily-use/presentation experience and exploratory artist-to-mood correlation UI; it is not the active development branch.
+- The beta increment was already integrated selectively into `feature/yandex-music-history` by merged PR #9, merge commit `044e09647c7bd52db5d51465f242f7433b93fbcd`. PR #9 included the artist/day analysis engine, DAO query, Music/Analytics presentation and tests (6 files, +170/-1). This does not mean the separate `feature/full-ui-ux-redesign` branch was merged wholesale.
+- Do not merge or cherry-pick the beta increment again. Do not push to, reset, force-push, or delete the reference branch without explicit user authorization.
+- Future UI reconciliation should compare the beta reference with the live working branch and selectively port only confirmed missing pieces. The beta's correlation output remains exploratory: imported-history absence is not proof of no listening, and correlation is not causation.
+
 The UI branch `feature/full-ui-ux-redesign` remains preserved at `83b7426b8627255dfc392cc9326ce4eb7a367dd6`. Its current live comparison against `feature/yandex-music-history` is 3 commits ahead / 129 behind, with merge base `a021c4a118d7b6dfaba2178d34ca61a4e65127d9`. A wholesale merge remains unsafe.
 
 All three UI-only commits were reviewed. Theme/typography, Navigation, AndroidManifest, styles, record artwork and adaptive launcher resources are already present in the working branch (the shared Theme and Navigation blobs are identical). The old standalone Analysis/Home/Journal/Settings/Tools implementations and old MindsicApp/MusicScreen orchestration are superseded by the adapted current MindsicApp, JournalRedesign, Reports, Components, AutomationCardRedesign and current MusicScreen. The personal-baseline rule-editor reference is already implemented in the current rule editor. No UI-branch model, DAO schema, Room migration, backup format or CSV contract change was selected.
