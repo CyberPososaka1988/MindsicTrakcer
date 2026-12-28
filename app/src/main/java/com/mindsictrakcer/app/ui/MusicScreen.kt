@@ -204,7 +204,7 @@ internal fun MusicScreen(
 }
 
 @Composable
-private fun ArtistMoodCorrelationCard(insights: List<ArtistMoodInsight>) {
+internal fun ArtistMoodCorrelationCard(insights: List<ArtistMoodInsight>) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Исполнители и настроение", fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
         Text("Исследовательское сопоставление дней с записью исполнителя и эмоциональными оценками за те же дни.", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)

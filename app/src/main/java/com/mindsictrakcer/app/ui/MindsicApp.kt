@@ -548,6 +548,7 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
                     entries = entries,
                     markers = markers,
                     moodMusicDays = moodMusicDays,
+                    artistMoodInsights = remember(artistAnalysisEvents, entries) { ArtistMoodAnalysisEngine.analyze(artistAnalysisEvents, entries) },
                     crossDomainAnalysis = crossDomainAnalysis,
                     insights = insights,
                     onLoadMarkerEvents = { startDate, endDate ->
@@ -1647,6 +1648,7 @@ private fun AnalyticsScreen(
     entries: List<MoodEntryEntity>,
     markers: List<MarkerEntity>,
     moodMusicDays: List<com.mindsictrakcer.app.data.db.MoodMusicDay>,
+    artistMoodInsights: List<com.mindsictrakcer.app.domain.analytics.ArtistMoodInsight>,
     crossDomainAnalysis: CrossDomainAnalysis,
     insights: List<InsightEntity>,
     onLoadMarkerEvents: suspend (String, String) -> List<ListeningEventEntity>,
@@ -1722,6 +1724,7 @@ private fun AnalyticsScreen(
                 }
             }
         }
+        item { ArtistMoodCorrelationCard(artistMoodInsights) }
         item { CrossDomainInsightsCard(crossDomainAnalysis) }
         if (observedDays < DescriptiveAnalytics.MINIMUM_ANALYSIS_DAYS) {
             item {
