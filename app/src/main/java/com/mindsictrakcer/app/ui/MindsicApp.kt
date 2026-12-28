@@ -2118,13 +2118,9 @@ private fun LegacyReportsScreen(
         }
     }
 
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(20.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
+    Feed {
         item {
-            Text("Отчёты", fontSize = 26.sp, fontWeight = FontWeight.SemiBold)
+            Subhead("Отчёты")
             Text(
                 "Сводка по музыкальной истории и эмоциональным записям за выбранный период.",
                 color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.65f),
@@ -2132,9 +2128,9 @@ private fun LegacyReportsScreen(
             )
         }
         item {
-            Card(shape = RoundedCornerShape(20.dp)) {
+            Panel {
                 Column(
-                    Modifier.fillMaxWidth().padding(16.dp),
+                        Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(9.dp)
                 ) {
                     Text("Период отчёта", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
@@ -2180,9 +2176,9 @@ private fun LegacyReportsScreen(
         val currentReport = report
         if (currentReport != null) {
             item {
-                Card(shape = RoundedCornerShape(20.dp)) {
+                Panel {
                     Column(
-                        Modifier.fillMaxWidth().padding(16.dp),
+                        Modifier.fillMaxWidth(),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
@@ -2244,9 +2240,9 @@ private fun LegacyReportsScreen(
             }
             if (currentReport.topArtists.isNotEmpty()) {
                 item {
-                    Card(shape = RoundedCornerShape(20.dp)) {
+                    Panel {
                         Column(
-                            Modifier.fillMaxWidth().padding(16.dp),
+                        Modifier.fillMaxWidth(),
                             verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             Text("Топ исполнителей", fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
@@ -2259,9 +2255,9 @@ private fun LegacyReportsScreen(
             }
             if (currentReport.topTracks.isNotEmpty()) {
                 item {
-                    Card(shape = RoundedCornerShape(20.dp)) {
+                    Panel {
                         Column(
-                            Modifier.fillMaxWidth().padding(16.dp),
+                        Modifier.fillMaxWidth(),
                             verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             Text("Топ треков", fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
@@ -2281,9 +2277,9 @@ private fun LegacyReportsScreen(
                 )
             }
             items(currentReport.dailyRows.asReversed(), key = { it.date.toString() }) { day ->
-                Card(shape = RoundedCornerShape(16.dp)) {
+                Panel {
                     Column(
-                        Modifier.fillMaxWidth().padding(14.dp),
+                        Modifier.fillMaxWidth(),
                         verticalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
                         Row(
@@ -2326,9 +2322,9 @@ private fun LegacyReportsScreen(
             item { EmptyCard("Снимков пока нет", "Сформируй отчёт и выбери «Сохранить снимок отчёта».") }
         } else {
             items(savedReports, key = { it.id }) { saved ->
-                Card(shape = RoundedCornerShape(16.dp)) {
+                Panel {
                     Column(
-                        Modifier.fillMaxWidth().padding(13.dp),
+                        Modifier.fillMaxWidth(),
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Text(saved.title, fontWeight = FontWeight.SemiBold)
