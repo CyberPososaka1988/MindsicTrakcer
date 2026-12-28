@@ -1768,7 +1768,7 @@ private fun CrossDomainInsightsCard(analysis: CrossDomainAnalysis) {
                     Text(metric, fontWeight = FontWeight.Medium, fontSize = 13.sp)
                     analysis.associations.filter { it.metric == metric }.forEach { association ->
                         val evidence = when (association.evidenceLevel) {
-                            com.mindsictrakcer.app.domain.analytics.EvidenceLevel.INSUFFICIENT -> "недостаточно совпавших дат"
+                            com.mindsictrakcer.app.domain.analytics.EvidenceLevel.INSUFFICIENT -> "Блин, маловато: n=${association.sampleSize}. Нужно хотя бы 3 совпавших дня. Пока не будем строить теории по двум случайным совпадениям 😅"
                             com.mindsictrakcer.app.domain.analytics.EvidenceLevel.PRELIMINARY -> "предварительный уровень"
                             com.mindsictrakcer.app.domain.analytics.EvidenceLevel.EXPLORATORY -> "исследовательский уровень"
                             com.mindsictrakcer.app.domain.analytics.EvidenceLevel.STABILITY_REVIEW -> "допускает отдельную проверку устойчивости"
@@ -1786,7 +1786,7 @@ private fun CrossDomainInsightsCard(analysis: CrossDomainAnalysis) {
                 }
             }
             Text(
-                "Это описательные корреляции, а не прогноз, статистическая значимость или доказательство влияния музыки на состояние. Коэффициенты подавляются при числе совпавших дат меньше 8; анализ ограничен датами с импортированными музыкальными событиями.",
+                "Это описательные корреляции, а не прогноз, статистическая значимость или доказательство влияния музыки на состояние. Коэффициенты показываются от 3 совпавших дней; при меньшей выборке приложение не притворяется статистическим оракулом 😅 Анализ ограничен датами с импортированными музыкальными событиями.",
                 fontSize = 10.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -3927,7 +3927,7 @@ private fun AssociationRow(
     if (result.pearson != null) {
         Text("Pearson ${formatNumber(result.pearson)} · Spearman ${result.spearman?.let(::formatNumber) ?: "—"}", fontSize = 13.sp)
     } else {
-        Text("Численный коэффициент не показывается до 8 совпадающих дней.", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("Блин, маловато: n=${result.sampleSize}. Коэффициент появится после 3 совпавших дней — не будем гадать по двум точкам 😅", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
