@@ -14,7 +14,7 @@ For a new work session, read only:
 
 - [Implementation status](IMPLEMENTATION_STATUS.md) — when deciding feature scope or the next product task.
 - [Build runbook](BUILD.md) — when building, testing or verifying CI/APK delivery.
-- [Technical specification v2](TECHNICAL_SPECIFICATION_V2.md) and the original specification — when requirements or acceptance criteria are involved. The original specification is not present on every branch; verify its canonical branch/location rather than assuming a local copy exists.
+- [Technical specification v2](TECHNICAL_SPECIFICATION_V2.md) and the original specification — when requirements or acceptance criteria are involved. The canonical original specification is [docs/ORIGINAL_TECHNICAL_SPECIFICATION.md on main](https://github.com/CyberPososaka1988/MindsicTrakcer/blob/b33fe5cbfb1019e053cc94fdef91d0f80040afe8/docs/ORIGINAL_TECHNICAL_SPECIFICATION.md) at commit `b33fe5cbfb1019e053cc94fdef91d0f80040afe8`; it is not copied into every feature branch.
 - [Data model](DATA_MODEL.md) — when changing Room, CSV identity or time interpretation.
 - [Yandex Music integration](YANDEX_MUSIC_INTEGRATION.md) — when changing the adapter or sync behavior.
 - [Architecture decision record](ADR-0001-storage-and-source-integrity.md) — when a task touches the recorded Room/storage decision.
