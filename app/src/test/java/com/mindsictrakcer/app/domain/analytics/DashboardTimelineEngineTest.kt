@@ -1,5 +1,6 @@
 package com.mindsictrakcer.app.domain.analytics
 
+import com.mindsictrakcer.app.data.db.DailyListeningCount
 import com.mindsictrakcer.app.data.db.MoodEntryEntity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -63,6 +64,27 @@ class DashboardTimelineEngineTest {
         assertEquals(4.0, timeline.days.single().mood!!, 1e-9)
         assertNull(timeline.days.single().energy)
         assertEquals(2.0, timeline.days.single().stress!!, 1e-9)
+    }
+
+    @Test
+    fun includesOnlyExplicitlyDatedMusicEventsAndPreservesMissingDays() {
+        val musicActivity = listOf(
+            DailyListeningCount("2026-03-01", 2),
+            DailyListeningCount("2026-03-01", 1),
+            DailyListeningCount("not-a-date", 8),
+            DailyListeningCount("2026-03-04", 9)
+        )
+
+        val timeline = DashboardTimelineEngine.build(
+            entries = emptyList(),
+            startDate = LocalDate.parse("2026-03-01"),
+            endDate = LocalDate.parse("2026-03-03"),
+            musicActivity = musicActivity
+        )
+
+        assertEquals(3, timeline.days[0].musicEventCount)
+        assertNull(timeline.days[1].musicEventCount)
+        assertNull(timeline.days[2].musicEventCount)
     }
 
     @Test

@@ -1,5 +1,6 @@
 package com.mindsictrakcer.app.domain.analytics
 
+import com.mindsictrakcer.app.data.db.DailyListeningCount
 import com.mindsictrakcer.app.data.db.MoodEntryEntity
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
@@ -8,7 +9,8 @@ data class DashboardDailyMetrics(
     val date: LocalDate,
     val mood: Double?,
     val energy: Double?,
-    val stress: Double?
+    val stress: Double?,
+    val musicEventCount: Int?
 )
 
 data class DashboardTimeline(
@@ -21,7 +23,8 @@ object DashboardTimelineEngine {
     fun build(
         entries: List<MoodEntryEntity>,
         startDate: LocalDate,
-        endDate: LocalDate
+        endDate: LocalDate,
+        musicActivity: List<DailyListeningCount> = emptyList()
     ): DashboardTimeline {
         require(!endDate.isBefore(startDate)) { "Dashboard timeline end date must not precede its start date." }
 
@@ -30,6 +33,13 @@ object DashboardTimelineEngine {
                 ?: return@mapNotNull null
             if (date.isBefore(startDate) || date.isAfter(endDate)) return@mapNotNull null
             date to entry
+        }.groupBy({ it.first }, { it.second })
+
+        val musicByDay = musicActivity.mapNotNull { activity ->
+            val date = runCatching { LocalDate.parse(activity.day) }.getOrNull()
+                ?: return@mapNotNull null
+            if (date.isBefore(startDate) || date.isAfter(endDate)) return@mapNotNull null
+            date to activity.eventCount
         }.groupBy({ it.first }, { it.second })
 
         val dayCount = ChronoUnit.DAYS.between(startDate, endDate).toInt() + 1
@@ -45,7 +55,8 @@ object DashboardTimelineEngine {
                 date = date,
                 mood = mean { it.mood },
                 energy = mean { it.energy },
-                stress = mean { it.stress }
+                stress = mean { it.stress },
+                musicEventCount = musicByDay[date]?.sum()
             )
         }
         return DashboardTimeline(startDate, endDate, days)

@@ -191,6 +191,29 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
         else musicPeriodEnd.minusDays((musicPeriodDays - 1).toLong()).toString()
     }
     val musicPeriodEndDate = remember(musicPeriodEnd) { musicPeriodEnd.toString() }
+    var dashboardTimelinePeriodDays by rememberSaveable { mutableIntStateOf(30) }
+    val dashboardTimelineEndDate = LocalDate.now()
+    val dashboardTimelineStartDate = remember(dashboardTimelinePeriodDays, dashboardTimelineEndDate) {
+        dashboardTimelineEndDate.minusDays((dashboardTimelinePeriodDays - 1).toLong())
+    }
+    val dashboardMusicActivity by listeningDao.observeDailyActivityForPeriod(
+        dashboardTimelineStartDate.toString(),
+        dashboardTimelineEndDate.toString(),
+        dashboardTimelinePeriodDays
+    ).collectAsState(initial = emptyList())
+    val dashboardTimeline = remember(
+        entries,
+        dashboardMusicActivity,
+        dashboardTimelineStartDate,
+        dashboardTimelineEndDate
+    ) {
+        DashboardTimelineEngine.build(
+            entries = entries,
+            startDate = dashboardTimelineStartDate,
+            endDate = dashboardTimelineEndDate,
+            musicActivity = dashboardMusicActivity
+        )
+    }
     val musicOverview by listeningDao.observeOverviewForPeriod(
         musicPeriodStartDate,
         musicPeriodEndDate
@@ -475,7 +498,18 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
                 .padding(WindowInsets.navigationBars.asPaddingValues())
         ) {
             when (selectedTab) {
-                0 -> HomeScreen(entries, insights, listeningCount, batches.firstOrNull(), yandexState, latestYandexSync) { selectedTab = 5 }
+                0 -> HomeScreen(
+                    entries = entries,
+                    insights = insights,
+                    listeningCount = listeningCount,
+                    latestBatch = batches.firstOrNull(),
+                    yandexState = yandexState,
+                    latestYandexSync = latestYandexSync,
+                    dashboardTimeline = dashboardTimeline,
+                    timelinePeriodDays = dashboardTimelinePeriodDays,
+                    onTimelinePeriodChange = { dashboardTimelinePeriodDays = it },
+                    onImportClick = { selectedTab = 5 }
+                )
                 1 -> MusicScreen(
                     overview = musicOverview, events = musicEvents, totalCount = listeningCount,
                     topArtists = topArtists, topTracks = topTracks,
@@ -793,6 +827,9 @@ private fun HomeScreen(
     latestBatch: com.mindsictrakcer.app.data.db.ImportBatchEntity?,
     yandexState: YandexConnectionState,
     latestYandexSync: com.mindsictrakcer.app.data.db.SyncHistoryEntity?,
+    dashboardTimeline: com.mindsictrakcer.app.domain.analytics.DashboardTimeline,
+    timelinePeriodDays: Int,
+    onTimelinePeriodChange: (Int) -> Unit,
     onImportClick: () -> Unit
 ) {
     val context = LocalContext.current
@@ -802,15 +839,6 @@ private fun HomeScreen(
         initial = DashboardWidgetConfig.DEFAULTS
     )
     var showDashboardEditor by rememberSaveable { mutableStateOf(false) }
-    var timelinePeriodDays by rememberSaveable { mutableIntStateOf(30) }
-    val dashboardTimeline = remember(entries, timelinePeriodDays) {
-        val endDate = LocalDate.now()
-        DashboardTimelineEngine.build(
-            entries = entries,
-            startDate = endDate.minusDays(timelinePeriodDays - 1L),
-            endDate = endDate
-        )
-    }
     val latest = entries.firstOrNull()
 
     LazyColumn(
@@ -861,7 +889,7 @@ private fun HomeScreen(
                     DashboardTimelineCard(
                         timeline = dashboardTimeline,
                         periodDays = timelinePeriodDays,
-                        onPeriodChange = { timelinePeriodDays = it }
+                        onPeriodChange = onTimelinePeriodChange
                     )
                 }
                 DashboardWidget.LATEST_ENTRY -> {
@@ -994,8 +1022,9 @@ private fun DashboardTimelineCard(
             DashboardMetricTimeline("Настроение", timeline.days.map { it.date to it.mood })
             DashboardMetricTimeline("Энергия", timeline.days.map { it.date to it.energy })
             DashboardMetricTimeline("Стресс", timeline.days.map { it.date to it.stress })
+            DashboardMetricTimeline("Музыкальные события", timeline.days.map { it.date to it.musicEventCount?.toDouble() })
             Text(
-                "Показаны средние значения за календарный день. Пропуски не интерполируются; каждая линия масштабируется по наблюдаемому диапазону своей метрики.",
+                "Показаны средние эмоциональные значения и число музыкальных событий по календарным дням. Пропуски не интерполируются; отсутствие музыкальной даты не считается нулевой активностью. Каждая линия масштабируется по своему наблюдаемому диапазону.",
                 fontSize = 10.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
