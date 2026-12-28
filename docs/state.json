@@ -2,8 +2,8 @@
   "schema_version": 2,
   "updated_at": "2026-12-28T08:42:42Z",
   "branch": "feature/yandex-music-history",
-  "head_sha": "170458c60263ac007fb2ebfcd6eeec49d3eaf50c",
-  "head_sha_semantics": "Snapshot parent SHA observed immediately before the state snapshot commit. This state commit advances branch HEAD once more; state is a snapshot, not live API. Verify live refs/PR/CI on resume.",
+  "head_sha": "f85505201eaa9fe70afe2349f26c9f8befc61dee",
+  "head_sha_semantics": "Snapshot parent SHA observed immediately before the state snapshot commit. This state update advances branch HEAD; state is a snapshot, not live API. Verify live refs/PR/CI on resume.",
   "pull_request": {
     "number": 2,
     "state": "open",
@@ -225,10 +225,8 @@
       "Updated continuity protocol to 1.4.0 with changelog, mandatory stop reporting, and last_report navigation",
       "Created machine-readable stop report and linked it from docs/state.json"
     ],
-    "pending_action": "Wait for run #721 on predecessor SHA f846e558ced6b9ddf78f0ce6079a3e92453fce7a to reach terminal status; final docs-only HEAD does not trigger Android CI. Verify final live PR states without direct PR actions.",
-    "pending_ci_runs": [
-      721
-    ],
+    "pending_action": "Task documentation changes are complete. Android CI runs #721 and #722 on predecessor SHA f846e558ced6b9ddf78f0ce6079a3e92453fce7a completed as cancelled; no run was triggered for final documentation-only HEAD because the workflow path filter excludes docs-only changes. If a build is required, run workflow_dispatch separately with explicit authorization.",
+    "pending_ci_runs": [],
     "approval_required": [
       "Merge PR #6 or any PR; edits outside the authorized allowlist."
     ],
