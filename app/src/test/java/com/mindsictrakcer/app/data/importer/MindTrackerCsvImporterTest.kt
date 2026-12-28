@@ -106,4 +106,151 @@ class MindTrackerCsvImporterTest {
         assertEquals(preview.acceptedRows[0].sourceKey, preview.acceptedRows[1].sourceKey)
     }
 
+    @Test
+    fun unrecognizedHeadersReturnPreviewForManualMappingInsteadOfFailingImport() {
+        val csv = "Logged At,Feeling,Activation,Tension\n2026-02-01T09:10,6,7,3"
+            .toByteArray(Charsets.UTF_8)
+
+        val preview = MindTrackerCsvImporter.parse(csv, "custom.csv")
+
+        assertEquals(1, preview.totalDataRows)
+        assertTrue(preview.acceptedRows.isEmpty())
+        assertTrue(preview.mappingError?.contains("дату и время") == true)
+        assertEquals(listOf("Logged At", "Feeling", "Activation", "Tension"), preview.headers)
+    }
+
+    @Test
+    fun mapsArbitraryColumnsAfterUserSelection() {
+        val csv = "Logged At,Feeling,Activation,Tension\n2026-02-01T09:10,6,7,3"
+            .toByteArray(Charsets.UTF_8)
+        val mapping = CsvColumnMapping(
+            dateTimeIndex = 0,
+            moodIndex = 1,
+            energyIndex = 2,
+            stressIndex = 3
+        )
+
+        val preview = MindTrackerCsvImporter.parse(csv, "custom.csv", mapping)
+
+        assertEquals(null, preview.mappingError)
+        assertEquals(1, preview.acceptedRows.size)
+        val row = preview.acceptedRows.single()
+        assertEquals("2026-02-01T09:10", row.occurredAtLocal.toString())
+        assertEquals(6.0, row.mood!!, 0.0)
+        assertEquals(7.0, row.energy!!, 0.0)
+        assertEquals(3.0, row.stress!!, 0.0)
+    }
+
+    @Test
+    fun duplicateAutomaticHeadersRequireManualDisambiguation() {
+        val csv = "Date,Time,Mood,Energy,Energy,Stress\n01.02.2026,09:10,4,5,6,2"
+            .toByteArray(Charsets.UTF_8)
+
+        val preview = MindTrackerCsvImporter.parse(csv, "ambiguous.csv")
+
+        assertTrue(preview.mappingError?.contains("энергия") == true)
+        assertTrue(preview.acceptedRows.isEmpty())
+        assertEquals(null, preview.columnMapping.energyIndex)
+        assertEquals(2, preview.columnMapping.moodIndex)
+        assertEquals(5, preview.columnMapping.stressIndex)
+
+        val selected = preview.columnMapping.copy(energyIndex = 4)
+        val mapped = MindTrackerCsvImporter.parse(csv, "ambiguous.csv", selected)
+        assertEquals(null, mapped.mappingError)
+        assertEquals(6.0, mapped.acceptedRows.single().energy!!, 0.0)
+    }
+
+    @Test
+    fun rejectsReusingOneColumnForMultipleFields() {
+        val csv = "When,Score,Other\n2026-02-01T09:10,6,3"
+            .toByteArray(Charsets.UTF_8)
+        val mapping = CsvColumnMapping(dateTimeIndex = 0, moodIndex = 1, energyIndex = 1)
+
+        val preview = MindTrackerCsvImporter.parse(csv, "invalid-map.csv", mapping)
+
+        assertTrue(preview.mappingError?.contains("нескольким полям") == true)
+        assertTrue(preview.acceptedRows.isEmpty())
+    }
+
+    @Test
+    fun offsetlessCsvKeepsWallClockTimeAcrossDstGapAndOverlap() {
+        val csv = """
+            Дата,Время,Энергия,Стресс,Настроение
+            30.03.2025,02:30,5,2,4
+            26.10.2025,02:30,6,3,5
+        """.trimIndent().toByteArray(Charsets.UTF_8)
+
+        val preview = MindTrackerCsvImporter.parse(csv, "dst-local-time.csv")
+
+        // CSV has no UTC offset. The imported wall-clock value must not be silently
+        // shifted or resolved to an arbitrary instant in the device's current zone.
+        assertEquals("2025-03-30T02:30", preview.acceptedRows[0].occurredAtLocal.toString())
+        assertEquals("2025-10-26T02:30", preview.acceptedRows[1].occurredAtLocal.toString())
+    }
+
+
+    @Test
+    fun supportsUtf8WithAndWithoutBom() {
+        val text = "Дата,Время,Энергия,Стресс,Настроение\n01.02.2026,09:10,5,2,4"
+        val plain = MindTrackerCsvImporter.parse(text.toByteArray(Charsets.UTF_8), "utf8.csv")
+        val withBom = MindTrackerCsvImporter.parse(
+            byteArrayOf(0xEF.toByte(), 0xBB.toByte(), 0xBF.toByte()) + text.toByteArray(Charsets.UTF_8),
+            "utf8-bom.csv"
+        )
+
+        assertEquals(1, plain.acceptedRows.size)
+        assertEquals(1, withBom.acceptedRows.size)
+        assertEquals(plain.acceptedRows.single().sourceKey, withBom.acceptedRows.single().sourceKey)
+        assertEquals("Дата", withBom.headers.first())
+    }
+
+    @Test
+    fun supportsUtf16BeCsvWithBom() {
+        val text = "Дата,Время,Энергия,Стресс,Настроение\n01.02.2026,09:10,5,2,4"
+        val bytes = byteArrayOf(0xFE.toByte(), 0xFF.toByte()) + text.toByteArray(Charsets.UTF_16BE)
+
+        val preview = MindTrackerCsvImporter.parse(bytes, "utf16be.csv")
+
+        assertEquals(1, preview.acceptedRows.size)
+        assertEquals(5.0, preview.acceptedRows.single().energy!!, 0.0)
+        assertEquals("Дата", preview.headers.first())
+    }
+
+    @Test
+    fun fallsBackToWindows1251ForCyrillicCsv() {
+        val text = "Дата,Время,Энергия,Стресс,Настроение,Заметка\n01.02.2026,09:10,5,2,4,самочувствие"
+        val bytes = text.toByteArray(java.nio.charset.Charset.forName("windows-1251"))
+
+        val preview = MindTrackerCsvImporter.parse(bytes, "windows-1251.csv")
+
+        assertEquals(1, preview.acceptedRows.size)
+        assertEquals("Заметка", preview.headers.last())
+        assertEquals(4.0, preview.acceptedRows.single().mood!!, 0.0)
+    }
+
+    @Test
+    fun supportsTabDelimiterAndQuotedTabInsideNonTargetField() {
+        val csv = "Дата\tВремя\tЭнергия\tСтресс\tНастроение\tЗаметка\n" +
+            "01.02.2026\t09:10\t5\t2\t4\t\"текст\tс табуляцией\""
+
+        val preview = MindTrackerCsvImporter.parse(csv.toByteArray(Charsets.UTF_8), "tab.csv")
+
+        assertEquals('\t', preview.delimiter)
+        assertEquals(1, preview.acceptedRows.size)
+        assertEquals(4.0, preview.acceptedRows.single().mood!!, 0.0)
+    }
+
+    @Test
+    fun preservesQuotedDelimiterAndEscapedQuotesWithoutImportingNote() {
+        val note = "\"" + "текст, с запятой и " + "\"\"" + "кавычками" + "\"\"\""
+        val csv = "Дата,Время,Энергия,Стресс,Настроение,Заметка\n" +
+            "01.02.2026,09:10,5,2,4," + note
+
+        val preview = MindTrackerCsvImporter.parse(csv.toByteArray(Charsets.UTF_8), "quoted.csv")
+
+        assertEquals(1, preview.acceptedRows.size)
+        assertEquals(5.0, preview.acceptedRows.single().energy!!, 0.0)
+        assertEquals(6, preview.headers.size)
+    }
+
 }

@@ -7,6 +7,21 @@ import org.junit.Test
 
 class DescriptiveAnalyticsTest {
     @Test
+    fun countsDistinctCalendarDaysWithAtLeastOneFiniteObservation() {
+        val entries = listOf(
+            entry("same-day-a", 6.0, null, null, "2026-01-01T09:00"),
+            entry("same-day-b", null, 5.0, null, "2026-01-01T20:00"),
+            entry("second-day", null, null, 3.0, "2026-01-02T12:00"),
+            entry("no-values", null, null, null, "2026-01-03T12:00"),
+            entry("invalid-date", 2.0, null, null, "not-a-date"),
+            entry("non-finite", Double.NaN, null, null, "2026-01-04T12:00")
+        )
+
+        assertEquals(2, DescriptiveAnalytics.observedDayCount(entries))
+        assertEquals(3, DescriptiveAnalytics.MINIMUM_ANALYSIS_DAYS)
+    }
+
+    @Test
     fun calculatesMeanMedianAndObservedBoundsIgnoringNulls() {
         val entries = listOf(
             entry("a", mood = 6.0, energy = 5.0, stress = null),
@@ -50,10 +65,10 @@ class DescriptiveAnalyticsTest {
         assertNull(result.mood.changeFromPreviousSeven)
     }
 
-    private fun entry(id: String, mood: Double?, energy: Double?, stress: Double?) = MoodEntryEntity(
+    private fun entry(id: String, mood: Double?, energy: Double?, stress: Double?, occurredAtLocal: String = "2026-01-01T09:00") = MoodEntryEntity(
         id = id,
         sourceKey = id,
-        occurredAtLocal = "2026-01-01T09:00",
+        occurredAtLocal = occurredAtLocal,
         timeZoneId = "UTC",
         mood = mood,
         energy = energy,

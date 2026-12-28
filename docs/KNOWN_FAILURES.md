@@ -1,0 +1,104 @@
+# Known failures, cancellations and validation gaps
+
+Last reviewed: 2026-12-28
+
+This register separates confirmed build failures from cancelled runs, tool/API failures and work that has not yet been validated. It intentionally does not invent stderr excerpts.
+
+## Resolved instrumentation-test failure — backup destination URI
+
+| Run | Source SHA | Event | Terminal result | Evidence |
+|---|---|---|---|---|
+| [#522](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52066280028) | `fadd5fe6d475f0014a714caa1f05aac09a445a5c` | push | failure | SQLite migration instrumentation step failed in the backup round-trip test. |
+| [#523](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52066284090) | `fadd5fe6d475f0014a714caa1f05aac09a445a5c` | pull_request | failure | Job `160990515220`, step `Run SQLite migration instrumentation tests`. |
+
+Exact assertion from the PR job log:
+
+```
+java.lang.AssertionError: Export did not create the provider backup file: /data/user/0/com.mindsictrakcer.app.test/cache/mindsic-backup-instrumentation.zip
+```
+
+Cause: the test asserted that the archive existed under the instrumentation APK's cache directory. Export writes through a destination content URI; the provider owns its cache context, so the test inspected the wrong app-private path. This was a test-environment assumption, not evidence that the production export algorithm failed.
+
+Correction: commit `2950037f0c60615dd3c4970047d97e084f99dc7f` changed the test to read the exported bytes through `ContentResolver.openInputStream(backupUri)` and delete the test archive through the provider URI. Push Run #526 and PR Run #527 passed on `53d76f4f80ba857c0da24d138ab03c989308db9d`. Runs #530/#531 passed the strengthened tamper-rejection and CSV Room round-trip tests on application source SHA `660f398b2ac765541679583a33e473a1524c6566`; latest repository-level confirmation is Runs #534/#535 on documentation-only SHA `8e72a603d723d493f6f5df9f8f83c521230e2908`.
+
+## Resolved Kotlin compilation failure — marker comparison collection receiver
+
+| Run | Source SHA | Event | Terminal result | Job / step |
+|---|---|---|---|---|
+| [#632](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52156678513) | `168c85e74156e30cbf65049f775b62bc967a5896` | push | failure | Job `161279857515`, step `Run unit tests`; `:app:compileDebugKotlin` failed. |
+| [#633](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52156682764) | `168c85e74156e30cbf65049f775b62bc967a5896` | pull_request | failure | Job `161279871522`, step `Run unit tests`; `:app:compileDebugKotlin` failed. |
+
+Exact compiler excerpt from the job logs:
+
+```
+e: file:///home/runner/work/MindsicTrakcer/MindsicTrakcer/app/src/main/java/com/mindsictrakcer/app/domain/markers/MarkerPeriodComparisonEngine.kt:78:40 Unresolved reference. None of the following candidates is applicable because of a receiver type mismatch:
+fun List<Double>.averageOrNull(): Double?
+e: file:///home/runner/work/MindsicTrakcer/MindsicTrakcer/app/src/main/java/com/mindsictrakcer/app/domain/markers/MarkerPeriodComparisonEngine.kt:79:38 Unresolved reference. None of the following candidates is applicable because of a receiver type mismatch:
+fun List<Double>.averageOrNull(): Double?
+```
+
+Cause: `filterKeys(...).values` is a `Collection<Double>`, while the helper extension accepted only `List<Double>`. This prevented Kotlin compilation before tests could run.
+
+Correction: commit `499783400a2473cabaf6320af93b6852f146aab2` changed the helper receiver to `Collection<Double>`. Verification: push Run #634 and PR Run #635 both passed the complete workflow, including JVM unit tests, Android 36 migration instrumentation, API 28/26 backup/restore instrumentation and Debug APK assembly. This failure is resolved.
+
+## Observed CI cancellations
+
+| Run | Source SHA | Event | Terminal result | Evidence / interpretation |
+|---|---|---|---|---|
+| [#455](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52014797615) | `c0a2a64b91591f946c8e4af6ee5d5896e3d3cd74` | pull_request | cancelled | Run ended as cancelled; no build-failure stderr is recorded in the available run metadata. |
+| [#456](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52014808123) | `49e791a63da44637bd7842c743d0e67db0a196ad` | pull_request | cancelled | Run ended as cancelled; do not classify as a failed compilation. |
+| [#457](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52014813532) | `49e791a63da44637bd7842c743d0e67db0a196ad` | pull_request | cancelled | Run ended as cancelled; do not classify as a failed compilation. |
+| [#528](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52068263592) | `26cf813ae7676a5d0b58c23b54757c30ba88e8c3` | push | cancelled | Superseded by newer source commit `660f398b2ac765541679583a33e473a1524c6566`; not a build failure. |
+| [#529](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52068271387) | `26cf813ae7676a5d0b58c23b54757c30ba88e8c3` | pull_request | cancelled | Superseded by newer source commit `660f398b2ac765541679583a33e473a1524c6566`; not a build failure. |
+| [#532](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52069760380) | `af844fa96855ac31daa92a5fffc7d61d1aa230cd` | push | cancelled | Superseded by documentation-only commit `8e72a603d723d493f6f5df9f8f83c521230e2908`; not a build failure. |
+| [#533](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52069765297) | `af844fa96855ac31daa92a5fffc7d61d1aa230cd` | pull_request | cancelled | Superseded by documentation-only commit `8e72a603d723d493f6f5df9f8f83c521230e2908`; not a build failure. |
+
+The workflow declares `concurrency.cancel-in-progress: true`. That setting can cancel an earlier run when a newer run in the same concurrency group starts. The metadata is consistent with superseded runs, but the exact cancellation actor/reason and stderr are not asserted here.
+
+## Current successful comparison
+
+For repository SHA `8e72a603d723d493f6f5df9f8f83c521230e2908` (documentation-only follow-up; application source unchanged from `660f398b2ac765541679583a33e473a1524c6566`), [push run #534](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52069856602) and [PR run #535](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52069861065) both completed successfully. Both passed AAR metadata validation, AndroidX/Compose audit, JVM unit tests, Android 36 emulator instrumentation (3 tests), Debug APK assembly and artifact upload; the push run also published the direct beta APK. See [BUILD.md](BUILD.md).
+
+## Known validation gaps (not CI failures)
+
+- No Gradle Wrapper is present; local reproducibility requires a separately installed Gradle 8.13/JDK 17/Android SDK 36.
+- Real SQLite migration instrumentation is now passing; full Room v1 schema/identity-hash validation and exported schema snapshots remain outstanding.
+- Android 36 backup export→restore, tamper rejection and interrupted-swap recovery are instrumented; exhaustive crash injection, API 26–28 runtime and cross-device restore remain unverified.
+- Physical installation and behavior on TECNO CAMON 30 / TECNO CL6 with Android 16 are not verified.
+- Yandex history is sourced from an unofficial API; stable event identity, pagination/completeness and exact playback timestamps are not guaranteed.
+- JVM CSV parser fixtures and an Android in-memory Room import/re-import/correction integration test are evidenced; physical SAF/file-backed import interaction remains unverified. See [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md).
+
+## Logging rule for future failures
+
+When a genuine failed job occurs, add a dated entry with:
+- exact branch and commit SHA;
+- workflow/run/job/step IDs and URL;
+- runner/toolchain versions;
+- exact stderr excerpt or log link (do not paraphrase inside quotation marks);
+- expected versus observed behavior;
+- attempted fix and its result;
+- terminal status after retry.
+
+If logs are unavailable, state that explicitly. Never invent an error message, root cause, environment value or attempted fix.
+
+## Open audit risks — 2026-12-28
+
+### CSV source-file identity ambiguity — P1, unresolved
+
+MoodImportRepository resolves a possible correction using the import batch display filename, source row number and matching local timestamp. A filename is not a unique file identity. Two distinct CSV documents with the same basename and matching row/timestamp can be treated as the same observation, allowing a changed fingerprint to update the earlier row. The existing unique source_key conflict guard protects a different case (the corrected fingerprint already belongs to another row); it does not establish source-file identity. No production data-loss incident was reproduced in this audit. A robust correction requires a stable file identity that survives legitimate row corrections and re-imports, likely a Room schema/persistence-contract change. Do not claim this is fixed until that design and migration are approved and tested.
+
+### Yandex history identity and completeness — source limitation
+
+The unofficial API response does not establish an immutable play-event identifier, exact playback timestamp, or complete pagination signal. Local occurrence-derived IDs are deterministic for a stable response composition but are not upstream IDs. hasMore = null must remain unknown; the app must not claim complete history or infer exact event times. No synthetic event, track duration-as-play-duration or fabricated timestamp may be added.
+
+### Large-dataset performance — P1 validation gap
+
+Mood entries, markers, insights, reports, rules, experiments and import batches include collection-wide observeAll() subscriptions in the app orchestration. Music history is page-based (50 rows), but no large-database benchmark or measured memory/latency regression is available. This is a scaling risk, not a reproduced crash. Any Paging/aggregate-query redesign should be separately scoped and preserve current analytics semantics.
+
+### UI integration scope
+
+At the last recorded comparison, the UI redesign branch was substantially behind and 3 commits ahead; verify the live compare before any integration. It has overlapping changes in MindsicApp.kt and MusicScreen.kt. Only compatible navigation/theme code was ported. Remaining screen modules are deferred for incremental adaptation; they are not treated as merged or validated on the current functional branch.
+
+### Historical candidate CI — superseded
+
+PR Run #688 was recorded while source candidate `ab627dcad711c1417393cdc251f3e2a96d41768f` was still running. That note is historical and must not be read as the current CI state. The later application/source revision `06dcae0d88ab443a1fc34d758a437cc894f9b62f` passed Runs #696/#697. Repository HEAD at that verification, `3ba56e4d3a794b16a3b77ff5551291e09e8639c8`, passed PR Runs [#739](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52271997288) and [#740](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52272000737); both build jobs passed all required audit, unit-test, instrumentation, Debug APK assembly and artifact-upload steps. Their publish jobs were skipped because they were pull_request events. Physical-device validation remains outstanding.

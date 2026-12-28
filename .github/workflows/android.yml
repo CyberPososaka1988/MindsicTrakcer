@@ -1,14 +1,37 @@
-
 name: MindsicTrakcer Android Build
 
 on:
   workflow_dispatch:
   push:
-    branches: [ "main" ]
+    branches:
+      - main
+      - fix/androidx-api36-aar-metadata
+      - feature/yandex-music-history
+      - beta/artist-mood-exploration
+    paths-ignore:
+      - 'AGENTS.md'
+      - '**.md'
+      - 'docs/**'
+  pull_request:
+    branches:
+      - main
+      - fix/androidx-api36-aar-metadata
+    paths-ignore:
+      - 'AGENTS.md'
+      - '**.md'
+      - 'docs/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mindsic-android-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
 
     steps:
       - name: Checkout source
@@ -20,10 +43,11 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Set up Gradle
+      - name: Set up Gradle 8.13
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.13'
+
       - name: Setup Android SDK
         uses: android-actions/setup-android@v4
         with:
@@ -31,14 +55,132 @@ jobs:
           log-accepted-android-sdk-licenses: false
 
       - name: Install Android SDK 36
-        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0" "platform-tools"
 
-      - name: Build debug APK
-        run: gradle :app:assembleDebug
+      - name: Verify AAR metadata
+        id: aar-metadata
+        shell: bash
+        run: |
+          mkdir -p build/ci-audit
+          set -o pipefail
+          gradle --no-daemon --stacktrace --console=plain \
+            :app:checkDebugAarMetadata \
+            2>&1 | tee build/ci-audit/checkDebugAarMetadata.log
+
+      - name: Audit resolved AndroidX and Compose versions
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p build/ci-audit
+          set +e
+
+          for configuration in debugCompileClasspath debugRuntimeClasspath; do
+            gradle --no-daemon --console=plain \
+              :app:dependencies --configuration "$configuration" \
+              > "build/ci-audit/${configuration}.txt" 2>&1
+          done
+
+          set -e
+          python3 .github/scripts/audit_androidx_graph.py build/ci-audit
+
+      - name: Run unit tests
+        run: gradle --no-daemon --stacktrace --console=plain :app:testDebugUnitTest
+
+      - name: Enable KVM for Android emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Run SQLite migration instrumentation tests (API 36)
+        uses: ReactiveCircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          script: gradle --no-daemon --stacktrace --console=plain :app:connectedDebugAndroidTest
+
+      - name: Run backup/restore instrumentation tests (API 28 legacy WAL snapshot)
+        uses: ReactiveCircus/android-emulator-runner@v2
+        with:
+          api-level: 28
+          target: default
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          script: gradle --no-daemon --stacktrace --console=plain :app:connectedDebugAndroidTest
+
+      - name: Run backup/restore instrumentation tests (API 26 legacy WAL snapshot)
+        uses: ReactiveCircus/android-emulator-runner@v2
+        with:
+          api-level: 26
+          target: default
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          script: gradle --no-daemon --stacktrace --console=plain :app:connectedDebugAndroidTest
+
+      - name: Build Debug APK
+        id: build-debug
+        run: gradle --no-daemon --stacktrace --console=plain :app:assembleDebug
+
+      - name: Upload diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: MindsicTrakcer-build-diagnostics
+          path: |
+            build/ci-audit/
+            app/build/reports/androidTests/connected/
+            app/build/outputs/androidTest-results/connected/
+            app/build/reports/tests/
+          if-no-files-found: warn
+          retention-days: 14
 
       - name: Upload APK
+        if: ${{ success() && steps.build-debug.outcome == 'success' }}
         uses: actions/upload-artifact@v4
         with:
           name: MindsicTrakcer-debug
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
+          retention-days: 14
+
+
+  publish-beta-apk:
+    name: Publish direct beta APK
+    if: ${{ github.event_name == 'push' && (github.ref == 'refs/heads/feature/yandex-music-history' || github.ref == 'refs/heads/beta/artist-mood-exploration') }}
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+
+    steps:
+      - name: Download the APK built by this workflow run
+        uses: actions/download-artifact@v4
+        with:
+          name: MindsicTrakcer-debug
+          path: artifacts
+
+      - name: Publish raw APK as a versioned prerelease asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk="$(find artifacts -type f -name '*.apk' -print -quit)"
+          if [[ -z "$apk" ]]; then
+            echo "Debug APK artifact does not contain an APK file." >&2
+            exit 1
+          fi
+          short_sha="${GITHUB_SHA:0:12}"
+          tag="beta-${short_sha}"
+          gh release create "$tag" "$apk" \
+            --target "$GITHUB_SHA" \
+            --title "Mindsic Tracker Beta ${short_sha}" \
+            --notes "Debug APK built by GitHub Actions from commit ${GITHUB_SHA}. This is a debug build, not a signed production release." \
+            --prerelease \
+            --repo CyberPososaka1988/MindsicTrakcer
