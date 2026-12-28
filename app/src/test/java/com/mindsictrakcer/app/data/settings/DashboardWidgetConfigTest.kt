@@ -17,6 +17,14 @@ class DashboardWidgetConfigTest {
     }
 
     @Test
+    fun previouslySavedDashboardSelectionDoesNotAutoEnableNewWidgets() {
+        assertEquals(
+            listOf(DashboardWidget.WELCOME, DashboardWidget.SUMMARY),
+            DashboardWidgetConfig.decode("welcome,summary")
+        )
+    }
+
+    @Test
     fun codecPreservesUserOrderAndEnabledWidgets() {
         val selected = listOf(
             DashboardWidget.SOURCES,

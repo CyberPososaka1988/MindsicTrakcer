@@ -912,6 +912,9 @@ private fun HomeScreen(
                                     Text(insight.title, fontWeight = FontWeight.Medium, fontSize = 13.sp)
                                     Text("${insight.periodStart ?: "—"} — ${insight.periodEnd ?: "—"} · n=${insight.sampleSize}", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     Text(insight.description, fontSize = 12.sp)
+                                    insight.limitations?.takeIf { it.isNotBlank() }?.let {
+                                        Text(it, fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
                                 }
                             }
                             Text("Наблюдения описывают личные данные и не устанавливают причинность.", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -1377,7 +1380,7 @@ private fun RecordsCalendarView(
                         }
                     }
                     Text(
-                        "Число под датой — количество записей, меток и событий музыкальной истории.",
+                        "Число под датой — количество записей, меток и музыкальных событий; ✦ отмечает дни активных наблюдений.",
                         fontSize = 10.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
