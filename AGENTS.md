@@ -22,12 +22,12 @@ Require explicit user approval before:
 
 Read-only inspection needed to understand an authorized task is allowed, but it does not grant permission to modify inspected files. When an action falls outside the authorized scope, continue with independent in-scope work if possible and report the approval gate precisely.
 
-## Before making changes, read
-1. `docs/state.json` for the last recorded state; verify live branch/PR/CI state before relying on it.
-2. `docs/DEVELOPMENT_CONTINUITY_PROTOCOL.md` for the single normative workflow.
-3. Only the technical specification, implementation status, data model, ADR or audit document relevant to the current task.
+## Session startup and selective report reading
+- At the start of every session, read only `docs/state.json`; then verify live branch, PR and CI state before relying on the snapshot.
+- Read `docs/agent_runs/*` only for the exact path named by `last_report` in `docs/state.json`. Never enumerate or bulk-read stop reports.
+- Read other normative or technical files only when needed for the current authorized task; do not bulk-load audit history.
 
-Do not read every audit and specification document by default. A state snapshot is a starting point, not a substitute for live GitHub evidence.
+A state snapshot is a starting point, not a substitute for live GitHub evidence.
 
 ## Non-negotiable workflow
 - Follow the verify → inspect → fix → re-run → document cycle in `docs/DEVELOPMENT_CONTINUITY_PROTOCOL.md`.
@@ -59,4 +59,6 @@ Autonomy applies only while the agent has an active execution opportunity and th
 - A temporary API/tool error is a recovery event: preserve confirmed identifiers, use a safe alternate read endpoint or retry after conditions change, and continue. Never repeat an uncertain write without reading its target state first.
 - Use the existing state snapshot and implementation-status document for handoff; do not create a parallel backlog. Record one concrete pending action and its evidence.
 - Stop only for TASK_COMPLETE, REAL_BLOCKER, AUTHORIZATION_REQUIRED, EXPLICIT_PAUSE or SESSION_LIMIT as defined in the continuity protocol. POLICY is a process defect, never a legitimate stop reason.
+- Before ending any work turn, create `docs/agent_runs/stop_<UTC-ISO>.json` from `docs/agent_runs/REPORT_TEMPLATE.json` and update `docs/state.json` with its exact path in `last_report`. If either write is not complete, the turn must not be treated as finished; preserve the blocker and continue when tools are available.
+- Do not paste the stop report into chat. The only chat line identifying it is: `Stop report: docs/agent_runs/stop_<...>.json`.
 - Documentation rules cannot create a background runner. Do not claim autonomous execution after the active session or its tools have ended.
