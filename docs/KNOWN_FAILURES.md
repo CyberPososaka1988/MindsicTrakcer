@@ -97,7 +97,7 @@ Mood entries, markers, insights, reports, rules, experiments and import batches 
 
 ### UI integration scope
 
-At functional repository HEAD `3ba56e4d3a794b16a3b77ff5551291e09e8639c8`, the UI redesign branch is 86 commits behind and 3 commits ahead. It has overlapping changes in MindsicApp.kt and MusicScreen.kt. Only compatible navigation/theme code was ported. Remaining screen modules are deferred for incremental adaptation; they are not treated as merged or validated on the current functional branch.
+At functional repository HEAD `3ba56e4d3a794b16a3b77ff5551291e09e8639c8`, the UI redesign branch is 91 commits behind and 3 commits ahead. It has overlapping changes in MindsicApp.kt and MusicScreen.kt. Only compatible navigation/theme code was ported. Remaining screen modules are deferred for incremental adaptation; they are not treated as merged or validated on the current functional branch.
 
 ### Historical candidate CI — superseded
 
