@@ -514,7 +514,7 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
                     dashboardTimeline = dashboardTimeline,
                     timelinePeriodDays = dashboardTimelinePeriodDays,
                     onTimelinePeriodChange = { dashboardTimelinePeriodDays = it },
-                    onImportClick = { nav.open(Page.SETTINGS) }
+                    onImportClick = { importPicker.launch(arrayOf("text/*", "application/vnd.ms-excel", "application/octet-stream")) }
                 )
                 Page.MUSIC -> MusicScreen(
                     overview = musicOverview, events = musicEvents, totalCount = listeningCount,
