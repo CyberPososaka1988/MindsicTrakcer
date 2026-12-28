@@ -7,10 +7,18 @@ on:
       - main
       - fix/androidx-api36-aar-metadata
       - feature/yandex-music-history
+    paths-ignore:
+      - 'AGENTS.md'
+      - '**.md'
+      - 'docs/**'
   pull_request:
     branches:
       - main
       - fix/androidx-api36-aar-metadata
+    paths-ignore:
+      - 'AGENTS.md'
+      - '**.md'
+      - 'docs/**'
 
 permissions:
   contents: read

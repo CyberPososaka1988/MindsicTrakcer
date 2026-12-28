@@ -47,3 +47,16 @@ Make the smallest compatible change that advances the original specification. Do
 
 ## Session and context continuity
 Autonomy applies only while the agent has an active execution opportunity and the required tools and permissions are available. Do not claim to run in the background, survive a terminated session, or resume automatically unless the platform explicitly provides that capability. Before a session ends or execution becomes unavailable, preserve a concise handoff in an authorized existing status document: branch and HEAD SHA, PR state, completed work, verification evidence, unresolved items, blockers, prohibited actions, and the next concrete operation. On resumption, re-read the handoff and verify the live repository state before acting; never assume that the prior state is unchanged.
+
+
+## Execution terminal gate
+
+- Treat the task as an execution loop, not a sequence of isolated replies. After each completed step, update the acceptance checklist and continue with the next available, authorized action.
+- Do not end a turn because an intermediate report was written, a commit was created, CI was started, or one check passed.
+- Before stopping, verify that every acceptance criterion is either completed with evidence or blocked by a specific external dependency, missing authority, explicit user pause, or actual session/tool limit.
+- If CI is queued or running, continue independent in-scope work. If no safe independent work remains, wait for a terminal result while execution remains available; then inspect jobs, steps and artifacts for the exact SHA.
+- Treat cancelled runs for superseded SHAs as superseded, not as build failures. Verify the newest relevant SHA instead of retrying obsolete runs.
+- A temporary API/tool error is a recovery event: preserve confirmed identifiers, use a safe alternate read endpoint or retry after conditions change, and continue. Never repeat an uncertain write without reading its target state first.
+- Use the existing state snapshot and implementation-status document for handoff; do not create a parallel backlog. Record one concrete pending action and its evidence.
+- Stop only for TASK_COMPLETE, REAL_BLOCKER, AUTHORIZATION_REQUIRED, EXPLICIT_PAUSE or SESSION_LIMIT as defined in the continuity protocol. POLICY is a process defect, never a legitimate stop reason.
+- Documentation rules cannot create a background runner. Do not claim autonomous execution after the active session or its tools have ended.
