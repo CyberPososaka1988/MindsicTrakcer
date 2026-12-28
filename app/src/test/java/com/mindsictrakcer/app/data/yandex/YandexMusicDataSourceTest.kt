@@ -22,6 +22,8 @@ class YandexMusicDataSourceTest {
         assertNull(event.exactPlayedAtEpochMs)
         assertEquals(180_000L, event.trackDurationMs)
         assertEquals("Artist", event.artists.single())
+        assertEquals("Album", event.albumTitle)
+        assertEquals("rock", event.genre)
         assertNull(page.hasMore)
         assertEquals(0, page.unresolvedTrackCount)
         assertTrue(page.sourceDescription.contains("полнота истории не подтверждена"))
@@ -60,9 +62,44 @@ class YandexMusicDataSourceTest {
         assertEquals(0, page.unresolvedTrackCount)
         assertEquals(listOf("Example track", "Example track"), page.tracks.map { it.title })
         assertEquals(listOf("42", "42"), page.tracks.map { it.trackId })
+        assertEquals("Album", page.tracks.first().albumTitle)
+        assertEquals("rock", page.tracks.first().genre)
         assertNotEquals(page.tracks[0].eventId, page.tracks[1].eventId)
         assertEquals(TimePrecision.DAY_ONLY, page.tracks.first().timePrecision)
         assertNull(page.tracks.first().exactPlayedAtEpochMs)
+    }
+
+    @Test
+    fun eventIdentityIncludesHistoryDateForTheSameTrack() {
+        val first = source.parseHistory(history("2026-12-26", track())).tracks.single()
+        val second = source.parseHistory(history("2026-12-27", track())).tracks.single()
+
+        assertNotEquals(first.eventId, second.eventId)
+    }
+
+    @Test
+    fun parsesSnakeCaseHistoryEnvelopeAndTrackFields() {
+        val item = JSONObject()
+            .put("type", "track")
+            .put(
+                "data",
+                JSONObject()
+                    .put("item_id", itemId())
+                    .put("full_model", fullModel())
+            )
+        val group = JSONObject().put("tracks", JSONArray().put(item))
+        val tab = JSONObject()
+            .put("date", "2026-12-26")
+            .put("items", JSONArray().put(group))
+        val response = JSONObject().put("history_tabs", JSONArray().put(tab))
+
+        val page = source.parseHistory(response)
+
+        assertEquals(1, page.tracks.size)
+        assertEquals("Example track", page.tracks.single().title)
+        assertEquals("Album", page.tracks.single().albumTitle)
+        assertEquals("rock", page.tracks.single().genre)
+        assertEquals("2026-12-26", page.tracks.single().historyDate)
     }
 
     @Test
