@@ -2080,7 +2080,7 @@ private fun BaselineInsightsCard(
 }
 
 @Composable
-private fun ReportsScreen(
+private fun LegacyReportsScreen(
     savedReports: List<SavedReportEntity>,
     onBuildReport: suspend (LocalDate, LocalDate) -> PeriodReport,
     onExportReport: (PeriodReport) -> Unit,
