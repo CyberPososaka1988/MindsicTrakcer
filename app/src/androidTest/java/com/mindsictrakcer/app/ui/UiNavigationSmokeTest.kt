@@ -47,16 +47,32 @@ class UiNavigationSmokeTest {
     }
 
     private fun clickText(text: String) {
-        val node = awaitText(text)
-        assertNotNull("Не найден доступный элемент: $text", node)
-        var target: AccessibilityNodeInfo? = node
-        var clicked = false
-        while (target != null && !clicked) {
-            clicked = target.performAction(AccessibilityNodeInfo.ACTION_CLICK)
-            if (!clicked) target = target.parent
-        }
-        assertTrue("Не удалось нажать элемент или его родителя: $text", clicked)
+        assertNotNull("Не найден доступный элемент: $text", awaitText(text))
+        val root = instrumentation.uiAutomation.rootInActiveWindow
+        assertNotNull("Нет активного окна приложения при нажатии: $text", root)
+        assertTrue("Не удалось нажать ни один элемент с текстом: $text", clickMatchingNode(root!!, text))
         waitForIdle()
+    }
+
+    private fun clickMatchingNode(
+        node: AccessibilityNodeInfo,
+        expected: String
+    ): Boolean {
+        val matches = node.text?.toString()?.contains(expected, ignoreCase = true) == true ||
+            node.contentDescription?.toString()?.contains(expected, ignoreCase = true) == true
+        if (matches) {
+            var target: AccessibilityNodeInfo? = node
+            while (target != null) {
+                if (target.performAction(AccessibilityNodeInfo.ACTION_CLICK)) return true
+                target = target.parent
+            }
+        }
+
+        for (index in 0 until node.childCount) {
+            val child = node.getChild(index) ?: continue
+            if (clickMatchingNode(child, expected)) return true
+        }
+        return false
     }
 
     private fun assertTextVisible(text: String) {
