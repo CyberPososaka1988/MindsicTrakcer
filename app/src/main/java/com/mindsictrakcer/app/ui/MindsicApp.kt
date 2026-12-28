@@ -101,6 +101,7 @@ import com.mindsictrakcer.app.data.settings.SettingsRepository
 import com.mindsictrakcer.app.data.settings.DashboardWidget
 import com.mindsictrakcer.app.data.settings.DashboardWidgetConfig
 import com.mindsictrakcer.app.domain.calendar.RecordsCalendarEngine
+import com.mindsictrakcer.app.domain.calendar.InsightCalendarOverlayEngine
 import com.mindsictrakcer.app.domain.music.MusicEraAnalysis
 import com.mindsictrakcer.app.domain.music.MusicEraEngine
 import com.mindsictrakcer.app.domain.analytics.CrossDomainAnalysis
@@ -502,6 +503,7 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
                 2 -> RecordsScreen(
                     entries = entries,
                     markers = markers,
+                    insights = insights,
                     onLoadMusicEvents = { month ->
                         withContext(Dispatchers.IO) {
                             database.listeningEventDao().getForPeriod(
@@ -984,6 +986,7 @@ private fun DashboardWidgetEditorDialog(
 private fun RecordsScreen(
     entries: List<MoodEntryEntity>,
     markers: List<MarkerEntity>,
+    insights: List<InsightEntity>,
     onLoadMusicEvents: suspend (YearMonth) -> List<ListeningEventEntity>,
     onSaveMarker: suspend (MarkerEntity) -> Unit,
     onDeleteMarker: suspend (String) -> Unit
@@ -1026,7 +1029,7 @@ private fun RecordsScreen(
             }
         }
         if (calendarMode) {
-            RecordsCalendarView(entries, markers, onLoadMusicEvents)
+            RecordsCalendarView(entries, markers, insights, onLoadMusicEvents)
         } else {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
@@ -1212,6 +1215,7 @@ private fun RecordsScreen(
 private fun RecordsCalendarView(
     entries: List<MoodEntryEntity>,
     markers: List<MarkerEntity>,
+    insights: List<InsightEntity>,
     onLoadMusicEvents: suspend (YearMonth) -> List<ListeningEventEntity>
 ) {
     val scope = rememberCoroutineScope()
@@ -1247,8 +1251,10 @@ private fun RecordsCalendarView(
         RecordsCalendarEngine.buildMonth(month, entries, markers, monthEvents)
     }
     val summaryByDate = remember(summaries) { summaries.associateBy { it.date } }
+    val insightCountByDate = remember(month, insights) { InsightCalendarOverlayEngine.countsByDate(insights, month) }
     val selectedDay = runCatching { LocalDate.parse(selectedDayText) }.getOrDefault(month.atDay(1))
     val selectedSummary = summaryByDate[selectedDay]
+    val dayInsights = remember(insights, selectedDay) { InsightCalendarOverlayEngine.forDate(insights, selectedDay) }
     val dayMoods = remember(entries, selectedDay) {
         entries.filter { it.occurredAtLocal.take(10) == selectedDay.toString() }
     }
@@ -1314,6 +1320,7 @@ private fun RecordsCalendarView(
                         Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                             week.forEach { date ->
                                 val daySummary = date?.let { summaryByDate[it] }
+                                val dayInsightCount = date?.let { insightCountByDate[it] ?: 0 } ?: 0
                                 val selected = date == selectedDay
                                 val today = date == LocalDate.now()
                                 Box(
@@ -1340,9 +1347,9 @@ private fun RecordsCalendarView(
                                                 fontWeight = if (selected || today) FontWeight.SemiBold else FontWeight.Normal
                                             )
                                             Text(
-                                                daySummary?.totalItems?.takeIf { it > 0 }?.toString().orEmpty(),
+                                                if (dayInsightCount > 0) "✦ $dayInsightCount" else daySummary?.totalItems?.takeIf { it > 0 }?.toString().orEmpty(),
                                                 fontSize = 9.sp,
-                                                color = MaterialTheme.colorScheme.primary
+                                                color = if (dayInsightCount > 0) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primary
                                             )
                                         }
                                     }
@@ -1396,6 +1403,21 @@ private fun RecordsCalendarView(
                 }
             }
         }
+        if (dayInsights.isNotEmpty()) {
+            item { Text("Сохранённые наблюдения", fontSize = 15.sp, fontWeight = FontWeight.SemiBold) }
+            items(dayInsights, key = { "calendar-insight-${it.id}" }) { insight ->
+                Card(shape = RoundedCornerShape(14.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(insight.title, fontWeight = FontWeight.Medium)
+                        Text("Период: ${insight.periodStart} — ${insight.periodEnd} · n=${insight.sampleSize}", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(insight.description, fontSize = 12.sp)
+                        insight.limitations?.takeIf { it.isNotBlank() }?.let {
+                            Text(it, fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+            }
+        }
         if (dayMoods.isNotEmpty()) {
             item {
                 Text("Импортированные оценки", fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
@@ -1446,7 +1468,7 @@ private fun RecordsCalendarView(
                 }
             }
         }
-        if (dayMoods.isEmpty() && dayMarkers.isEmpty() && dayEvents.isEmpty()) {
+        if (dayMoods.isEmpty() && dayMarkers.isEmpty() && dayEvents.isEmpty() && dayInsights.isEmpty()) {
             item {
                 EmptyCard(
                     "За эту дату записей нет",
