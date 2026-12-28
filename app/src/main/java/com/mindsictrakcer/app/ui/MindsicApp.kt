@@ -171,6 +171,7 @@ import androidx.compose.ui.unit.*
 import com.mindsictrakcer.app.data.db.*
 import com.mindsictrakcer.app.data.importer.*
 import com.mindsictrakcer.app.domain.rules.*
+import com.mindsictrakcer.app.data.settings.*
 import com.mindsictrakcer.app.domain.experiments.*
 
 private data class NavItem(val title: String, val icon: androidx.compose.ui.graphics.vector.ImageVector)
@@ -620,6 +621,7 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
                 else -> ToolScreen(
                     page = page,
                     diagnostic = { description -> buildDiagnosticReport(context, entries.size, listeningCount, latestYandexSync, description) },
+                    settings = settingsRepository,
                     entryCount = entries.size,
                     latestBatch = batches.firstOrNull(),
                     preview = preview,
@@ -4061,6 +4063,7 @@ private fun shareDiagnosticText(context: Context, report: String) {
 internal fun ToolScreen(
     page: Page,
     diagnostic: (String) -> String,
+    settings: SettingsRepository,
     entryCount: Int,
     latestBatch: com.mindsictrakcer.app.data.db.ImportBatchEntity?,
     preview: CsvImportPreview?,
@@ -4122,6 +4125,7 @@ internal fun ToolScreen(
         onDisconnectYandex()
     }
     when (page) {
+        Page.DASHBOARD -> DashboardEditor(settings)
         Page.SETTINGS -> {
             BoxWithConstraints(Modifier.fillMaxSize()) {
                 val wide = maxWidth >= 800.dp
@@ -4460,3 +4464,60 @@ internal fun ToolScreen(
     }
 }
 
+
+
+@Composable
+internal fun DashboardEditor(settings: SettingsRepository) {
+    val nav = LocalNav.current
+    val current by settings.dashboardWidgets.collectAsState(initial = emptyList())
+    if (current.isEmpty()) { BusyLine("Загружаем настройки"); return }
+    var encoded by rememberSaveable { mutableStateOf(DashboardWidgetConfig.encode(current)) }
+    val draft = DashboardWidgetConfig.decode(encoded)
+    val scope = rememberCoroutineScope()
+    var error by remember { mutableStateOf<String?>(null) }
+    var saving by remember { mutableStateOf(false) }
+    var discard by remember { mutableStateOf(false) }
+    GuardBack(draft != current) { if (!saving) discard = true }
+    if (discard) Confirm("Выйти без сохранения?", "Прежний порядок останется на главной.",
+        "Выйти", { discard = false }, nav::pop)
+    Feed {
+        item { Hint("Выберите хотя бы один блок. Стрелками можно изменить порядок на главной.") }
+        items(draft + DashboardWidget.entries.filterNot { it in draft }, key = { it.id }) { widget ->
+            val index = draft.indexOf(widget)
+            Panel(Modifier.animateItem()) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(index >= 0, {
+                        encoded = DashboardWidgetConfig.encode(DashboardWidgetConfig.toggle(draft, widget, it))
+                    }, enabled = !saving && (index < 0 || draft.size > 1),
+                        modifier = Modifier.semantics { contentDescription = widget.title })
+                    Text(widget.title, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                    if (index >= 0) {
+                        listOf(-1, 1).forEach { step ->
+                            IconButton(enabled = !saving && index + step in draft.indices,
+                                onClick = { encoded = DashboardWidgetConfig.encode(DashboardWidgetConfig.move(draft, widget, step)) }) {
+                                Icon(if (step < 0) Icons.Outlined.KeyboardArrowUp else Icons.Outlined.KeyboardArrowDown,
+                                    (if (step < 0) "Выше · " else "Ниже · ") + widget.title)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                error?.let { Hint(it, MaterialTheme.colorScheme.error) }
+                Action("Сохранить", enabled = !saving) {
+                    saving = true
+                    scope.launch {
+                        runCatching { settings.setDashboardWidgets(draft) }
+                            .onSuccess { nav.pop() }
+                            .onFailure { error = "Не удалось сохранить настройки"; saving = false }
+                    }
+                }
+                Action("По умолчанию", enabled = !saving, secondary = true) {
+                    encoded = DashboardWidgetConfig.encode(DashboardWidgetConfig.DEFAULTS)
+                }
+            }
+        }
+    }
+}
