@@ -80,3 +80,25 @@ When a genuine failed job occurs, add a dated entry with:
 - terminal status after retry.
 
 If logs are unavailable, state that explicitly. Never invent an error message, root cause, environment value or attempted fix.
+
+## Open audit risks — 2026-12-28
+
+### CSV source-file identity ambiguity — P1, unresolved
+
+MoodImportRepository resolves a possible correction using the import batch display filename, source row number and matching local timestamp. A filename is not a unique file identity. Two distinct CSV documents with the same basename and matching row/timestamp can be treated as the same observation, allowing a changed fingerprint to update the earlier row. The existing unique source_key conflict guard protects a different case (the corrected fingerprint already belongs to another row); it does not establish source-file identity. No production data-loss incident was reproduced in this audit. A robust correction requires a stable file identity that survives legitimate row corrections and re-imports, likely a Room schema/persistence-contract change. Do not claim this is fixed until that design and migration are approved and tested.
+
+### Yandex history identity and completeness — source limitation
+
+The unofficial API response does not establish an immutable play-event identifier, exact playback timestamp, or complete pagination signal. Local occurrence-derived IDs are deterministic for a stable response composition but are not upstream IDs. hasMore = null must remain unknown; the app must not claim complete history or infer exact event times. No synthetic event, track duration-as-play-duration or fabricated timestamp may be added.
+
+### Large-dataset performance — P1 validation gap
+
+Mood entries, markers, insights, reports, rules, experiments and import batches include collection-wide observeAll() subscriptions in the app orchestration. Music history is page-based (50 rows), but no large-database benchmark or measured memory/latency regression is available. This is a scaling risk, not a reproduced crash. Any Paging/aggregate-query redesign should be separately scoped and preserve current analytics semantics.
+
+### UI integration scope
+
+The UI redesign branch is 46 commits behind the functional branch and has overlapping changes in MindsicApp.kt and MusicScreen.kt. Only compatible navigation/theme code was ported. Remaining screen modules are deferred for incremental adaptation; they are not treated as merged or validated on the current functional branch.
+
+### Current candidate CI
+
+PR Run #688 (source SHA ab627dcad711c1417393cdc251f3e2a96d41768f) had passed AAR metadata, dependency audit and JVM unit tests at documentation time; Android 36 instrumentation was still running. Do not record it as success until terminal status is available. Physical-device validation remains outstanding.
