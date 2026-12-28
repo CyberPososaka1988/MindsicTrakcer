@@ -229,3 +229,19 @@ internal fun DateField(label: String, value: String, onValue: (String) -> Unit) 
             }) { Icon(Icons.Outlined.CalendarToday, "Выбрать дату • $label") }
         })
 }
+
+
+@Composable
+internal fun RecordArtwork(modifier: Modifier = Modifier) {
+    Canvas(modifier) {
+        val hub = Offset(size.width * .93f, size.height * .24f)
+        val unit = size.minDimension / 100
+        drawCircle(Color(0xFFB5F6D9).copy(alpha = .08f), 62 * unit, hub)
+        repeat(9) { i ->
+            drawCircle(Color(0xFFC7EDD9).copy(alpha = .26f), (22 + 5 * i) * unit, hub,
+                style = Stroke(width = unit * .8f))
+        }
+        drawCircle(Color(0xFFF2B5AE), 17 * unit, hub)
+        drawCircle(Color(0xFF244443), 4 * unit, hub)
+    }
+}
