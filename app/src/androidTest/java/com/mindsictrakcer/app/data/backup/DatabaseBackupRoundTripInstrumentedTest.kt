@@ -60,7 +60,7 @@ class DatabaseBackupRoundTripInstrumentedTest {
             assertEquals(
                 "Validation replaced or removed rows in the active database.",
                 listOf("backup-row", "live-row"),
-                database.listeningEventDao().getForPeriod("2026-12-26", "2026-12-26").map { it.id }
+                database.listeningEventDao().getForPeriod("2026-12-26", "2026-12-26").map { it.id }.sorted()
             )
             assertEquals("Validation changed the active sync interval.", "06:00:00", settings.syncInterval.first())
             assertEquals("Validation changed the active dashboard settings.", liveWidgets, settings.dashboardWidgets.first())
