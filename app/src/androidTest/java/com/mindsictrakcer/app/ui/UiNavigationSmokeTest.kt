@@ -49,12 +49,13 @@ class UiNavigationSmokeTest {
     private fun clickText(text: String) {
         val node = awaitText(text)
         assertNotNull("Не найден доступный элемент: $text", node)
-        var clickable: AccessibilityNodeInfo? = node
-        while (clickable != null && !clickable.isClickable) {
-            clickable = clickable.parent
+        var target: AccessibilityNodeInfo? = node
+        var clicked = false
+        while (target != null && !clicked) {
+            clicked = target.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+            if (!clicked) target = target.parent
         }
-        assertNotNull("Элемент не поддерживает нажатие: $text", clickable)
-        assertTrue("Не удалось нажать: $text", clickable!!.performAction(AccessibilityNodeInfo.ACTION_CLICK))
+        assertTrue("Не удалось нажать элемент или его родителя: $text", clicked)
         waitForIdle()
     }
 
