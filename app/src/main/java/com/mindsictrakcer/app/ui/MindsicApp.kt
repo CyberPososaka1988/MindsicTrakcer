@@ -908,6 +908,7 @@ private fun HomeScreen(
     onTimelinePeriodChange: (Int) -> Unit,
     onImportClick: () -> Unit
 ) {
+    val nav = LocalNav.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val settings = remember(context) { SettingsRepository(context) }
@@ -973,8 +974,8 @@ private fun HomeScreen(
                                 onClick = {
                                     when {
                                         latest == null -> onImportClick()
-                                        listeningCount == 0 -> LocalNav.current.open(if (ready) Page.MUSIC else Page.ACCOUNT)
-                                        else -> LocalNav.current.open(Page.DAY, LocalDate.now().toString())
+                                        listeningCount == 0 -> nav.open(if (ready) Page.MUSIC else Page.ACCOUNT)
+                                        else -> nav.open(Page.DAY, LocalDate.now().toString())
                                     }
                                 },
                                 colors = ButtonDefaults.buttonColors(
@@ -986,7 +987,7 @@ private fun HomeScreen(
                                 Text(label)
                                 Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, Modifier.size(20.dp))
                             }
-                            if (first) TextButton(onClick = { LocalNav.current.open(if (ready) Page.MUSIC else Page.ACCOUNT) }) {
+                            if (first) TextButton(onClick = { nav.open(if (ready) Page.MUSIC else Page.ACCOUNT) }) {
                                 Icon(Icons.Outlined.Headphones, null, tint = Color.White)
                                 Spacer(Modifier.width(8.dp))
                                 Text(if (ready) "Открыть музыку" else "Подключить музыку", color = Color.White)
