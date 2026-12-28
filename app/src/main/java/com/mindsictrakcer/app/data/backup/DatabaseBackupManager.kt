@@ -257,7 +257,7 @@ object DatabaseBackupManager {
                 validateSqlite(validationFile)
             } finally {
                 validationFile.delete()
-                restoreTemporarySidecars(validationFile).forEach(File::delete)
+                restoreTemporarySidecars(validationFile).forEach { it.delete() }
             }
             if (databaseVersion !in 1..2) {
                 throw BackupException("Неподдерживаемая версия базы в резервной копии: DB $databaseVersion. Поддерживаются DB 1–2.")
