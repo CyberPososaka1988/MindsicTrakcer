@@ -108,6 +108,16 @@ class YandexMusicDataSourceTest {
     }
 
     @Test
+    fun impossibleIsoCalendarDateIsRejectedAsUnknownPrecision() {
+        val page = source.parseHistory(history("2026-02-30", track()))
+
+        val event = page.tracks.single()
+        assertNull(event.historyDate)
+        assertEquals(TimePrecision.UNKNOWN, event.timePrecision)
+        assertNull(event.exactPlayedAtEpochMs)
+    }
+
+    @Test
     fun unknownOrInvalidSourceDateDoesNotBecomeAnEventTimestamp() {
         val page = source.parseHistory(history("yesterday", track(), JSONObject()))
 

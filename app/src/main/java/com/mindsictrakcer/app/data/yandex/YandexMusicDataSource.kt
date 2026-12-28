@@ -8,6 +8,7 @@ import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
+import java.time.LocalDate
 
 /**
  * Unofficial, read-only Yandex Music API adapter.
@@ -244,7 +245,7 @@ class HttpYandexMusicDataSource(initialToken: String? = null) : YandexMusicDataS
         for (tabIndex in 0 until tabs.length()) {
             val tab = tabs.optJSONObject(tabIndex) ?: continue
             val rawDate = tab.optString("date")
-            val date = rawDate.takeIf { it.matches(Regex("\\d{4}-\\d{2}-\\d{2}")) }
+            val date = runCatching { LocalDate.parse(rawDate).toString() }.getOrNull()
             val groups = tab.optJSONArray("items") ?: JSONArray()
             for (groupIndex in 0 until groups.length()) {
                 val group = groups.optJSONObject(groupIndex) ?: continue
