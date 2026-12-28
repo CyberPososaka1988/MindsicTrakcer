@@ -115,6 +115,8 @@ import com.mindsictrakcer.app.domain.analytics.StatisticalAnalysis
 import com.mindsictrakcer.app.domain.markers.MarkerInputValidator
 import com.mindsictrakcer.app.domain.markers.MarkerPeriodComparison
 import com.mindsictrakcer.app.domain.markers.MarkerPeriodComparisonEngine
+import com.mindsictrakcer.app.domain.markers.MarkerInsightOverlayEngine
+import com.mindsictrakcer.app.domain.markers.MarkerInsightTemporalRelation
 import com.mindsictrakcer.app.domain.reports.PeriodReport
 import com.mindsictrakcer.app.domain.reports.PeriodReportCsvExporter
 import com.mindsictrakcer.app.domain.reports.PeriodReportEngine
@@ -1513,7 +1515,7 @@ private fun AnalyticsScreen(
             }
         } else {
             items(markers, key = { "marker-comparison-${it.id}" }) { marker ->
-                MarkerPeriodComparisonCard(marker, entries, onLoadMarkerEvents)
+                MarkerPeriodComparisonCard(marker, entries, insights, onLoadMarkerEvents)
             }
         }
         item { BaselineInsightsCard(insights.filter { it.status == "NEW" }.take(8), onDismissInsight) }
@@ -1595,6 +1597,7 @@ private fun CrossDomainInsightsCard(analysis: CrossDomainAnalysis) {
 private fun MarkerPeriodComparisonCard(
     marker: MarkerEntity,
     entries: List<MoodEntryEntity>,
+    insights: List<InsightEntity>,
     onLoadMusicEvents: suspend (String, String) -> List<ListeningEventEntity>
 ) {
     val scope = rememberCoroutineScope()
@@ -1603,6 +1606,9 @@ private fun MarkerPeriodComparisonCard(
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var comparison by remember(marker.id, marker.occurredAtLocal, entries, windowDays) {
         mutableStateOf<MarkerPeriodComparison?>(null)
+    }
+    val relatedInsights = remember(comparison, insights) {
+        comparison?.let { MarkerInsightOverlayEngine.findRelated(it, insights) }.orEmpty()
     }
 
     Card(shape = RoundedCornerShape(18.dp)) {
@@ -1695,6 +1701,42 @@ private fun MarkerPeriodComparisonCard(
                 )
                 Text(
                     "Сравнение описательное: оно не доказывает, что событие вызвало изменение показателей.",
+                    fontSize = 10.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                HorizontalDivider()
+                Text("Связанные наблюдения", fontWeight = FontWeight.Medium, fontSize = 13.sp)
+                if (relatedInsights.isEmpty()) {
+                    Text(
+                        "Нет сохранённых наблюдений, период которых пересекается с окнами этой метки.",
+                        fontSize = 11.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                } else {
+                    relatedInsights.forEach { overlay ->
+                        val relation = when (overlay.relation) {
+                            MarkerInsightTemporalRelation.BEFORE -> "период до метки"
+                            MarkerInsightTemporalRelation.AFTER -> "период после метки"
+                            MarkerInsightTemporalRelation.BOTH -> "период охватывает оба окна"
+                        }
+                        Text(
+                            "${overlay.insight.title} · $relation",
+                            fontWeight = FontWeight.Medium,
+                            fontSize = 12.sp
+                        )
+                        Text(
+                            "Период наблюдения: ${overlay.insight.periodStart} — ${overlay.insight.periodEnd}",
+                            fontSize = 10.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(overlay.insight.description, fontSize = 11.sp)
+                        overlay.insight.limitations?.takeIf { it.isNotBlank() }?.let {
+                            Text(it, fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+                Text(
+                    "Связь с меткой определяется только пересечением календарных периодов сохранённого наблюдения и окон сравнения. Это временной контекст, а не доказательство влияния метки.",
                     fontSize = 10.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
