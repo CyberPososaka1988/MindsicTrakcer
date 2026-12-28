@@ -43,7 +43,7 @@ Workflow file: [`.github/workflows/android.yml`](../.github/workflows/android.ym
 
 The workflow runs AAR metadata validation, AndroidX/Compose dependency audit, `:app:testDebugUnitTest`, Android 36 migration instrumentation, API 28 and API 26 backup/restore instrumentation via `:app:connectedDebugAndroidTest`, `:app:assembleDebug`, and uploads the Debug APK artifact. A push to `feature/yandex-music-history` also publishes the raw Debug APK as a prerelease asset. Pull-request runs do not execute the publish job.
 
-### Historical verified repository revision — 2026-12-28
+### Latest verified repository revision — 2026-12-28
 
 Repository HEAD: `3ba56e4d3a794b16a3b77ff5551291e09e8639c8`. Latest application/source SHA: `06dcae0d88ab443a1fc34d758a437cc894f9b62f`. A compare of these exact commits shows 21 intervening commits limited to workflow, agent instructions and documentation; no `app/` source changed.
 
@@ -54,7 +54,7 @@ Repository HEAD: `3ba56e4d3a794b16a3b77ff5551291e09e8639c8`. Latest application/
 
 Both build jobs passed AAR metadata validation, AndroidX/Compose dependency audit, JVM unit tests, Android 36 Room migration instrumentation, API 28 and API 26 backup/restore instrumentation, Debug APK assembly, diagnostics upload and APK upload. The publish job was skipped for both runs because they were pull-request events. No raw prerelease APK is claimed for this repository SHA. The artifacts are Debug APK ZIP archives, not proof of a signed production Release or physical-device validation. No push-triggered run was returned for this exact SHA.
 
-### Latest verified repository revision
+### Historical verified repository revision
 
 Repository commit: `861f438b7d6a251f9c72214a6f42cc7c18204db9`. The last application/source commit is `a2180f7f670acb7a6d3fa464086dd94005517f32`; later commits add instrumentation coverage only.
 
