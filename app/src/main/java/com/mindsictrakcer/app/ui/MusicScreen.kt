@@ -131,6 +131,15 @@ internal fun MusicScreen(
         }
         item {
             Panel {
+                Jump(Page.ERAS, "Музыкальные эпохи", blue = true)
+                HorizontalDivider()
+                Jump(Page.LINKS, "Связи музыки и оценок")
+                HorizontalDivider()
+                Jump(Page.ACCOUNT, "Управление Яндекс Музыкой")
+            }
+        }
+        item {
+            Panel {
                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     val status = when (connectionState) {
                         YandexConnectionState.NotConfigured -> if (latestSync?.status == "SUCCESS") "Токен не сохранён · импортированная история доступна" else "Не подключена"
@@ -551,3 +560,15 @@ private fun formatSyncDate(epochMs: Long): String = runCatching {
     java.time.Instant.ofEpochMilli(epochMs).atZone(java.time.ZoneId.systemDefault())
         .format(DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm", Locale.forLanguageTag("ru")))
 }.getOrDefault("—")
+
+
+@Composable
+internal fun MusicErasScreen(
+    analysis: MusicEraAnalysis,
+    loading: Boolean,
+    error: String?
+) {
+    Feed {
+        item { MusicErasCard(analysis = analysis, loading = loading, error = error) }
+    }
+}
