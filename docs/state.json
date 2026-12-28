@@ -2,8 +2,8 @@
   "schema_version": 2,
   "updated_at": "2026-12-28T08:42:42Z",
   "branch": "feature/yandex-music-history",
-  "head_sha": "f85505201eaa9fe70afe2349f26c9f8befc61dee",
-  "head_sha_semantics": "Snapshot parent SHA observed immediately before the state snapshot commit. This state update advances branch HEAD; state is a snapshot, not live API. Verify live refs/PR/CI on resume.",
+  "head_sha": "0561bbb0b52a272b5db76f5d3ad13748d5da3706",
+  "head_sha_semantics": "Snapshot parent SHA immediately before this state commit. The commit advances live branch HEAD; verify live refs and CI on resume.",
   "pull_request": {
     "number": 2,
     "state": "open",
