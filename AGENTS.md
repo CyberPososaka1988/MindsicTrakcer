@@ -37,6 +37,13 @@ A state snapshot is a starting point, not a substitute for live GitHub evidence.
 - On tool/API failure, preserve the last confirmed state, recover through a safe alternative, and continue within scope. Never silently abandon unfinished work.
 - Record the next concrete action and verified evidence in the existing status/handoff document when authorized; do not create a parallel backlog.
 - Work incrementally on feature/yandex-music-history unless explicitly instructed otherwise.
+
+### Preserved beta reference branch
+
+- `beta/artist-mood-exploration` (currently `4f0eced97d931cd57a043f76deec6c1e4c31af39`) is a preserved beta/reference branch for the minimalist daily-use and presentation UI plus exploratory artist-to-mood correlations. It is not the active development branch.
+- Its beta increment was already selectively merged into `feature/yandex-music-history` by PR #9 (merge commit `044e09647c7bd52db5d51465f242f7433b93fbcd`). Do not repeat that merge, cherry-pick the same increment, or assume the whole beta branch/UI is absent from the working branch.
+- Keep the beta branch intact as a visual/behavioral reference. Do not push to it, reset, force-push, delete it, or use it as a merge base unless the user explicitly authorizes that specific operation.
+- For future UI work, compare the reference with the current `feature/yandex-music-history` and selectively port only verified missing behavior. Do not wholesale-merge the separate, divergent `feature/full-ui-ux-redesign` branch.
 - Keep PR #2 Open + Draft. Never merge it. Do not modify main, PR #1, or the base branch without explicit permission.
 - Preserve the original specification, app architecture, data integrity, Room migrations, CSV semantics, and backup/restore guarantees.
 - Do not claim a feature, test, build, device check, or artifact is complete without direct evidence.
