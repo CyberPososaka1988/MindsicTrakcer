@@ -522,7 +522,7 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
                     },
                     onOpenSettings = { nav.open(Page.SETTINGS) }
                 )
-                Page.JOURNAL -> RecordsScreen(
+                Page.JOURNAL, Page.DAY, Page.MARKER -> RedesignedJournal(
                     entries = entries,
                     markers = markers,
                     insights = insights,
@@ -873,11 +873,7 @@ private fun HomeScreen(
     var showDashboardEditor by rememberSaveable { mutableStateOf(false) }
     val latest = entries.firstOrNull()
 
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(20.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
-    ) {
+    Feed {
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -885,8 +881,8 @@ private fun HomeScreen(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text("Mindsic Trakcer", fontSize = 26.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onBackground)
-                    Text("Музыка, привычки и эмоциональная динамика", color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.68f), fontSize = 14.sp)
+                    Subhead("Mindsic Trakcer")
+                    Hint("Музыка, привычки и эмоциональная динамика")
                 }
                 TextButton(onClick = { showDashboardEditor = true }) {
                     Text("Настроить")
@@ -896,25 +892,23 @@ private fun HomeScreen(
         items(dashboardWidgets, key = { it.id }) { widget ->
             when (widget) {
                 DashboardWidget.WELCOME -> {
-                    Card(
-                        shape = RoundedCornerShape(24.dp),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
-                    ) {
-                        Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(if (entries.isEmpty()) "Добро пожаловать в Mindsic Trakcer!" else "С возвращением!", fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
-                            Text(
-                                if (entries.isEmpty()) "Импортируй экспорт Mind Tracker. Сохраним только настроение, энергию и стресс."
-                                else "В локальной базе ${entries.size} записей Mind Tracker.",
-                                fontSize = 14.sp
-                            )
-                            if (entries.isEmpty()) Button(onClick = onImportClick) { Text("Импортировать Mind Tracker") }
-                        }
+                    Panel(tint = MaterialTheme.colorScheme.primaryContainer) {
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Subhead(if (entries.isEmpty()) "Добро пожаловать в Mindsic Trakcer!" else "С возвращением!")
+                                    Hint(if (entries.isEmpty()) "Импортируй экспорт Mind Tracker. Сохраним только настроение, энергию и стресс." else "В локальной базе ${entries.size} записей Mind Tracker.")
+                                }
+                                RecordArtwork(Modifier.size(76.dp))
+                            }
+                            if (entries.isEmpty()) Action("Импортировать Mind Tracker", onClick = onImportClick)
                     }
                 }
                 DashboardWidget.SUMMARY -> {
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        StatTile("Оценки", entries.size.toString(), Modifier.weight(1f))
-                        StatTile("Прослушивания", if (listeningCount == 0) "—" else listeningCount.toString(), Modifier.weight(1f))
+                    Panel {
+                        Stats(
+                            "Оценки" to entries.size.toString(),
+                            "Прослушивания" to if (listeningCount == 0) "—" else listeningCount.toString()
+                        )
                     }
                 }
                 DashboardWidget.TIMELINE -> {
@@ -925,9 +919,8 @@ private fun HomeScreen(
                     )
                 }
                 DashboardWidget.LATEST_ENTRY -> {
-                    Card(shape = RoundedCornerShape(20.dp)) {
-                        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text("Последняя запись", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                    Panel {
+                            Subhead("Последняя запись")
                             if (latest == null) {
                                 Text("Эмоциональные записи пока не импортированы.", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             } else {
@@ -940,11 +933,9 @@ private fun HomeScreen(
                             }
                         }
                     }
-                }
                 DashboardWidget.SOURCES -> {
-                    Card(shape = RoundedCornerShape(20.dp)) {
-                        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text("Источники данных", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                    Panel {
+                            Subhead("Источники данных")
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
                                 Text("Mind Tracker")
                                 Text(if (entries.isEmpty()) "Ожидает импорт" else "Импортирован", color = MaterialTheme.colorScheme.primary, fontSize = 12.sp)
@@ -967,11 +958,9 @@ private fun HomeScreen(
                             Text("История API сгруппирована по дням. Точное время воспроизведения не предполагается.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.62f))
                         }
                     }
-                }
                 DashboardWidget.LAST_IMPORT -> {
-                    Card(shape = RoundedCornerShape(20.dp)) {
-                        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text("Последний импорт", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                    Panel {
+                            Subhead("Последний импорт")
                             if (latestBatch == null) {
                                 Text("Импорт Mind Tracker ещё не выполнялся.", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             } else {
@@ -979,11 +968,9 @@ private fun HomeScreen(
                             }
                         }
                     }
-                }
                 DashboardWidget.INSIGHTS -> {
-                    Card(shape = RoundedCornerShape(20.dp)) {
-                        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                            Text("Сохранённые наблюдения", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                    Panel {
+                            Subhead("Сохранённые наблюдения")
                             val activeInsights = insights.filter { it.status == "NEW" }.take(3)
                             if (activeInsights.isEmpty()) {
                                 Text("Пока нет активных описательных наблюдений.", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -1003,7 +990,6 @@ private fun HomeScreen(
                 }
             }
         }
-    }
 
     if (showDashboardEditor) {
         DashboardWidgetEditorDialog(
@@ -1157,7 +1143,7 @@ private fun DashboardWidgetEditorDialog(
 }
 
 @Composable
-private fun RecordsScreen(
+private fun LegacyRecordsScreen(
     entries: List<MoodEntryEntity>,
     markers: List<MarkerEntity>,
     insights: List<InsightEntity>,
@@ -1679,25 +1665,21 @@ private fun AnalyticsScreen(
         val stressTimeline = remember(entries, markers) {
             MarkerPeriodComparisonEngine.buildTimelineOverlay(entries, markers, MoodEntryEntity::stress)
         }
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(20.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
+    Feed {
         item {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("Аналитика", fontSize = 26.sp, fontWeight = FontWeight.SemiBold)
-                    Text("Описательная статистика по импортированным оценкам", color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.65f), fontSize = 13.sp)
+                    Subhead("Аналитика")
+                    Hint("Описательная статистика по импортированным оценкам")
                 }
                 TextButton(onClick = { nav.open(Page.REPORTS) }) { Text("Отчёты") }
             }
         }
         item {
-            Card(shape = RoundedCornerShape(18.dp)) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    Text("Всего записей", color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f), fontSize = 13.sp)
-                    Text(summary.totalEntries.toString(), fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
+            Panel {
+                Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Hint("Всего записей")
+                    Subhead(summary.totalEntries.toString())
                 }
             }
         }
@@ -1707,7 +1689,7 @@ private fun AnalyticsScreen(
         item { MetricAnalyticsCard(summary.stress, entries.map { it.stress }, stressTimeline) }
         item { PersonalBaselineCard(baseline) }
         item {
-            Text("Сравнение периодов вокруг меток", fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
+            Subhead("Сравнение периодов вокруг меток")
         }
         if (markers.isEmpty()) {
             item {
@@ -1723,13 +1705,13 @@ private fun AnalyticsScreen(
         }
         item { BaselineInsightsCard(insights.filter { it.status == "NEW" }.take(8), onDismissInsight) }
         item {
-            Card(shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("Корреляции с музыкой", fontWeight = FontWeight.SemiBold)
+            Panel(tint = MaterialTheme.colorScheme.secondaryContainer) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Subhead("Корреляции с музыкой")
                     if (moodMusicDays.isEmpty()) {
-                        Text("Для сопоставления нужны музыкальные события и эмоциональные оценки в одни календарные дни. Сейчас подходящих дней нет.", fontSize = 13.sp)
+                        Hint("Для сопоставления нужны музыкальные события и эмоциональные оценки в одни календарные дни. Сейчас подходящих дней нет.")
                     } else {
-                        Text("Связь дневного количества импортированных музыкальных событий с эмоциональными оценками. Это описательная ассоциация, не причинность; точное время прослушивания неизвестно.", fontSize = 12.sp)
+                        Hint("Связь дневного количества импортированных музыкальных событий с эмоциональными оценками. Это описательная ассоциация, не причинность; точное время прослушивания неизвестно.")
                         AssociationRow("Настроение", moodAssociation)
                         AssociationRow("Энергия", energyAssociation)
                         AssociationRow("Стресс", stressAssociation)
@@ -1741,7 +1723,7 @@ private fun AnalyticsScreen(
         if (observedDays < DescriptiveAnalytics.MINIMUM_ANALYSIS_DAYS) {
             item {
                 Text(
-                    "Блин, маловато: n = $observedDays. Для более корректного анализа нужно минимум ${DescriptiveAnalytics.MINIMUM_ANALYSIS_DAYS} разных дня. Вывод может быть неверным.",
+                    "Недостаточно данных: n = $observedDays. Для более устойчивого описательного анализа нужно минимум ${DescriptiveAnalytics.MINIMUM_ANALYSIS_DAYS} разных дней.",
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp),
                     color = MaterialTheme.colorScheme.error,
                     fontSize = 12.sp,
@@ -2080,7 +2062,7 @@ private fun BaselineInsightsCard(
 }
 
 @Composable
-private fun ReportsScreen(
+private fun LegacyReportsScreen(
     savedReports: List<SavedReportEntity>,
     onBuildReport: suspend (LocalDate, LocalDate) -> PeriodReport,
     onExportReport: (PeriodReport) -> Unit,
@@ -2135,13 +2117,9 @@ private fun ReportsScreen(
         }
     }
 
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(20.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
+    Feed {
         item {
-            Text("Отчёты", fontSize = 26.sp, fontWeight = FontWeight.SemiBold)
+            Subhead("Отчёты")
             Text(
                 "Сводка по музыкальной истории и эмоциональным записям за выбранный период.",
                 color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.65f),
@@ -2149,9 +2127,9 @@ private fun ReportsScreen(
             )
         }
         item {
-            Card(shape = RoundedCornerShape(20.dp)) {
+            Panel {
                 Column(
-                    Modifier.fillMaxWidth().padding(16.dp),
+                        Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(9.dp)
                 ) {
                     Text("Период отчёта", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
@@ -2197,9 +2175,9 @@ private fun ReportsScreen(
         val currentReport = report
         if (currentReport != null) {
             item {
-                Card(shape = RoundedCornerShape(20.dp)) {
+                Panel {
                     Column(
-                        Modifier.fillMaxWidth().padding(16.dp),
+                        Modifier.fillMaxWidth(),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
@@ -2261,9 +2239,9 @@ private fun ReportsScreen(
             }
             if (currentReport.topArtists.isNotEmpty()) {
                 item {
-                    Card(shape = RoundedCornerShape(20.dp)) {
+                    Panel {
                         Column(
-                            Modifier.fillMaxWidth().padding(16.dp),
+                        Modifier.fillMaxWidth(),
                             verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             Text("Топ исполнителей", fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
@@ -2276,9 +2254,9 @@ private fun ReportsScreen(
             }
             if (currentReport.topTracks.isNotEmpty()) {
                 item {
-                    Card(shape = RoundedCornerShape(20.dp)) {
+                    Panel {
                         Column(
-                            Modifier.fillMaxWidth().padding(16.dp),
+                        Modifier.fillMaxWidth(),
                             verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             Text("Топ треков", fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
@@ -2298,9 +2276,9 @@ private fun ReportsScreen(
                 )
             }
             items(currentReport.dailyRows.asReversed(), key = { it.date.toString() }) { day ->
-                Card(shape = RoundedCornerShape(16.dp)) {
+                Panel {
                     Column(
-                        Modifier.fillMaxWidth().padding(14.dp),
+                        Modifier.fillMaxWidth(),
                         verticalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
                         Row(
@@ -2343,9 +2321,9 @@ private fun ReportsScreen(
             item { EmptyCard("Снимков пока нет", "Сформируй отчёт и выбери «Сохранить снимок отчёта».") }
         } else {
             items(savedReports, key = { it.id }) { saved ->
-                Card(shape = RoundedCornerShape(16.dp)) {
+                Panel {
                     Column(
-                        Modifier.fillMaxWidth().padding(13.dp),
+                        Modifier.fillMaxWidth(),
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Text(saved.title, fontWeight = FontWeight.SemiBold)
@@ -2474,14 +2452,10 @@ private fun MoreScreen(
     var showColumnMappingEditor by remember(preview) { mutableStateOf(preview?.mappingError != null) }
     var columnMappingDraft by remember(preview) { mutableStateOf(preview?.columnMapping ?: CsvColumnMapping()) }
     var errorDescription by rememberSaveable { mutableStateOf("") }
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(20.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
+    Feed {
         item {
-            Text("Ещё", fontSize = 26.sp, fontWeight = FontWeight.SemiBold)
-            Text("Источники, импорт и перенос данных", color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.65f), fontSize = 13.sp)
+            Subhead("Ещё")
+            Hint("Источники, импорт и перенос данных")
         }
         item {
             Card(shape = RoundedCornerShape(20.dp)) {
@@ -2499,7 +2473,7 @@ private fun MoreScreen(
             }
         }
         item {
-            RuleAutomationSettingsCard(
+            RedesignedRuleAutomationSettingsCard(
                 automaticEnabled = automaticRuleChecksEnabled,
                 interval = ruleCheckInterval,
                 quietHoursEnabled = notificationQuietHoursEnabled,
