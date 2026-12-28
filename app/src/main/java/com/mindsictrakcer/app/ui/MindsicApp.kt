@@ -2453,14 +2453,10 @@ private fun MoreScreen(
     var showColumnMappingEditor by remember(preview) { mutableStateOf(preview?.mappingError != null) }
     var columnMappingDraft by remember(preview) { mutableStateOf(preview?.columnMapping ?: CsvColumnMapping()) }
     var errorDescription by rememberSaveable { mutableStateOf("") }
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(20.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
+    Feed {
         item {
-            Text("Ещё", fontSize = 26.sp, fontWeight = FontWeight.SemiBold)
-            Text("Источники, импорт и перенос данных", color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.65f), fontSize = 13.sp)
+            Subhead("Ещё")
+            Hint("Источники, импорт и перенос данных")
         }
         item {
             Card(shape = RoundedCornerShape(20.dp)) {
