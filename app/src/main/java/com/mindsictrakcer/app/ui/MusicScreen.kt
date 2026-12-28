@@ -1,6 +1,9 @@
 package com.mindsictrakcer.app.ui
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -19,10 +22,40 @@ import com.mindsictrakcer.app.domain.analytics.ArtistMoodInsight
 import com.mindsictrakcer.app.domain.music.MusicEraAnalysis
 import com.mindsictrakcer.app.domain.music.MusicEraReadiness
 import com.mindsictrakcer.app.domain.music.MusicEraTransitionStatus
+import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
+import kotlinx.coroutines.*
+
+internal data class HistoryPage(val rows: List<ListeningEventEntity>, val more: Boolean, val previousDate: String?)
+
+internal suspend fun findHistory(
+    phrase: String, mode: Int, from: String, to: String, offset: Int,
+    read: suspend (Int, Int) -> List<ListeningEventEntity>
+): HistoryPage {
+    val found = mutableListOf<ListeningEventEntity>()
+    var position = 0
+    var matches = 0
+    var preceding: String? = null
+    val term = phrase.trim()
+    while (true) {
+        currentCoroutineContext().ensureActive()
+        val rows = read(250, position)
+        for (event in rows) {
+            val date = event.occurredDate
+            if (mode == 1 && (date == null || date !in from..to)) continue
+            if (mode == 2 && date != null) continue
+            if (term.isNotEmpty() && !event.artist.contains(term, true) && !event.trackTitle.contains(term, true)) continue
+            if (matches++ < offset) preceding = date
+            else if (found.size == 50) return HistoryPage(found, true, preceding)
+            else found.add(event)
+        }
+        if (rows.size < 250) return HistoryPage(found, false, preceding)
+        position += rows.size
+    }
+}
 
 @Composable
 internal fun MusicScreen(
@@ -46,9 +79,44 @@ internal fun MusicScreen(
     onPeriodChange: (Int) -> Unit,
     onPage: (Int) -> Unit,
     onSync: () -> Unit,
-    onOpenSettings: () -> Unit
+    onOpenSettings: () -> Unit,
+    read: suspend (Int, Int) -> List<ListeningEventEntity>
 ) {
     val offset = pageOffset
+    var historyQuery by rememberSaveable { mutableStateOf("") }
+    var historyMode by rememberSaveable { mutableIntStateOf(0) }
+    var historyOffset by rememberSaveable { mutableIntStateOf(0) }
+    var historyFrom by rememberSaveable { mutableStateOf(LocalDate.now().minusDays(29).toString()) }
+    var historyTo by rememberSaveable { mutableStateOf(LocalDate.now().toString()) }
+    val historyFilter = historyMode != 0 || historyQuery.isNotBlank()
+    val historyStart = if (historyFilter) historyOffset else pageOffset
+    val historyDatesValid = historyMode != 1 ||
+        runCatching { !LocalDate.parse(historyFrom).isAfter(LocalDate.parse(historyTo)) }.getOrDefault(false)
+    var historyResult by remember { mutableStateOf<HistoryPage?>(null) }
+    var historyError by remember { mutableStateOf<String?>(null) }
+    var historyRetry by remember { mutableIntStateOf(0) }
+    LaunchedEffect(historyMode, historyQuery, historyFrom, historyTo, historyStart, totalCount, historyRetry) {
+        historyResult = null
+        historyError = null
+        if (!historyDatesValid) return@LaunchedEffect
+        try {
+            if (historyFilter) {
+                delay(220)
+                historyResult = withContext(Dispatchers.IO) {
+                    findHistory(historyQuery, historyMode, historyFrom, historyTo, historyStart, read)
+                }
+            } else if (historyStart > 0) {
+                val previous = withContext(Dispatchers.IO) {
+                    read(1, historyStart - 1).firstOrNull()?.occurredDate
+                }
+                historyResult = HistoryPage(emptyList(), false, previous)
+            }
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Exception) {
+            historyError = "Не удалось прочитать историю"
+        }
+    }
     val correlations = remember(moodMusicDays) {
         listOf(
             "Настроение" to StatisticalAnalysis.assess(moodMusicDays.mapNotNull { row -> row.averageMood?.let { row.eventCount.toDouble() to it } }),
@@ -177,27 +245,107 @@ internal fun MusicScreen(
             Text("История прослушиваний", fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
             Text("Даты сгруппированы по дням. Точное время и факт полного прослушивания не предполагаются.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        if (events.isEmpty()) item { MusicEmpty("История пока пуста. Подключи Яндекс Музыку и запусти синхронизацию выше.") }
-        events.groupBy { it.occurredDate ?: "Дата не указана" }.forEach { (day, dayEvents) ->
-            item(key = "music-day-$day") {
-                Text(day, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, modifier = Modifier.padding(top = 5.dp))
+        item {
+            OutlinedTextField(
+                value = historyQuery,
+                onValueChange = { historyQuery = it; historyOffset = 0 },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                placeholder = { Text("Трек или исполнитель") },
+                leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = "Поиск по истории") },
+                trailingIcon = {
+                    if (historyQuery.isNotEmpty()) IconButton(onClick = { historyQuery = ""; historyOffset = 0 }) {
+                        Icon(Icons.Outlined.Close, contentDescription = "Очистить")
+                    }
+                }
+            )
+        }
+        item {
+            Segments(listOf("Все даты", "Период", "Без даты"), historyMode) {
+                historyMode = it
+                historyOffset = 0
             }
-            items(dayEvents, key = { it.id }) { event ->
-                Panel {
-                    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Text(event.trackTitle, fontWeight = FontWeight.SemiBold)
-                        Text(event.artist.ifBlank { "Исполнитель не указан" }, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        val details = listOfNotNull(event.album?.takeIf { it.isNotBlank() }, event.genre?.takeIf { it.isNotBlank() }).joinToString(" · ")
-                        if (details.isNotBlank()) Text(details, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        if (historyMode == 1) item {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                DateField("Начало", historyFrom) { historyFrom = it; historyOffset = 0 }
+                DateField("Конец", historyTo) { historyTo = it; historyOffset = 0 }
+                if (!historyDatesValid) Hint("Проверьте формат и порядок дат", MaterialTheme.colorScheme.error)
+            }
+        }
+        val visibleEvents = if (historyFilter) historyResult?.rows.orEmpty() else events
+        val hasMoreHistory = if (historyFilter) historyResult?.more == true
+            else historyStart + visibleEvents.size < totalCount
+        when {
+            !historyDatesValid -> Unit
+            historyError != null -> item {
+                EmptyState("Проблема с историей", historyError.orEmpty(), action = "Повторить") { historyRetry++ }
+            }
+            historyFilter && historyResult == null -> item { BusyLine("Ищем в локальной истории…") }
+            visibleEvents.isEmpty() && historyFilter -> item {
+                EmptyState("Совпадений нет", "Измените запрос или даты.", Icons.Outlined.Search,
+                    "Сбросить фильтры") {
+                    historyMode = 0
+                    historyQuery = ""
+                    historyOffset = 0
+                }
+            }
+            visibleEvents.isEmpty() && totalCount == 0 -> item {
+                MusicEmpty("История пока пуста. Подключи Яндекс Музыку и запусти синхронизацию выше.")
+            }
+            visibleEvents.isEmpty() -> item { BusyLine("Загружаем историю…") }
+            else -> {
+                visibleEvents.groupBy { it.occurredDate }.forEach { (day, dayEvents) ->
+                    item(key = "music-day-${day ?: "unknown"}") {
+                        if (day == null) {
+                            Text("Дата не указана", fontWeight = FontWeight.SemiBold, fontSize = 14.sp,
+                                modifier = Modifier.padding(top = 5.dp))
+                        } else {
+                            Text(day, fontWeight = FontWeight.SemiBold, fontSize = 14.sp,
+                                modifier = Modifier.padding(top = 5.dp))
+                            if (day == historyResult?.previousDate) Hint("Продолжение дня")
+                        }
+                    }
+                    items(dayEvents, key = { it.id }) { event ->
+                        Panel {
+                            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Text(event.trackTitle, fontWeight = FontWeight.SemiBold)
+                                Text(event.artist.ifBlank { "Исполнитель не указан" }, fontSize = 13.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                val details = listOfNotNull(
+                                    event.album?.takeIf { it.isNotBlank() },
+                                    event.genre?.takeIf { it.isNotBlank() }
+                                ).joinToString(" · ")
+                                if (details.isNotBlank()) Text(details, fontSize = 12.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
                     }
                 }
             }
         }
-        if (totalCount > 50) item {
+        if (historyStart > 0 || hasMoreHistory) item {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                OutlinedButton(onClick = { onPage((offset - 50).coerceAtLeast(0)) }, enabled = offset > 0) { Text("Назад") }
-                Text((offset + 1).toString() + "–" + (offset + events.size).coerceAtMost(totalCount) + " из " + totalCount, modifier = Modifier.padding(top = 14.dp), fontSize = 12.sp)
-                OutlinedButton(onClick = { onPage(offset + 50) }, enabled = offset + events.size < totalCount) { Text("Далее") }
+                OutlinedButton(
+                    onClick = {
+                        val next = (historyStart - 50).coerceAtLeast(0)
+                        if (historyFilter) historyOffset = next else onPage(next)
+                    },
+                    enabled = historyStart > 0
+                ) { Text("Назад") }
+                Text(
+                    "${historyStart + 1}–${historyStart + visibleEvents.size}" +
+                        if (historyFilter) "" else " из $totalCount",
+                    modifier = Modifier.padding(top = 14.dp),
+                    fontSize = 12.sp
+                )
+                OutlinedButton(
+                    onClick = {
+                        val next = historyStart + 50
+                        if (historyFilter) historyOffset = next else onPage(next)
+                    },
+                    enabled = hasMoreHistory
+                ) { Text("Далее") }
             }
         }
     }

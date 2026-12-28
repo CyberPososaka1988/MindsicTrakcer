@@ -67,6 +67,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.flow.first
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -523,7 +524,8 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
                             } finally { busy = false }
                         }
                     },
-                    onOpenSettings = { nav.open(Page.SETTINGS) }
+                    onOpenSettings = { nav.open(Page.SETTINGS) },
+                    read = { limit, offset -> listeningDao.observePage(limit, offset).first() }
                 )
                 Page.JOURNAL, Page.DAY, Page.MARKER -> RedesignedJournal(
                     entries = entries,
