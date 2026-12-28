@@ -1681,25 +1681,21 @@ private fun AnalyticsScreen(
         val stressTimeline = remember(entries, markers) {
             MarkerPeriodComparisonEngine.buildTimelineOverlay(entries, markers, MoodEntryEntity::stress)
         }
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(20.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
+    Feed {
         item {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("Аналитика", fontSize = 26.sp, fontWeight = FontWeight.SemiBold)
-                    Text("Описательная статистика по импортированным оценкам", color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.65f), fontSize = 13.sp)
+                    Subhead("Аналитика")
+                    Hint("Описательная статистика по импортированным оценкам")
                 }
                 TextButton(onClick = { nav.open(Page.REPORTS) }) { Text("Отчёты") }
             }
         }
         item {
-            Card(shape = RoundedCornerShape(18.dp)) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    Text("Всего записей", color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f), fontSize = 13.sp)
-                    Text(summary.totalEntries.toString(), fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
+            Panel {
+                Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Hint("Всего записей")
+                    Subhead(summary.totalEntries.toString())
                 }
             }
         }
@@ -1709,7 +1705,7 @@ private fun AnalyticsScreen(
         item { MetricAnalyticsCard(summary.stress, entries.map { it.stress }, stressTimeline) }
         item { PersonalBaselineCard(baseline) }
         item {
-            Text("Сравнение периодов вокруг меток", fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
+            Subhead("Сравнение периодов вокруг меток")
         }
         if (markers.isEmpty()) {
             item {
@@ -1725,13 +1721,13 @@ private fun AnalyticsScreen(
         }
         item { BaselineInsightsCard(insights.filter { it.status == "NEW" }.take(8), onDismissInsight) }
         item {
-            Card(shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("Корреляции с музыкой", fontWeight = FontWeight.SemiBold)
+            Panel(tint = MaterialTheme.colorScheme.secondaryContainer) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Subhead("Корреляции с музыкой")
                     if (moodMusicDays.isEmpty()) {
-                        Text("Для сопоставления нужны музыкальные события и эмоциональные оценки в одни календарные дни. Сейчас подходящих дней нет.", fontSize = 13.sp)
+                        Hint("Для сопоставления нужны музыкальные события и эмоциональные оценки в одни календарные дни. Сейчас подходящих дней нет.")
                     } else {
-                        Text("Связь дневного количества импортированных музыкальных событий с эмоциональными оценками. Это описательная ассоциация, не причинность; точное время прослушивания неизвестно.", fontSize = 12.sp)
+                        Hint("Связь дневного количества импортированных музыкальных событий с эмоциональными оценками. Это описательная ассоциация, не причинность; точное время прослушивания неизвестно.")
                         AssociationRow("Настроение", moodAssociation)
                         AssociationRow("Энергия", energyAssociation)
                         AssociationRow("Стресс", stressAssociation)
@@ -1743,7 +1739,7 @@ private fun AnalyticsScreen(
         if (observedDays < DescriptiveAnalytics.MINIMUM_ANALYSIS_DAYS) {
             item {
                 Text(
-                    "Блин, маловато: n = $observedDays. Для более корректного анализа нужно минимум ${DescriptiveAnalytics.MINIMUM_ANALYSIS_DAYS} разных дня. Вывод может быть неверным.",
+                    "Недостаточно данных: n = $observedDays. Для более устойчивого описательного анализа нужно минимум ${DescriptiveAnalytics.MINIMUM_ANALYSIS_DAYS} разных дней.",
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp),
                     color = MaterialTheme.colorScheme.error,
                     fontSize = 12.sp,
