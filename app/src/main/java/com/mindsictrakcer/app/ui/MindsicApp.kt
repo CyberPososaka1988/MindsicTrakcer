@@ -881,8 +881,8 @@ private fun HomeScreen(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text("Mindsic Trakcer", fontSize = 26.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onBackground)
-                    Text("Музыка, привычки и эмоциональная динамика", color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.68f), fontSize = 14.sp)
+                    Subhead("Mindsic Trakcer")
+                    Hint("Музыка, привычки и эмоциональная динамика")
                 }
                 TextButton(onClick = { showDashboardEditor = true }) {
                     Text("Настроить")
@@ -892,16 +892,9 @@ private fun HomeScreen(
         items(dashboardWidgets, key = { it.id }) { widget ->
             when (widget) {
                 DashboardWidget.WELCOME -> {
-                    Card(
-                        shape = RoundedCornerShape(24.dp),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
-                    ) {
-                        Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Panel(tint = MaterialTheme.colorScheme.primaryContainer) {
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                Text(
-                                    if (entries.isEmpty()) "Добро пожаловать в Mindsic Trakcer!" else "С возвращением!",
-                                    Modifier.weight(1f), fontSize = 20.sp, fontWeight = FontWeight.SemiBold
-                                )
+                                Subhead(if (entries.isEmpty()) "Добро пожаловать в Mindsic Trakcer!" else "С возвращением!")
                                 RecordArtwork(Modifier.size(76.dp))
                             }
                             Text(
@@ -909,14 +902,15 @@ private fun HomeScreen(
                                 else "В локальной базе ${entries.size} записей Mind Tracker.",
                                 fontSize = 14.sp
                             )
-                            if (entries.isEmpty()) Button(onClick = onImportClick) { Text("Импортировать Mind Tracker") }
-                        }
+                            if (entries.isEmpty()) Action("Импортировать Mind Tracker", onClick = onImportClick)
                     }
                 }
                 DashboardWidget.SUMMARY -> {
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        StatTile("Оценки", entries.size.toString(), Modifier.weight(1f))
-                        StatTile("Прослушивания", if (listeningCount == 0) "—" else listeningCount.toString(), Modifier.weight(1f))
+                    Panel {
+                        Stats(
+                            "Оценки" to entries.size.toString(),
+                            "Прослушивания" to if (listeningCount == 0) "—" else listeningCount.toString()
+                        )
                     }
                 }
                 DashboardWidget.TIMELINE -> {
@@ -927,9 +921,8 @@ private fun HomeScreen(
                     )
                 }
                 DashboardWidget.LATEST_ENTRY -> {
-                    Card(shape = RoundedCornerShape(20.dp)) {
-                        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text("Последняя запись", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                    Panel {
+                            Subhead("Последняя запись")
                             if (latest == null) {
                                 Text("Эмоциональные записи пока не импортированы.", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             } else {
@@ -944,9 +937,8 @@ private fun HomeScreen(
                     }
                 }
                 DashboardWidget.SOURCES -> {
-                    Card(shape = RoundedCornerShape(20.dp)) {
-                        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text("Источники данных", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                    Panel {
+                            Subhead("Источники данных")
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
                                 Text("Mind Tracker")
                                 Text(if (entries.isEmpty()) "Ожидает импорт" else "Импортирован", color = MaterialTheme.colorScheme.primary, fontSize = 12.sp)
@@ -971,9 +963,8 @@ private fun HomeScreen(
                     }
                 }
                 DashboardWidget.LAST_IMPORT -> {
-                    Card(shape = RoundedCornerShape(20.dp)) {
-                        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text("Последний импорт", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                    Panel {
+                            Subhead("Последний импорт")
                             if (latestBatch == null) {
                                 Text("Импорт Mind Tracker ещё не выполнялся.", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             } else {
@@ -983,9 +974,8 @@ private fun HomeScreen(
                     }
                 }
                 DashboardWidget.INSIGHTS -> {
-                    Card(shape = RoundedCornerShape(20.dp)) {
-                        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                            Text("Сохранённые наблюдения", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                    Panel {
+                            Subhead("Сохранённые наблюдения")
                             val activeInsights = insights.filter { it.status == "NEW" }.take(3)
                             if (activeInsights.isEmpty()) {
                                 Text("Пока нет активных описательных наблюдений.", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
