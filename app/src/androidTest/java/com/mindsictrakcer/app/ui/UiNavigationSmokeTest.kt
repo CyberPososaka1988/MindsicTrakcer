@@ -1,7 +1,6 @@
 package com.mindsictrakcer.app.ui
 
 import android.os.SystemClock
-import android.view.KeyEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -31,8 +30,8 @@ class UiNavigationSmokeTest {
             clickText("Отчёты")
             assertTextVisible("Отчёты")
 
-            instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
-            waitForIdle()
+            clickText("Назад")
+            assertTextVisible("Анализ")
             clickText("Музыка")
             assertTextVisible("Музыка")
 
