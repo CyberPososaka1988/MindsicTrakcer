@@ -989,7 +989,7 @@ private fun DashboardTimelineCard(
         ) {
             Text("Динамика эмоций", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                listOf(7, 30, 90).forEach { days ->
+                com.mindsictrakcer.app.domain.analytics.DashboardTimelineEngine.SUPPORTED_PERIOD_DAYS.forEach { days ->
                     androidx.compose.material3.FilterChip(
                         selected = periodDays == days,
                         onClick = { onPeriodChange(days) },

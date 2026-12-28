@@ -88,6 +88,21 @@ class DashboardTimelineEngineTest {
     }
 
     @Test
+    fun supportsOneYearTimelineIncludingLeapDay() {
+        assertEquals(listOf(7, 30, 90, 365), DashboardTimelineEngine.SUPPORTED_PERIOD_DAYS)
+
+        val timeline = DashboardTimelineEngine.build(
+            entries = emptyList(),
+            startDate = LocalDate.parse("2024-01-01"),
+            endDate = LocalDate.parse("2024-12-31")
+        )
+
+        assertEquals(366, timeline.days.size)
+        assertEquals(LocalDate.parse("2024-02-29"), timeline.days[59].date)
+        assertEquals(LocalDate.parse("2024-12-31"), timeline.days.last().date)
+    }
+
+    @Test
     fun rejectsReversedDateRange() {
         assertThrows(IllegalArgumentException::class.java) {
             DashboardTimelineEngine.build(

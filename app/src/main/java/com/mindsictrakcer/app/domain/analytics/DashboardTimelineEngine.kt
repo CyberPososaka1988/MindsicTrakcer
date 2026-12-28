@@ -20,6 +20,8 @@ data class DashboardTimeline(
 )
 
 object DashboardTimelineEngine {
+    val SUPPORTED_PERIOD_DAYS = listOf(7, 30, 90, 365)
+
     fun build(
         entries: List<MoodEntryEntity>,
         startDate: LocalDate,
