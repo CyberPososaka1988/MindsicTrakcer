@@ -1,0 +1,54 @@
+{
+  "timestamp": "2026-12-28T11:00:00Z",
+  "branch": "integration/ui-divergence-2026-12-28",
+  "head_sha": "8274ed99407461dac233cb7e7d056c120ddd9d67",
+  "stop_class": "TASK_COMPLETE",
+  "legitimate": true,
+  "last_action": "Verified the final integration branch ref, its documentation-only commits relative to the functional base, the current PR states, and the exact-SHA CI records.",
+  "next_step_available": "Continue future UI development from this integration branch and review unported UI behavior individually; do not merge or rebase the old UI branch wholesale.",
+  "ci": {
+    "status": "functional_parent_and_ui_branch_success; main_failure_documented; final_integration_head_documentation_only_no_run",
+    "runs": [
+      {
+        "run_number": 792,
+        "run_id": 52278084708,
+        "event": "pull_request",
+        "head_sha": "fcc7b817f48212daa40f8e116911c1f2e0367478",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "run_number": 793,
+        "run_id": 52278087507,
+        "event": "pull_request",
+        "head_sha": "fcc7b817f48212daa40f8e116911c1f2e0367478",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "run_number": 607,
+        "run_id": 52129416118,
+        "event": "push",
+        "head_sha": "83b7426b8627255dfc392cc9326ce4eb7a367dd6",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "run_number": 57,
+        "run_id": 51817621656,
+        "event": "push",
+        "head_sha": "b33fe5cbfb1019e053cc94fdef91d0f80040afe8",
+        "status": "completed",
+        "conclusion": "failure",
+        "failed_step": ":app:checkDebugAarMetadata"
+      }
+    ]
+  },
+  "notes": [
+    "Final integration branch HEAD before this handoff commit: 8274ed99407461dac233cb7e7d056c120ddd9d67; branch was created from functional HEAD fcc7b817f48212daa40f8e116911c1f2e0367478.",
+    "The integration branch has two commits ahead and zero behind its functional base; the compare reports only documentation and stop-report paths, with no application source or build configuration changes.",
+    "UI branch exact HEAD passed Run #607; functional branch exact HEAD passed runs #792 and #793. Main exact HEAD failed Run #57 at AAR metadata validation due Compose/Lifecycle requiring newer AGP/compile SDK.",
+    "No push or pull_request workflow run was returned for the final integration branch documentation-only HEAD.",
+    "PR #2 remains Open + Draft; PR #5 remains Open and non-mergeable; PR #6 remains Open and targets main. No PR was changed or merged."
+  ]
+}
