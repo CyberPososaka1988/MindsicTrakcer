@@ -31,7 +31,7 @@ object ArtistMoodAnalysisEngine {
             day to entry
         }.groupBy({ it.first }, { it.second }).mapValues { (_, rows) ->
             DailyMood(
-                mood = rows.mapNotNull { it.mood?.takeIf(Double::isFinite) }.averageOrNull(),
+                mood = rows.mapNotNull { it.mood?.takeIf { it.isFinite() } }.averageOrNull(),
                 energy = rows.mapNotNull { it.energy?.takeIf(Double::isFinite) }.averageOrNull(),
                 stress = rows.mapNotNull { it.stress?.takeIf(Double::isFinite) }.averageOrNull()
             )
