@@ -990,7 +990,6 @@ private fun HomeScreen(
                 }
             }
         }
-    }
 
     if (showDashboardEditor) {
         DashboardWidgetEditorDialog(
