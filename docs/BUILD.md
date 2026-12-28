@@ -66,6 +66,28 @@ Both runs completed AAR metadata validation, AndroidX/Compose audit, JVM unit te
 
 This is a **Debug APK**, not a signed production Release APK. CI artifact ZIP size is not the APK file size. Do not substitute the artifact archive's size for the APK size.
 
+### Latest verified repository revision — Marker-linked insights and calendar overlays
+
+Repository commit: `0a29611659ebe4c3dc029660b7c0aae6a9f62a6a`.
+
+| Run | Event | Terminal result | Debug artifact |
+|---|---|---|---|
+| [#671](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52233193712) | push | success | ID `18025436826`, ZIP size 20,033,496 bytes, SHA-256 `9d3b3462e6297c2caa89790c90415b6a8a54497bf0d0304811cd3504034df8f6` |
+| [#672](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52233199167) | pull_request | success | ID `18026265438`, ZIP size 20,033,496 bytes, SHA-256 `ccdf6c01fbea69cc251b32dba2ef2a8791b7b91374af0ced3104180fad2389fe` |
+
+Both runs passed AAR metadata validation, AndroidX/Compose dependency audit, JVM unit tests, Android 36 Room migration instrumentation, API 28 and API 26 backup/restore instrumentation, Debug APK assembly and artifact upload. Push Run #671 also published the raw beta APK.
+
+### Published APK evidence — Marker-linked insights and calendar overlays
+
+- File: `app-debug.apk`
+- Build/source commit: `0a29611659ebe4c3dc029660b7c0aae6a9f62a6a`
+- Release tag: `beta-0a29611659eb`
+- Size: `20,834,078` bytes
+- SHA-256: `06800e3e89a547f9d42745853306868e2a4c43721b75d2451ba5348ed3c9ef56`
+- Download: [app-debug.apk](https://github.com/CyberPososaka1988/MindsicTrakcer/releases/download/beta-0a29611659eb/app-debug.apk)
+
+CI artifact ZIP ID `18025436826`, size 20,033,496 bytes, SHA-256 `9d3b3462e6297c2caa89790c90415b6a8a54497bf0d0304811cd3504034df8f6`. The raw release asset digest is confirmed by GitHub release metadata. This is a Debug APK, not a signed production Release APK. Physical-device installation is not verified.
+
 ### Latest verified repository revision — Cross-domain Insights
 
 Repository commit: `4cb4bf85a69089edcaa99ce2f942218b6546eca7`; later documentation-only commits record this evidence without changing application source.

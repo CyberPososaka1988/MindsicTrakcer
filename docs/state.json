@@ -2,7 +2,7 @@
   "schema_version": 1,
   "updated_at": "2026-12-28",
   "branch": "feature/yandex-music-history",
-  "head_sha": "4cb4bf85a69089edcaa99ce2f942218b6546eca7",
+  "head_sha": "0a29611659ebe4c3dc029660b7c0aae6a9f62a6a",
   "head_sha_semantics": "Last CI-verified repository commit. application_source_sha identifies the last commit changing app source; later documentation-only commits may advance repository HEAD.",
   "pull_request": {
     "number": 2,
@@ -12,35 +12,35 @@
     "head": "feature/yandex-music-history",
     "base": "fix/androidx-api36-aar-metadata",
     "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/pull/2",
-    "head_sha": "4cb4bf85a69089edcaa99ce2f942218b6546eca7"
+    "head_sha": "0a29611659ebe4c3dc029660b7c0aae6a9f62a6a"
   },
   "ci": {
     "workflow": "MindsicTrakcer Android Build",
     "workflow_file": ".github/workflows/android.yml",
     "latest_verified_runs": [
       {
-        "run_number": 640,
-        "run_id": 52182165674,
+        "run_number": 671,
+        "run_id": 52233193712,
         "event": "push",
         "status": "completed",
         "conclusion": "success",
-        "head_sha": "4cb4bf85a69089edcaa99ce2f942218b6546eca7",
-        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52182165674"
+        "head_sha": "0a29611659ebe4c3dc029660b7c0aae6a9f62a6a",
+        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52233193712"
       },
       {
-        "run_number": 641,
-        "run_id": 52182171749,
+        "run_number": 672,
+        "run_id": 52233199167,
         "event": "pull_request",
         "status": "completed",
         "conclusion": "success",
-        "head_sha": "4cb4bf85a69089edcaa99ce2f942218b6546eca7",
-        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52182171749"
+        "head_sha": "0a29611659ebe4c3dc029660b7c0aae6a9f62a6a",
+        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52233199167"
       }
     ],
     "verified_steps": [
       "AAR metadata audit",
       "AndroidX/Compose dependency audit",
-      "JVM unit tests including CrossDomainInsightsEngineTest and MarkerPeriodComparisonEngineTest",
+      "JVM unit tests including MarkerInsightOverlayEngineTest, InsightCalendarOverlayEngineTest and DashboardWidgetConfigTest compatibility coverage",
       "Android 36 SQLite Room migration instrumentation",
       "Android 28 backup/restore instrumentation",
       "Android 26 backup/restore instrumentation",
@@ -50,61 +50,77 @@
     ],
     "artifacts": [
       {
-        "run_number": 640,
+        "run_number": 671,
         "event": "push",
-        "artifact_id": 18006230163,
+        "artifact_id": 18025436826,
         "artifact_name": "MindsicTrakcer-debug",
-        "artifact_archive_size_bytes": 20013160,
-        "sha256": "3e17f3bbd3ccb623a12bf43211de81524d7b0e49dbec003c2792218c0d8f46e4",
-        "expires_at": "2027-01-10T22:46:56Z"
+        "artifact_archive_size_bytes": 20033496,
+        "sha256": "9d3b3462e6297c2caa89790c90415b6a8a54497bf0d0304811cd3504034df8f6",
+        "expires_at": "2027-01-11T05:48:44Z"
       },
       {
-        "run_number": 640,
+        "run_number": 671,
         "event": "push",
-        "artifact_id": 18005301766,
+        "artifact_id": 18024688117,
         "artifact_name": "MindsicTrakcer-build-diagnostics",
-        "artifact_archive_size_bytes": 98865,
-        "sha256": "3328289d9c0527eb62ff39c8a9bcce7e63499cb295822fc0de819b12990b4684",
-        "expires_at": "2027-01-10T22:46:56Z"
+        "artifact_archive_size_bytes": 101543,
+        "sha256": "a76d2caacebfcf0190b2fa588b3783877b71916b4c0b8302cc9002f55c92b45e",
+        "expires_at": "2027-01-11T05:48:43Z"
+      },
+      {
+        "run_number": 672,
+        "event": "pull_request",
+        "artifact_id": 18026265438,
+        "artifact_name": "MindsicTrakcer-debug",
+        "artifact_archive_size_bytes": 20033496,
+        "sha256": "ccdf6c01fbea69cc251b32dba2ef2a8791b7b91374af0ced3104180fad2389fe",
+        "expires_at": "2027-01-11T05:50:44Z"
+      },
+      {
+        "run_number": 672,
+        "event": "pull_request",
+        "artifact_id": 18025606741,
+        "artifact_name": "MindsicTrakcer-build-diagnostics",
+        "artifact_archive_size_bytes": 101841,
+        "sha256": "295ea7c6abb6d5661e65439921fd702d0fda41e02db974a4e264c74fe22533c7",
+        "expires_at": "2027-01-11T05:50:44Z"
       }
     ],
     "latest_attempts": [
       {
-        "run_number": 633,
-        "run_id": 52156682764,
-        "event": "pull_request",
-        "status": "completed",
-        "conclusion": "failure",
-        "head_sha": "168c85e74156e30cbf65049f775b62bc967a5896",
-        "resolved_by": "499783400a2473cabaf6320af93b6852f146aab2"
-      },
-      {
-        "run_number": 632,
-        "run_id": 52156678513,
+        "run_number": 671,
+        "run_id": 52233193712,
         "event": "push",
         "status": "completed",
-        "conclusion": "failure",
-        "head_sha": "168c85e74156e30cbf65049f775b62bc967a5896",
-        "resolved_by": "499783400a2473cabaf6320af93b6852f146aab2"
+        "conclusion": "success",
+        "head_sha": "0a29611659ebe4c3dc029660b7c0aae6a9f62a6a"
+      },
+      {
+        "run_number": 672,
+        "run_id": 52233199167,
+        "event": "pull_request",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "0a29611659ebe4c3dc029660b7c0aae6a9f62a6a"
       }
     ]
   },
   "last_verified_build": {
     "variant": "debug",
-    "repository_sha": "4cb4bf85a69089edcaa99ce2f942218b6546eca7",
-    "application_source_sha": "4cb4bf85a69089edcaa99ce2f942218b6546eca7",
-    "workflow_run_id": 52182165674,
-    "workflow_run_number": 640,
+    "repository_sha": "0a29611659ebe4c3dc029660b7c0aae6a9f62a6a",
+    "application_source_sha": "0a29611659ebe4c3dc029660b7c0aae6a9f62a6a",
+    "workflow_run_id": 52233193712,
+    "workflow_run_number": 671,
     "event": "push",
-    "artifact_id": 18006230163,
+    "artifact_id": 18025436826,
     "artifact_name": "MindsicTrakcer-debug",
-    "artifact_archive_size_bytes": 20013160,
-    "artifact_sha256": "3e17f3bbd3ccb623a12bf43211de81524d7b0e49dbec003c2792218c0d8f46e4",
-    "apk_release_tag": "beta-4cb4bf85a690",
+    "artifact_archive_size_bytes": 20033496,
+    "artifact_sha256": "9d3b3462e6297c2caa89790c90415b6a8a54497bf0d0304811cd3504034df8f6",
+    "apk_release_tag": "beta-0a29611659eb",
     "apk_file": "app-debug.apk",
-    "apk_size_bytes": 20817694,
-    "apk_sha256": "93a8eb2c7b1cd9bba44f9d774c936c6d6c6f1bb494acef85fd33f6a212afaba3",
-    "apk_url": "https://github.com/CyberPososaka1988/MindsicTrakcer/releases/download/beta-4cb4bf85a690/app-debug.apk",
+    "apk_size_bytes": 20834078,
+    "apk_sha256": "06800e3e89a547f9d42745853306868e2a4c43721b75d2451ba5348ed3c9ef56",
+    "apk_url": "https://github.com/CyberPososaka1988/MindsicTrakcer/releases/download/beta-0a29611659eb/app-debug.apk",
     "raw_release_published": true,
     "production_signed_release": false
   },
@@ -121,7 +137,7 @@
     "android_build_tools": "36.0.0",
     "gradle_wrapper_present": false
   },
-  "next_step": "Continue original-spec product work. CrossDomainInsightsEngine is implemented with dated-event provenance, daily aggregation, lags 0–3, coverage and descriptive Pearson/Spearman output. Highest-value remaining work: marker-linked insight overlays, richer experiment scenarios, broader reporting and outstanding data/device validation. Preserve existing data contracts.",
+  "next_step": "Continue original-spec product work. Marker-linked insight overlays, calendar insight period markers/drilldown and saved-insight dashboard preview are implemented and CI-verified. Next priorities: dashboard timeline/period controls, richer music filters/rankings and experiment scenarios, exported Room schema snapshots, and remaining device/data-integrity validation. Preserve existing data contracts.",
   "blockers": [
     "No Gradle Wrapper; local builds require installed Gradle 8.13, JDK 17 and Android SDK 36.",
     "Physical device validation on TECNO CAMON 30 / TECNO CL6 with Android 16 is not verified.",
@@ -132,22 +148,22 @@
   "scope_note": "Snapshot records the latest CI-verified application/source revision and its evidence. Documentation-only commits may advance repository HEAD without changing application source. Always verify the live branch ref, PR and Actions records before relying on this snapshot.",
   "latest_ci_build": {
     "variant": "debug",
-    "repository_sha": "4cb4bf85a69089edcaa99ce2f942218b6546eca7",
-    "application_source_sha": "4cb4bf85a69089edcaa99ce2f942218b6546eca7",
-    "workflow_run_id": 52182165674,
-    "workflow_run_number": 640,
+    "repository_sha": "0a29611659ebe4c3dc029660b7c0aae6a9f62a6a",
+    "application_source_sha": "0a29611659ebe4c3dc029660b7c0aae6a9f62a6a",
+    "workflow_run_id": 52233193712,
+    "workflow_run_number": 671,
     "event": "push",
-    "artifact_id": 18006230163,
+    "artifact_id": 18025436826,
     "artifact_name": "MindsicTrakcer-debug",
-    "artifact_archive_size_bytes": 20013160,
-    "artifact_sha256": "3e17f3bbd3ccb623a12bf43211de81524d7b0e49dbec003c2792218c0d8f46e4",
-    "apk_release_tag": "beta-4cb4bf85a690",
+    "artifact_archive_size_bytes": 20033496,
+    "artifact_sha256": "9d3b3462e6297c2caa89790c90415b6a8a54497bf0d0304811cd3504034df8f6",
+    "apk_release_tag": "beta-0a29611659eb",
     "apk_file": "app-debug.apk",
-    "apk_size_bytes": 20817694,
-    "apk_sha256": "93a8eb2c7b1cd9bba44f9d774c936c6d6c6f1bb494acef85fd33f6a212afaba3",
-    "apk_url": "https://github.com/CyberPososaka1988/MindsicTrakcer/releases/download/beta-4cb4bf85a690/app-debug.apk",
+    "apk_size_bytes": 20834078,
+    "apk_sha256": "06800e3e89a547f9d42745853306868e2a4c43721b75d2451ba5348ed3c9ef56",
+    "apk_url": "https://github.com/CyberPososaka1988/MindsicTrakcer/releases/download/beta-0a29611659eb/app-debug.apk",
     "raw_release_published": true,
     "production_signed_release": false
   },
-  "application_source_sha": "4cb4bf85a69089edcaa99ce2f942218b6546eca7"
+  "application_source_sha": "0a29611659ebe4c3dc029660b7c0aae6a9f62a6a"
 }
