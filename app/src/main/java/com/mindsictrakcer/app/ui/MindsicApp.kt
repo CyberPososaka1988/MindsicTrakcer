@@ -936,15 +936,62 @@ private fun HomeScreen(
         items(dashboardWidgets, key = { it.id }) { widget ->
             when (widget) {
                 DashboardWidget.WELCOME -> {
-                    Panel(tint = MaterialTheme.colorScheme.primaryContainer) {
-                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    Subhead(if (entries.isEmpty()) "Добро пожаловать в Mindsic Trakcer!" else "С возвращением!")
-                                    Hint(if (entries.isEmpty()) "Импортируй экспорт Mind Tracker. Сохраним только настроение, энергию и стресс." else "В локальной базе ${entries.size} записей Mind Tracker.")
-                                }
-                                RecordArtwork(Modifier.size(76.dp))
+                    val first = latest == null && listeningCount == 0
+                    val ready = yandexState is YandexConnectionState.Ready
+                    val prompt = when {
+                        latest == null -> if (first) "Музыка и настроение" else "Добавьте оценки"
+                        listeningCount == 0 -> "Добавьте музыку"
+                        else -> "Ваш день"
+                    }
+                    val label = when {
+                        latest == null -> "Выбрать CSV"
+                        listeningCount == 0 -> if (ready) "Открыть музыку" else "Подключить музыку"
+                        else -> "Открыть день"
+                    }
+                    Box(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(
+                            Brush.linearGradient(listOf(Color(0xFF19383D), Color(0xFF25554F)))
+                        )
+                    ) {
+                        RecordArtwork(Modifier.align(Alignment.TopEnd).size(128.dp))
+                        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Text(
+                                LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, d MMMM", Locale.forLanguageTag("ru"))).uppercase(Locale.forLanguageTag("ru")),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = Color(0xFFBFEDDB),
+                                letterSpacing = 1.3.sp,
+                                modifier = Modifier.padding(end = 54.dp)
+                            )
+                            Text(prompt, color = Color.White, style = MaterialTheme.typography.headlineMedium,
+                                modifier = Modifier.padding(end = 48.dp))
+                            if (first) Text(
+                                "Соберите историю треков и оценки из Mind Tracker в одном журнале.",
+                                color = Color(0xFFD7EDE5),
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                            Button(
+                                onClick = {
+                                    when {
+                                        latest == null -> onImportClick()
+                                        listeningCount == 0 -> LocalNav.current.open(if (ready) Page.MUSIC else Page.ACCOUNT)
+                                        else -> LocalNav.current.open(Page.DAY, LocalDate.now().toString())
+                                    }
+                                },
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = Color(0xFFC5F0DD),
+                                    contentColor = Color(0xFF123934)
+                                ),
+                                modifier = Modifier.heightIn(min = 48.dp)
+                            ) {
+                                Text(label)
+                                Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, Modifier.size(20.dp))
                             }
-                            if (entries.isEmpty()) Action("Импортировать Mind Tracker", onClick = onImportClick)
+                            if (first) TextButton(onClick = { LocalNav.current.open(if (ready) Page.MUSIC else Page.ACCOUNT) }) {
+                                Icon(Icons.Outlined.Headphones, null, tint = Color.White)
+                                Spacer(Modifier.width(8.dp))
+                                Text(if (ready) "Открыть музыку" else "Подключить музыку", color = Color.White)
+                            }
+                        }
                     }
                 }
                 DashboardWidget.SUMMARY -> {
