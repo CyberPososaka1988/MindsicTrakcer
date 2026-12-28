@@ -1,8 +1,8 @@
 {
   "schema_version": 2,
-  "updated_at": "2026-12-28T12:17:29Z",
+  "updated_at": "2026-12-28T12:35:36Z",
   "branch": "feature/yandex-music-history",
-  "head_sha": "59592eb27d51118e20e2d95e7a4d8cdb066669e6",
+  "head_sha": "e3cf3890f9c01d924df1c8eaea016e4df5d54238",
   "head_sha_semantics": "Snapshot parent SHA immediately before this state commit. The commit advances live branch HEAD; verify live refs and CI on resume.",
   "pull_request": {
     "number": 2,
@@ -12,20 +12,38 @@
     "head": "feature/yandex-music-history",
     "base": "fix/androidx-api36-aar-metadata",
     "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/pull/2",
-    "head_sha": "59592eb27d51118e20e2d95e7a4d8cdb066669e6"
+    "head_sha": "e3cf3890f9c01d924df1c8eaea016e4df5d54238"
   },
   "ci": {
     "workflow": "MindsicTrakcer Android Build",
     "workflow_file": ".github/workflows/android.yml",
     "latest_verified_runs": [
       {
-        "run_number": 804,
-        "run_id": 52291400790,
+        "run_number": 817,
+        "run_id": 52294110418,
         "event": "pull_request",
         "status": "completed",
         "conclusion": "success",
-        "head_sha": "59592eb27d51118e20e2d95e7a4d8cdb066669e6",
-        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52291400790"
+        "head_sha": "1ccb9401207f44a7a93e5093fdbab8a7073c7a74",
+        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52294110418"
+      },
+      {
+        "run_number": 816,
+        "run_id": 52294110193,
+        "event": "pull_request",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "1ccb9401207f44a7a93e5093fdbab8a7073c7a74",
+        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52294110193"
+      },
+      {
+        "run_number": 815,
+        "run_id": 52294105167,
+        "event": "push",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "1ccb9401207f44a7a93e5093fdbab8a7073c7a74",
+        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52294105167"
       }
     ],
     "verified_steps": [
@@ -33,72 +51,92 @@
       "AndroidX/Compose dependency audit",
       "JVM unit tests",
       "Android 36 SQLite Room migration instrumentation",
-      "Android 28 backup/restore instrumentation",
-      "Android 26 backup/restore instrumentation",
+      "Android 28 backup/restore instrumentation (legacy WAL snapshot)",
+      "Android 26 backup/restore instrumentation (legacy WAL snapshot)",
       "Debug APK assembly",
-      "APK and diagnostics artifact upload"
+      "APK and diagnostics artifact upload",
+      "Push-only beta Debug APK publication"
     ],
     "artifacts": [
       {
-        "run_number": 804,
+        "run_number": 817,
         "event": "pull_request",
-        "artifact_id": 18049410903,
+        "artifact_id": 18051080787,
         "artifact_name": "MindsicTrakcer-debug",
-        "artifact_archive_size_bytes": 20089806,
-        "expires_at": null
+        "artifact_archive_size_bytes": 20096615,
+        "expires_at": "2027-01-11T12:34:22Z"
       },
       {
-        "run_number": 804,
+        "run_number": 817,
         "event": "pull_request",
-        "artifact_id": 18047588704,
+        "artifact_id": 18050336756,
         "artifact_name": "MindsicTrakcer-build-diagnostics",
-        "artifact_archive_size_bytes": 104981,
-        "expires_at": null
+        "artifact_archive_size_bytes": 104113,
+        "expires_at": "2027-01-11T12:34:21Z"
+      },
+      {
+        "run_number": 815,
+        "event": "push",
+        "artifact_id": 18050018014,
+        "artifact_name": "MindsicTrakcer-debug",
+        "artifact_archive_size_bytes": 20096617,
+        "expires_at": "2027-01-11T12:33:33Z"
+      },
+      {
+        "run_number": 815,
+        "event": "push",
+        "artifact_id": 18050436493,
+        "artifact_name": "MindsicTrakcer-build-diagnostics",
+        "artifact_archive_size_bytes": 105246,
+        "expires_at": "2027-01-11T12:33:31Z"
       }
     ],
     "latest_attempts": [
       {
-        "run_number": 804,
-        "run_id": 52291400790,
+        "run_number": 817,
+        "run_id": 52294110418,
         "event": "pull_request",
         "status": "completed",
         "conclusion": "success",
-        "head_sha": "59592eb27d51118e20e2d95e7a4d8cdb066669e6"
+        "head_sha": "1ccb9401207f44a7a93e5093fdbab8a7073c7a74",
+        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52294110418"
       },
       {
-        "run_number": 803,
-        "run_id": 52291400741,
+        "run_number": 816,
+        "run_id": 52294110193,
         "event": "pull_request",
-        "status": "in_progress",
-        "conclusion": null,
-        "head_sha": "59592eb27d51118e20e2d95e7a4d8cdb066669e6"
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "1ccb9401207f44a7a93e5093fdbab8a7073c7a74",
+        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52294110193"
       },
       {
-        "run_number": 802,
-        "run_id": 52291393274,
+        "run_number": 815,
+        "run_id": 52294105167,
         "event": "push",
-        "status": "in_progress",
-        "conclusion": null,
-        "head_sha": "59592eb27d51118e20e2d95e7a4d8cdb066669e6"
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "1ccb9401207f44a7a93e5093fdbab8a7073c7a74",
+        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52294105167"
       }
     ]
   },
   "last_verified_build": {
     "variant": "debug",
-    "repository_sha": "59592eb27d51118e20e2d95e7a4d8cdb066669e6",
-    "application_source_sha": "59592eb27d51118e20e2d95e7a4d8cdb066669e6",
-    "workflow_run_id": 52291400790,
-    "workflow_run_number": 804,
-    "event": "pull_request",
-    "artifact_id": 18049410903,
+    "repository_sha": "1ccb9401207f44a7a93e5093fdbab8a7073c7a74",
+    "application_source_sha": "1ccb9401207f44a7a93e5093fdbab8a7073c7a74",
+    "workflow_run_id": 52294105167,
+    "workflow_run_number": 815,
+    "event": "push",
+    "artifact_id": 18050018014,
     "artifact_name": "MindsicTrakcer-debug",
-    "artifact_archive_size_bytes": 20089806,
-    "apk_release_tag": null,
+    "artifact_archive_size_bytes": 20096617,
+    "apk_release_tag": "beta-1ccb9401207f",
     "apk_file": "app-debug.apk",
-    "apk_size_bytes": null,
+    "apk_size_bytes": 20901364,
     "apk_sha256": null,
-    "apk_url": null,
-    "raw_release_published": false,
+    "apk_url": "https://github.com/CyberPososaka1988/MindsicTrakcer/releases/download/beta-1ccb9401207f/app-debug.apk",
+    "raw_release_published": true,
     "production_signed_release": false
   },
   "toolchain": {
@@ -114,7 +152,7 @@
     "android_build_tools": "36.0.0",
     "gradle_wrapper_present": false
   },
-  "next_step": "Continue product work: trace Restore archive selection→validation→explicit confirmation→database swap; ensure no active database replacement before user confirmation and add regression coverage without changing backup format or Room contract.",
+  "next_step": "Export and check in Room schema snapshots for the current v2 schema and historically reconstructed v1 schema; do not change the Room schema, migrations or data contract.",
   "blockers": [
     "No Gradle Wrapper; local builds require installed Gradle 8.13, JDK 17 and Android SDK 36.",
     "Physical device validation on TECNO CAMON 30 / TECNO CL6 with Android 16 is not verified.",
@@ -125,44 +163,25 @@
   "scope_note": "Snapshot records the latest CI-verified application/source revision and its evidence. Documentation-only commits may advance repository HEAD without changing application source. Always verify the live branch ref, PR and Actions records before relying on this snapshot.",
   "latest_ci_build": {
     "variant": "debug",
-    "repository_sha": "59592eb27d51118e20e2d95e7a4d8cdb066669e6",
-    "application_source_sha": "59592eb27d51118e20e2d95e7a4d8cdb066669e6",
-    "workflow_run_id": 52291400790,
-    "workflow_run_number": 804,
-    "event": "pull_request",
-    "artifact_id": 18049410903,
+    "repository_sha": "1ccb9401207f44a7a93e5093fdbab8a7073c7a74",
+    "application_source_sha": "1ccb9401207f44a7a93e5093fdbab8a7073c7a74",
+    "workflow_run_id": 52294105167,
+    "workflow_run_number": 815,
+    "event": "push",
+    "artifact_id": 18050018014,
     "artifact_name": "MindsicTrakcer-debug",
-    "artifact_archive_size_bytes": 20089806,
-    "apk_release_tag": null,
+    "artifact_archive_size_bytes": 20096617,
+    "apk_release_tag": "beta-1ccb9401207f",
     "apk_file": "app-debug.apk",
-    "apk_size_bytes": null,
+    "apk_size_bytes": 20901364,
     "apk_sha256": null,
-    "apk_url": null,
-    "raw_release_published": false,
+    "apk_url": "https://github.com/CyberPososaka1988/MindsicTrakcer/releases/download/beta-1ccb9401207f/app-debug.apk",
+    "raw_release_published": true,
     "production_signed_release": false
   },
-  "application_source_sha": "59592eb27d51118e20e2d95e7a4d8cdb066669e6",
-  "candidate_application_source_sha": "59592eb27d51118e20e2d95e7a4d8cdb066669e6",
-  "pending_ci_runs": [
-    {
-      "run_number": 803,
-      "run_id": 52291400741,
-      "event": "pull_request",
-      "status": "in_progress",
-      "conclusion": null,
-      "head_sha": "59592eb27d51118e20e2d95e7a4d8cdb066669e6",
-      "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52291400741"
-    },
-    {
-      "run_number": 802,
-      "run_id": 52291393274,
-      "event": "push",
-      "status": "in_progress",
-      "conclusion": null,
-      "head_sha": "59592eb27d51118e20e2d95e7a4d8cdb066669e6",
-      "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52291393274"
-    }
-  ],
+  "application_source_sha": "1ccb9401207f44a7a93e5093fdbab8a7073c7a74",
+  "candidate_application_source_sha": "1ccb9401207f44a7a93e5093fdbab8a7073c7a74",
+  "pending_ci_runs": [],
   "ui_integration": {
     "branch": "feature/full-ui-ux-redesign",
     "head_sha": "83b7426b8627255dfc392cc9326ce4eb7a367dd6",
@@ -194,40 +213,24 @@
   "execution_handoff": {
     "protocol_version": "1.4.0",
     "task_status": "completed",
-    "current_stage": "product_changes_verified_on_exact_sha",
+    "current_stage": "restore_validation_confirmation_verified_on_exact_sha",
     "completed_criteria": [
       "OAuth token input no longer uses saveable Compose state",
       "Dashboard supports 7/30/90/365-day periods",
       "Leap-year timeline regression test added",
-      "Exact-SHA PR CI run #804 completed successfully and Debug artifact uploaded"
+      "Restore archive validation now occurs before a separate explicit confirmation",
+      "Restore operation revalidates the archive after confirmation and before the database swap",
+      "Instrumentation test proves preview validation leaves active database rows and settings unchanged",
+      "Exact-SHA PR CI run #817 and push CI run #815 completed successfully; Debug APK artifact and beta prerelease published"
     ],
-    "pending_action": "Continue product implementation with a focused restore UX improvement: trace archive selection through validation and ensure the active database is not replaced until a separate explicit confirmation; add regression coverage without changing the backup format or Room contract.",
-    "pending_ci_runs": [
-      {
-        "run_number": 803,
-        "run_id": 52291400741,
-        "event": "pull_request",
-        "status": "in_progress",
-        "conclusion": null,
-        "head_sha": "59592eb27d51118e20e2d95e7a4d8cdb066669e6",
-        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52291400741"
-      },
-      {
-        "run_number": 802,
-        "run_id": 52291393274,
-        "event": "push",
-        "status": "in_progress",
-        "conclusion": null,
-        "head_sha": "59592eb27d51118e20e2d95e7a4d8cdb066669e6",
-        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52291393274"
-      }
-    ],
+    "pending_action": "Export and check in Room schema snapshots for the current v2 schema and historically reconstructed v1 schema; do not change the Room schema, migrations or data contract.",
+    "pending_ci_runs": [],
     "approval_required": [
       "Merge PR #2 or any PR",
       "Change Room schema, backup format, CSV identity or other persistent data contracts"
     ],
     "stop_reason": "TASK_COMPLETE",
-    "external_orchestrator": "Not implemented; true background continuation beyond an active session is outside repository scope."
+    "previous_stop_correction": "The prior stop report incorrectly marked TASK_COMPLETE despite an available restore UX action. This was a premature POLICY stop; the action has now been completed and verified."
   },
   "pull_requests": [
     {
@@ -237,7 +240,7 @@
       "merged": false,
       "head": "feature/yandex-music-history",
       "base": "fix/androidx-api36-aar-metadata",
-      "head_sha": "59592eb27d51118e20e2d95e7a4d8cdb066669e6",
+      "head_sha": "e3cf3890f9c01d924df1c8eaea016e4df5d54238",
       "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/pull/2"
     },
     {
@@ -261,6 +264,6 @@
       "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/pull/6"
     }
   ],
-  "snapshot_parent_sha": "59592eb27d51118e20e2d95e7a4d8cdb066669e6",
-  "last_report": "docs/agent_runs/stop_2026-12-28T12-17-29Z.json"
+  "snapshot_parent_sha": "e3cf3890f9c01d924df1c8eaea016e4df5d54238",
+  "last_report": "docs/agent_runs/stop_2026-12-28T12-35-36Z.json"
 }
