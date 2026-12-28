@@ -4264,7 +4264,7 @@ internal fun ToolScreen(
         }
         Page.AUTOMATION -> Feed {
         item {
-            RuleAutomationSettingsCard(
+            RedesignedRuleAutomationSettingsCard(
                 automaticEnabled = automaticRuleChecksEnabled,
                 interval = ruleCheckInterval,
                 quietHoursEnabled = notificationQuietHoursEnabled,
