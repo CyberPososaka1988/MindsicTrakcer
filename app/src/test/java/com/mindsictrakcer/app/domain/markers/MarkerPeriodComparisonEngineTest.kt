@@ -74,6 +74,35 @@ class MarkerPeriodComparisonEngineTest {
     }
 
     @Test
+    fun timelineOverlayAveragesObservedDaysPreservesGapsAndPlacesMarkersByDate() {
+        val entries = listOf(
+            mood("first-a", "2026-03-01", 2.0),
+            mood("first-b", "2026-03-01", 4.0),
+            mood("third", "2026-03-03", 8.0),
+            mood("missing-value", "2026-03-04", null),
+            mood("non-finite", "2026-03-05", Double.NaN)
+        )
+        val markers = listOf(
+            marker("2026-03-02T08:00:00"),
+            marker("2026-03-03T18:00:00"),
+            marker("2026-02-28T18:00:00")
+        )
+        val result = MarkerPeriodComparisonEngine.buildTimelineOverlay(entries, markers, MoodEntryEntity::mood)!!
+        assertEquals(LocalDate.parse("2026-03-01"), result.startDate)
+        assertEquals(LocalDate.parse("2026-03-03"), result.endDate)
+        assertEquals(2, result.dailyValues.size)
+        assertEquals(3.0, result.dailyValues[LocalDate.parse("2026-03-01")]!!, 0.0)
+        assertEquals(8.0, result.dailyValues[LocalDate.parse("2026-03-03")]!!, 0.0)
+        assertEquals(listOf(LocalDate.parse("2026-03-02"), LocalDate.parse("2026-03-03")), result.markerDates)
+    }
+
+    @Test
+    fun timelineOverlayReturnsNullWithoutFiniteObservedMetricValues() {
+        val entries = listOf(mood("missing", "2026-03-01", null), mood("invalid", "2026-03-02", Double.NaN))
+        assertNull(MarkerPeriodComparisonEngine.buildTimelineOverlay(entries, listOf(marker), MoodEntryEntity::mood))
+    }
+
+    @Test
     fun rejectsUnsupportedWindowLength() {
         org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
             MarkerPeriodComparisonEngine.analyze(marker, 0, emptyList(), emptyList())

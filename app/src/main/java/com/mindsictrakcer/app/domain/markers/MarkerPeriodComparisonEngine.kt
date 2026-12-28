@@ -22,6 +22,13 @@ data class MarkerMusicComparison(
     val afterEventDays: Int
 )
 
+data class MarkerTimelineOverlay(
+    val startDate: LocalDate,
+    val endDate: LocalDate,
+    val dailyValues: Map<LocalDate, Double>,
+    val markerDates: List<LocalDate>
+)
+
 data class MarkerPeriodComparison(
     val markerDate: LocalDate,
     val windowDays: Int,
@@ -111,6 +118,26 @@ object MarkerPeriodComparisonEngine {
                 afterEventDays = afterMusic.distinct().size
             )
         )
+    }
+
+    /** Builds a daily metric series with user markers positioned on the same calendar axis. */
+    fun buildTimelineOverlay(
+        moodEntries: List<MoodEntryEntity>,
+        markers: List<MarkerEntity>,
+        selector: (MoodEntryEntity) -> Double?
+    ): MarkerTimelineOverlay? {
+        val dailyValues = moodEntries.mapNotNull { entry ->
+            val date = parseDate(entry.occurredAtLocal) ?: return@mapNotNull null
+            val value = selector(entry)?.takeIf(Double::isFinite) ?: return@mapNotNull null
+            date to value
+        }.groupBy({ it.first }, { it.second })
+            .mapValues { (_, values) -> values.average() }
+        val startDate = dailyValues.keys.minOrNull() ?: return null
+        val endDate = dailyValues.keys.maxOrNull() ?: return null
+        val markerDates = markers.mapNotNull { marker ->
+            runCatching { LocalDateTime.parse(marker.occurredAtLocal).toLocalDate() }.getOrNull()
+        }.filter { it in startDate..endDate }.distinct().sorted()
+        return MarkerTimelineOverlay(startDate, endDate, dailyValues, markerDates)
     }
 
     private fun parseDate(value: String?): LocalDate? =

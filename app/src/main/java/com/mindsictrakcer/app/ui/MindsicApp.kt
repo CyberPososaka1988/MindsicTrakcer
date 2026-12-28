@@ -70,6 +70,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
@@ -1487,9 +1488,18 @@ private fun AnalyticsScreen(
             }
         }
         if (entries.isEmpty()) item { EmptyCard("Недостаточно данных", "После импорта здесь появятся средние, медианы и динамика.") }
-        item { MetricAnalyticsCard(summary.mood, entries.map { it.mood }) }
-        item { MetricAnalyticsCard(summary.energy, entries.map { it.energy }) }
-        item { MetricAnalyticsCard(summary.stress, entries.map { it.stress }) }
+        val moodTimeline = remember(entries, markers) {
+            MarkerPeriodComparisonEngine.buildTimelineOverlay(entries, markers, MoodEntryEntity::mood)
+        }
+        val energyTimeline = remember(entries, markers) {
+            MarkerPeriodComparisonEngine.buildTimelineOverlay(entries, markers, MoodEntryEntity::energy)
+        }
+        val stressTimeline = remember(entries, markers) {
+            MarkerPeriodComparisonEngine.buildTimelineOverlay(entries, markers, MoodEntryEntity::stress)
+        }
+        item { MetricAnalyticsCard(summary.mood, entries.map { it.mood }, moodTimeline) }
+        item { MetricAnalyticsCard(summary.energy, entries.map { it.energy }, energyTimeline) }
+        item { MetricAnalyticsCard(summary.stress, entries.map { it.stress }, stressTimeline) }
         item { PersonalBaselineCard(baseline) }
         item {
             Text("Сравнение периодов вокруг меток", fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
@@ -3540,11 +3550,24 @@ private fun CsvColumnMappingSelector(
 }
 
 @Composable
-private fun MetricAnalyticsCard(metric: com.mindsictrakcer.app.domain.analytics.MetricSummary, series: List<Double?>) {
+private fun MetricAnalyticsCard(
+    metric: com.mindsictrakcer.app.domain.analytics.MetricSummary,
+    series: List<Double?>,
+    timeline: com.mindsictrakcer.app.domain.markers.MarkerTimelineOverlay?
+) {
     Card(shape = RoundedCornerShape(20.dp)) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
             Text(metric.label, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
-            Sparkline(series.take(30).reversed())
+            if (timeline != null && timeline.markerDates.isNotEmpty()) {
+                Text(
+                    "Дневные средние · вертикальные линии — пользовательские метки (${timeline.markerDates.size})",
+                    fontSize = 10.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                MarkerOverlayTimelineChart(timeline)
+            } else {
+                Sparkline(series.take(30).reversed())
+            }
             Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
                 Text("Среднее", color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f), fontSize = 12.sp)
                 Text(metric.average?.let(::formatNumber) ?: "—", fontWeight = FontWeight.Medium)
@@ -3566,6 +3589,39 @@ private fun MetricAnalyticsCard(metric: com.mindsictrakcer.app.domain.analytics.
             } else {
                 Text("Для сравнения периодов пока недостаточно двух групп по 7 оценок.", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f))
             }
+        }
+    }
+}
+
+@Composable
+private fun MarkerOverlayTimelineChart(
+    timeline: com.mindsictrakcer.app.domain.markers.MarkerTimelineOverlay
+) {
+    val lineColor = MaterialTheme.colorScheme.primary
+    val markerColor = MaterialTheme.colorScheme.tertiary
+    val points = timeline.dailyValues.entries.sortedBy { it.key }
+    Canvas(Modifier.fillMaxWidth().height(64.dp)) {
+        if (points.isEmpty()) return@Canvas
+        val minimum = points.minOf { it.value }
+        val maximum = points.maxOf { it.value }
+        val valueSpan = (maximum - minimum).takeIf { it > 0.0 } ?: 1.0
+        val daySpan = java.time.temporal.ChronoUnit.DAYS.between(timeline.startDate, timeline.endDate).coerceAtLeast(1L)
+        fun x(date: LocalDate): Float =
+            size.width * java.time.temporal.ChronoUnit.DAYS.between(timeline.startDate, date).toFloat() / daySpan.toFloat()
+        fun y(value: Double): Float =
+            size.height - 6.dp.toPx() - (((value - minimum) / valueSpan).toFloat() * (size.height - 12.dp.toPx()))
+
+        timeline.markerDates.forEach { date ->
+            val markerX = x(date)
+            drawLine(markerColor, Offset(markerX, 0f), Offset(markerX, size.height), strokeWidth = 1.dp.toPx())
+        }
+        points.forEachIndexed { index, point ->
+            val current = Offset(x(point.key), y(point.value))
+            val previous = points.getOrNull(index - 1)
+            if (previous != null && previous.key.plusDays(1) == point.key) {
+                drawLine(lineColor, Offset(x(previous.key), y(previous.value)), current, strokeWidth = 2.dp.toPx())
+            }
+            drawCircle(lineColor, radius = 2.5.dp.toPx(), center = current)
         }
     }
 }
