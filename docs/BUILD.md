@@ -43,6 +43,17 @@ Workflow file: [`.github/workflows/android.yml`](../.github/workflows/android.ym
 
 The workflow runs AAR metadata validation, AndroidX/Compose dependency audit, `:app:testDebugUnitTest`, Android 36 migration instrumentation, API 28 and API 26 backup/restore instrumentation via `:app:connectedDebugAndroidTest`, `:app:assembleDebug`, and uploads the Debug APK artifact. A push to `feature/yandex-music-history` also publishes the raw Debug APK as a prerelease asset. Pull-request runs do not execute the publish job.
 
+### Historical verified repository revision — 2026-12-28
+
+Repository HEAD: `3ba56e4d3a794b16a3b77ff5551291e09e8639c8`. Latest application/source SHA: `06dcae0d88ab443a1fc34d758a437cc894f9b62f`. A compare of these exact commits shows 21 intervening commits limited to workflow, agent instructions and documentation; no `app/` source changed.
+
+| Run | Event | Exact repository SHA | Terminal result | Debug artifact |
+|---|---|---|---|---|
+| [#739](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52271997288) | pull_request | `3ba56e4d...` | success | ID `18042070434`, ZIP size 20,088,200 bytes |
+| [#740](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52272000737) | pull_request | `3ba56e4d...` | success | ID `18040607469`, ZIP size 20,088,200 bytes |
+
+Both build jobs passed AAR metadata validation, AndroidX/Compose dependency audit, JVM unit tests, Android 36 Room migration instrumentation, API 28 and API 26 backup/restore instrumentation, Debug APK assembly, diagnostics upload and APK upload. The publish job was skipped for both runs because they were pull-request events. No raw prerelease APK is claimed for this repository SHA. The artifacts are Debug APK ZIP archives, not proof of a signed production Release or physical-device validation. No push-triggered run was returned for this exact SHA.
+
 ### Latest verified repository revision
 
 Repository commit: `861f438b7d6a251f9c72214a6f42cc7c18204db9`. The last application/source commit is `a2180f7f670acb7a6d3fa464086dd94005517f32`; later commits add instrumentation coverage only.
@@ -66,7 +77,7 @@ Both runs completed AAR metadata validation, AndroidX/Compose audit, JVM unit te
 
 This is a **Debug APK**, not a signed production Release APK. CI artifact ZIP size is not the APK file size. Do not substitute the artifact archive's size for the APK size.
 
-### Latest verified repository revision — Marker-linked insights and calendar overlays
+### Historical verified repository revision — Marker-linked insights and calendar overlays
 
 Repository commit: `0a29611659ebe4c3dc029660b7c0aae6a9f62a6a`.
 
@@ -88,7 +99,7 @@ Both runs passed AAR metadata validation, AndroidX/Compose dependency audit, JVM
 
 CI artifact ZIP ID `18025436826`, size 20,033,496 bytes, SHA-256 `9d3b3462e6297c2caa89790c90415b6a8a54497bf0d0304811cd3504034df8f6`. The raw release asset digest is confirmed by GitHub release metadata. This is a Debug APK, not a signed production Release APK. Physical-device installation is not verified.
 
-### Latest verified repository revision — Cross-domain Insights
+### Historical verified repository revision — Cross-domain Insights
 
 Repository commit: `4cb4bf85a69089edcaa99ce2f942218b6546eca7`; later documentation-only commits record this evidence without changing application source.
 
@@ -131,7 +142,7 @@ sha256sum app/build/outputs/apk/debug/app-debug.apk
 Never infer a successful build from a queued/running/cancelled run, a green unrelated commit, or the mere existence of an APK from an older SHA. A CI Debug build does not prove production signing or device behavior.
 
 
-## Latest verified revision — 2026-12-27 follow-up
+## Historical verified revision — 2026-12-27 follow-up
 
 The current branch HEAD is `d5790c1958ad4d95b8fc6891a7c001744d970a9b`. Both workflow runs for this exact SHA reached terminal success:
 
@@ -155,7 +166,7 @@ Push artifact: ID `17987709434`, ZIP size 19,978,363 bytes, SHA-256 `7609c28cc94
 This remains a Debug APK, not a signed production Release. No physical-device validation is implied. The older Run #614/#615 and `beta-861f438b7d6a` records above are historical and remain preserved.
 
 
-## Latest verified revision — marker period comparisons
+## Historical verified revision — marker period comparisons
 
 The application/source revision `499783400a2473cabaf6320af93b6852f146aab2` was verified by both workflow events:
 
@@ -185,15 +196,8 @@ PR artifacts:
 
 This is a Debug APK, not a signed production Release. Physical-device installation and behavior on TECNO CAMON 30 / TECNO CL6 are not verified.
 
-## Current UI-integration candidate — CI pending
+## Historical UI-integration candidate — superseded candidate
 
-Application/source candidate: ab627dcad711c1417393cdc251f3e2a96d41768f on feature/yandex-music-history.
-
-- PR Run #688: https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52247907672, event pull_request.
-- AAR metadata and AndroidX/Compose dependency audit: passed.
-- JVM unit tests: passed.
-- Android 36 Room migration instrumentation: in progress at the time of this note.
-- API 28/26 backup/restore instrumentation and Debug APK assembly: pending at the time of this note.
-- No artifact or release URL is claimed for this candidate until the workflow publishes it.
+Application/source candidate `ab627dcad711c1417393cdc251f3e2a96d41768f` and PR Run #688 are historical intermediate evidence only. At the time of the original note, the run had not reached a terminal result; this document does not retroactively claim success for it. The candidate was superseded by application/source SHA `06dcae0d88ab443a1fc34d758a437cc894f9b62f` (source-level Runs #696/#697 success) and repository HEAD `3ba56e4d3a794b16a3b77ff5551291e09e8639c8` (PR Runs #739/#740 success). See the current verification block above.
 
 The UI redesign branch separate Run #607 passed its full CI including emulator UI review, but that artifact was built from the older UI branch SHA 83b7426b8627255dfc392cc9326ce4eb7a367dd6, not the current functional branch.
