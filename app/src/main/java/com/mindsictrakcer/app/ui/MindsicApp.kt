@@ -873,11 +873,7 @@ private fun HomeScreen(
     var showDashboardEditor by rememberSaveable { mutableStateOf(false) }
     val latest = entries.firstOrNull()
 
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(20.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
-    ) {
+    Feed {
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -901,7 +897,13 @@ private fun HomeScreen(
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
                     ) {
                         Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(if (entries.isEmpty()) "Добро пожаловать в Mindsic Trakcer!" else "С возвращением!", fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    if (entries.isEmpty()) "Добро пожаловать в Mindsic Trakcer!" else "С возвращением!",
+                                    Modifier.weight(1f), fontSize = 20.sp, fontWeight = FontWeight.SemiBold
+                                )
+                                RecordArtwork(Modifier.size(76.dp))
+                            }
                             Text(
                                 if (entries.isEmpty()) "Импортируй экспорт Mind Tracker. Сохраним только настроение, энергию и стресс."
                                 else "В локальной базе ${entries.size} записей Mind Tracker.",
