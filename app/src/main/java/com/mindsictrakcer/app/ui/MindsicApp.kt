@@ -1619,6 +1619,7 @@ private fun AnalyticsScreen(
     val energyAssociation = remember(moodMusicDays) { StatisticalAnalysis.assess(moodMusicDays.mapNotNull { day -> day.averageEnergy?.let { day.eventCount.toDouble() to it } }) }
     val stressAssociation = remember(moodMusicDays) { StatisticalAnalysis.assess(moodMusicDays.mapNotNull { day -> day.averageStress?.let { day.eventCount.toDouble() to it } }) }
     val summary = remember(entries) { DescriptiveAnalytics.summarize(entries) }
+    val observedDays = remember(entries) { DescriptiveAnalytics.observedDayCount(entries) }
     val baseline = remember(entries) { PersonalBaselineEngine.analyze(entries, LocalDate.now()) }
         val moodTimeline = remember(entries, markers) {
             MarkerPeriodComparisonEngine.buildTimelineOverlay(entries, markers, MoodEntryEntity::mood)
@@ -1688,6 +1689,17 @@ private fun AnalyticsScreen(
             }
         }
         item { CrossDomainInsightsCard(crossDomainAnalysis) }
+        if (observedDays < DescriptiveAnalytics.MINIMUM_ANALYSIS_DAYS) {
+            item {
+                Text(
+                    "Блин, маловато: n = $observedDays. Для более корректного анализа нужно минимум ${DescriptiveAnalytics.MINIMUM_ANALYSIS_DAYS} разных дня. Вывод может быть неверным.",
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp),
+                    color = MaterialTheme.colorScheme.error,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium
+                )
+            }
+        }
     }
 }
 

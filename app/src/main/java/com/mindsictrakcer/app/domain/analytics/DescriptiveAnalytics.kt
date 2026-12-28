@@ -1,6 +1,7 @@
 package com.mindsictrakcer.app.domain.analytics
 
 import com.mindsictrakcer.app.data.db.MoodEntryEntity
+import java.time.LocalDate
 
  data class MetricSummary(
     val label: String,
@@ -21,6 +22,15 @@ data class EmotionalSummary(
 )
 
 object DescriptiveAnalytics {
+    const val MINIMUM_ANALYSIS_DAYS = 3
+
+    /** Counts distinct calendar days containing at least one finite emotional observation. */
+    fun observedDayCount(entries: List<MoodEntryEntity>): Int = entries.asSequence()
+        .filter { entry -> listOfNotNull(entry.mood, entry.energy, entry.stress).any { it.isFinite() } }
+        .mapNotNull { entry -> runCatching { LocalDate.parse(entry.occurredAtLocal.take(10)) }.getOrNull() }
+        .distinct()
+        .count()
+
     fun summarize(entries: List<MoodEntryEntity>): EmotionalSummary = EmotionalSummary(
         mood = summarizeMetric("Настроение", entries.map { it.mood }),
         energy = summarizeMetric("Энергия", entries.map { it.energy }),
