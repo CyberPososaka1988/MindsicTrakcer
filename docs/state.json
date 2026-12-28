@@ -2,8 +2,8 @@
   "schema_version": 2,
   "updated_at": "2026-12-28T08:42:42Z",
   "branch": "feature/yandex-music-history",
-  "head_sha": "dd2f4f6975400b0522eb973a7cb366177184ad86",
-  "head_sha_semantics": "Snapshot parent SHA observed immediately before the state snapshot commit. The state update itself advances branch HEAD; state is a snapshot, not live API. Verify live refs/PR/CI on resume.",
+  "head_sha": "170458c60263ac007fb2ebfcd6eeec49d3eaf50c",
+  "head_sha_semantics": "Snapshot parent SHA observed immediately before the state snapshot commit. This state commit advances branch HEAD once more; state is a snapshot, not live API. Verify live refs/PR/CI on resume.",
   "pull_request": {
     "number": 2,
     "state": "open",
@@ -225,10 +225,9 @@
       "Updated continuity protocol to 1.4.0 with changelog, mandatory stop reporting, and last_report navigation",
       "Created machine-readable stop report and linked it from docs/state.json"
     ],
-    "pending_action": "Verify terminal GitHub Actions results for the final state/report commit SHA; inspect completed jobs and steps. Do not perform direct PR operations.",
+    "pending_action": "Wait for run #721 on predecessor SHA f846e558ced6b9ddf78f0ce6079a3e92453fce7a to reach terminal status; final docs-only HEAD does not trigger Android CI. Verify final live PR states without direct PR actions.",
     "pending_ci_runs": [
-      721,
-      722
+      721
     ],
     "approval_required": [
       "Merge PR #6 or any PR; edits outside the authorized allowlist."
