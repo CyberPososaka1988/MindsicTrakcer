@@ -193,3 +193,122 @@
 - PR #2 остаётся Open + Draft; base: fix/androidx-api36-aar-metadata. Он не сливался.
 - feature/full-ui-ux-redesign оставлена без изменений.
 - Изменения внесены только в feature/yandex-music-history; force push и destructive Git operations не выполнялись.
+
+---
+
+## Дополнение: единый реестр устранения дефектов и технических рисков — 2026-12-28
+
+### 1. Решение по структуре документации
+
+Это дополнение является **инженерным планом реализации**, а не новой редакцией продуктового ТЗ.
+
+- Исходное пользовательское ТЗ остаётся единственным первичным источником продуктовых требований.
+- `TECHNICAL_SPECIFICATION_V2.md` остаётся уточняющим нормативным документом; его требования не ослабляются и не переписываются этим дополнением.
+- Настоящий файл уже является единым аудитом и планом завершения проекта, поэтому реестр добавлен сюда, а не вынесен в отдельный параллельный backlog.
+- `IMPLEMENTATION_STATUS.md` и `state.json` продолжают выполнять свои прежние роли: доказательный статус реализации и машинный operational snapshot. Не копировать сюда их полные CI/state таблицы.
+- Старые номера D-xx/A-xx сохранены как идентификаторы происхождения находок. Это не означает, что их статус автоматически актуален на новом HEAD.
+
+**Важно:** часть исходных D-xx была проверена на SHA `8c8ed425453107dda556615ccf1eb5de1fce9109`, а часть сведений в актуальных README/status документах уже описывает более позднюю реализацию. Поэтому перед исправлением исполнитель обязан повторно проверить live HEAD и конкретный участок кода. Старый finding — основание для проверки, но не разрешение менять код и не доказательство того, что дефект всё ещё существует.
+
+### 2. Сводный реестр проблем
+
+Статусы в колонке «исходное свидетельство» относятся к ранее проведённым аудитам/документации. Они не являются подтверждением текущего состояния всех веток.
+
+| ID | Область и проблема | Исходное свидетельство | Предполагаемое направление решения |
+|---|---|---|---|
+| R-01 / D-01 | CSV source identity: два разных файла с одинаковым basename, номером строки и local timestamp могут быть ошибочно сопоставлены как один источник; риск перезаписи наблюдения. | Подтверждено на прежнем functional HEAD; в `KNOWN_FAILURES.md` также отражено. | Спроектировать устойчивую идентичность источника между повторными импортами. Сначала определить доступные URI/document identity, поведение после перемещения/копирования и изменения содержимого; затем согласовать persistence contract и миграцию Room. Не заменять basename другой неустойчивой эвристикой. |
+| R-02 / A-01 | CSV и смежные действия могут вести не на тот экран/route либо терять выбранный URI, permission grant, preview или mapping при навигации/Back/recreation. | CSV routing не был доказан в прежнем дополнении Astra; требуется трассировка call chain. | Проследить action → callback → route ID → route resolution → экран → Back/повторный вход. Сохранить URI permission и явное состояние import flow; проверить аналогично backup, restore, export, sync и settings. Исправлять только подтверждённые разрывы маршрута. |
+| R-03 / D-02 | OAuth token input мог сохраняться через `rememberSaveable` и попадать в SavedState/Bundle вне защищённого TokenVault. | Подтверждено на прежнем functional HEAD; текущий код требует перепроверки. | Не сохранять секрет в saveable state, Bundle, navigation arguments или logs. Очищать поле после успешной передачи в TokenVault; проверить Activity recreation/process death и диагностические артефакты. |
+| R-04 / D-03 / A-02 | Выбор ZIP мог сразу запускать restore без отдельного пользовательского подтверждения; ошибочный архив способен заменить текущую БД. | Подтверждено на прежнем functional HEAD. Более поздние документы описывают staging/recovery/rollback и instrumentation, но это само по себе не доказывает наличие UI confirmation. | Разделить выбор архива и destructive action: показать имя/сводку архива и последствия, дать явные Confirm/Cancel. До подтверждения активная БД не меняется. Проверить повреждённый архив, hash/schema mismatch, несовместимую версию, отмену, rollback и сохранность исходной БД на тестовой базе. |
+| R-05 / D-07 / A-02 | Возможная гонка Room/Worker/DAO с заменой DB/WAL/SHM во время restore. | Ранее классифицировано как риск, не воспроизведённая порча; поздние документы подтверждают recovery stages, но требуют проверки общего maintenance gate. | Определить единый lifecycle/maintenance barrier: остановка или блокировка фоновых writers/readers на весь критический интервал, закрытие Room, staged swap, reopen/validation, settings apply и release gate. Добавить детерминированные конкурентные тесты. Не менять backup protocol без доказанного сценария и migration/recovery plan. |
+| R-06 / D-05 | Backup ZIP имеет checksum, но SHA-256 не обеспечивает конфиденциальность; экспортируемая SQLite БД читаема при доступе к архиву. | Подтверждённый gap относительно технической спецификации; README также указывает, что password encryption не реализовано. | Добавить password mode только по требованиям спецификации: authenticated encryption AES-GCM, KDF, уникальная соль/nonce, versioned manifest, проверка пароля до DB swap. Пароль не сохранять. Обеспечить backward compatibility/понятный отказ для старых архивов; не включать Yandex token или device Keystore key. |
+| R-07 / D-04 / A-03 | Графики могли удалять null-точки и соединять данные через пропущенные дни. | Подтверждено для Sparkline на прежнем functional HEAD; более поздний Implementation Status уже описывает timeline с gap-preserving поведением. Остальные графики не подтверждены. | Инвентаризировать Dashboard, Analytics, Reports и экспортные datasets. Сохранять календарную координату и разрыв при null/отсутствующей дате; не заменять пропуск нулём и не интерполировать без отдельной явно обозначенной методики. Сверить визуализацию с расчётами и CSV export. |
+| R-08 / D-17 / A-04 | Статус автоматизации/уведомлений может сообщать о доставке, хотя код подтвердил только вызов notify(); channel может быть заблокирован/иметь низкую importance. | Частично подтверждено статическим аудитом; фактический показ ОС и OEM/Doze не подтверждены. | Проверить всю цепочку DataStore → scheduler/WorkManager → Worker/service → runtime permission → channel enabled/importance → notify → notification history/UI. Различать disabled, permission denied, channel blocked, scheduled, pending, attempted/posted и фактически подтверждённый ОС показ (если его можно достоверно получить). Проверить reboot, reschedule, Doze и TECNO/OEM; не обещать точное время запуска. |
+| R-09 / D-11 / A-05 | Draft order карточек Dashboard мог не совпадать с порядком, показанным в редакторе/на Dashboard; сохранение после перезапуска не было полностью доказано. | Draft-order issue подтверждён на прежнем functional HEAD; persistence/restart требовали проверки. | Единый порядок visible/hidden cards должен использоваться editor, save, Dashboard и reset. Проверить reorder, add/remove, неизвестные IDs, cancel, navigation, Activity recreation и force-stop/relaunch. Сохранение должно быть атомарным и покрыто round-trip UI/domain тестами. |
+| R-10 / A-06 | В Astra заявлено 67 явных размеров 9–11sp; число и влияние на доступность не были независимо подтверждены. | NOT VERIFIED; 67 — исходное утверждение, не установленный факт. | Пересчитать occurrences на каждом актуальном HEAD, включая константы/wrappers. Для каждого проверить роль текста и контекст. Не увеличивать все размеры механически: оценить иерархию, fontScale 100/130/200%, узкие экраны, clipping/overlap и touch targets. |
+| R-11 / A-07 | Слишком много UI/state/navigation/side effects сосредоточено в одном Kotlin-файле (в частности, исторически крупный `MindsicApp.kt`). | Архитектурный риск; размер и coupling на текущих HEAD ещё требуется измерить. | Составить карту composables, state ownership, route handling, repository calls и side effects. Выделять компоненты по ответственности и тестируемым границам небольшими шагами. Не проводить массовый рефакторинг ради числа строк и не менять domain/data contracts. |
+| R-12 / D-06 | `main` ранее не проходил Android AAR metadata/build gate; PR #1 содержал совместимый dependency fix. | Подтверждено для исторического SHA/run #57; актуальность требует live CI проверки. | Проверить live main SHA, dependency catalog, PR #1 и terminal CI. Если проблема сохраняется, согласовать минимальный dependency/AGP/compileSdk путь; не обновлять toolchain или protected branch без отдельного разрешения. |
+| R-13 / D-08 | Gear и bell могли вести в общий MoreScreen вместо самостоятельных Settings/Inbox routes. | Подтверждено на прежнем functional HEAD; новая AppShell требует повторной проверки. | Проверить route mapping и фактически открываемые экраны; Settings и Notification Center должны иметь однозначные entry points, Back и state restoration. |
+| R-14 / D-09 | Music screen: History-first, локальный поиск и фильтры могли отсутствовать в функциональной реализации. | Подтверждено на прежнем functional HEAD; UI prototype не считать автоматически интегрированным. | Сопоставить функциональный экран с утверждённым UX-планом; переносить нужные UI элементы выборочно, сохраняя актуальные Room/domain contracts и пагинацию. |
+| R-15 / D-10 | Повторный tap активной вкладки мог не возвращать список к началу. | Подтверждено на прежнем functional HEAD. | Проверить reselect event end-to-end и scroll state каждого корневого списка; добавить navigation/UI regression test. |
+| R-16 / D-12 | Journal/Records мог не иметь единой фильтруемой ленты «Все / Оценки / Метки». | Подтверждено на прежнем functional HEAD; календарный day detail уже объединял несколько источников. | Сначала сверить с исходным UX requirement и текущим UI. Если требование остаётся, построить единый read-only presentation feed, не смешивая ownership/CRUD импортированных оценок и пользовательских markers. |
+| R-17 / D-13 | GuardBack/dirty-form confirmation мог быть определён, но не подключён ко всем functional screen call sites. | Подтверждено на прежнем functional HEAD. | Инвентаризировать все формы с несохранёнными изменениями; подключить общий guard только там, где есть реальное dirty state. Тестировать system Back, toolbar Back, route change и discard/save. |
+| R-18 / D-14 | Выбор нового CSV мог заменять текущий preview без подтверждения. | Подтверждено на прежнем functional HEAD; новый Astra пункт CSV navigation смежен, но не дублирует эту проблему. | Сохранять текущий preview до подтверждения замены; корректно обрабатывать Cancel, повторный picker, rotation/process recreation и URI permission. |
+| R-19 / D-15 / D-21 | CSV и крупные локальные коллекции могли создавать memory/performance pressure: readBytes/full preview, observeAll и отсутствие benchmark. | Риск; OOM/ANR не воспроизведены, нагрузочные измерения отсутствовали. | Измерить реалистичные размеры CSV и БД, heap/time/scroll latency. При подтверждении вводить лимиты/streaming/chunking или Paging; не ухудшать parser correctness и import transactionality. |
+| R-20 / D-16 | Backup мог восстанавливать только часть DataStore preferences, оставляя quiet hours/rule interval/другие настройки вне backup contract. | Было выявлено на прежнем HEAD; README позднее описывает sync interval в manifest, поэтому текущий scope нужно сверить с полным SettingsRepository. | Составить матрицу persisted user settings: backup-owned, intentionally device-local, intentionally excluded. Явно версионировать manifest и восстановление; не перезаписывать локальные настройки без согласованной семантики. |
+| R-21 / D-18 | Отдельный сценарий редактирования существующего custom rule мог отсутствовать. | Не найден в проверенном UI path прежнего HEAD; текущий редактор требует повторной проверки. | Проверить create/edit/save/cancel/duplicate/delete и сохранение AST/version. Если edit отсутствует и входит в исходное ТЗ — добавить без изменения evaluator semantics. |
+| R-22 / D-19 | Для широких экранов 840dp+ мог отсутствовать list/detail two-pane режим. | Не обнаружено на прежнем HEAD; требование сверить с оригинальным UX spec. | Проверить адаптивность на ширинах 600/840dp+, определить обязательность по исходному ТЗ, затем реализовывать отдельными экранами и UI tests. |
+| R-23 / D-20 | Pagination order мог не иметь уникального tie-breaker при равных occurred/received timestamps. | LIKELY, не воспроизведено на прежнем HEAD. | Проверить SQL ORDER BY и стабильность offset/cursor pages при одинаковых ключах; при подтверждении добавить стабильный unique tie-breaker и regression test. |
+| R-24 / D-22 / A-08 | Документация могла расходиться с кодом, ветками, CI и друг с другом. | Расхождения подтверждались на прежнем snapshot; текущие README/status/state уже содержат более поздние данные, но сами документы также должны быть сверены между собой. | Один источник истины для каждого типа данных: оригинальное ТЗ — требования; TECH SPEC V2 — уточнения; FINAL_AUDIT — findings/plan; IMPLEMENTATION_STATUS — feature evidence; state.json — operational snapshot; BUILD — toolchain/build evidence. Обновлять статусы только с точными SHA, ссылками и terminal CI. |
+
+### 3. Отдельный статус восьми замечаний Astra
+
+| Astra ID | Тема | Статус по доступному свидетельству | Что должно считаться закрытием |
+|---|---|---|---|
+| A-01 | CSV routing/navigation | Не подтверждено полностью | Пройдена трассировка всех entry points, routes, Back, URI/preview/mapping lifecycle и соответствующие UI/navigation tests. |
+| A-02 | Restore confirmation/safety | Подтверждение UI не доказано; crash-recovery механизмы описаны поздними документами | Отдельный Confirm/Cancel до DB mutation плюс destructive-path, corruption, rollback и concurrency tests. |
+| A-03 | Missing chart data | Подтверждён исторический дефект Sparkline; более поздний timeline описан как gap-preserving; все графики не инвентаризированы | Все Dashboard/Analytics/Reports/export paths сохраняют пропуски, тесты на null и missing calendar days. |
+| A-04 | Notifications/automation truthfulness | Частично проверено; фактическая доставка и OEM-поведение не доказаны | Проверенная цепочка состояния и честные UI статусы; emulator/device evidence для permission/channel/reboot/Doze где возможно. |
+| A-05 | Dashboard ordering | Исторический draft-order defect подтверждён; round-trip persistence не доказан | UI отображает один и тот же порядок после save, navigation, recreation и restart. |
+| A-06 | 67 × 9–11sp | Не подтверждено | Повторный подсчёт и accessibility review с измеренными font-scale сценариями. |
+| A-07 | Большой Kotlin UI файл | Архитектурный риск, не функциональный дефект | Coupling/ownership map и согласованный поэтапный план; рефакторинг принимается только с неизменными поведением и тестами. |
+| A-08 | Documentation drift | Исторически подтверждено; новые README/status/state содержат более поздние значения | Согласованные SHA/status/evidence во всех канонических документах без дублирующих operational ledgers. |
+
+### 4. Рекомендуемая последовательность реализации
+
+Порядок ниже — инженерная рекомендация по снижению риска, а не изменение приоритета исходного ТЗ. Перед каждым этапом исполнитель обязан перепроверить live branch HEAD и статус finding.
+
+#### Этап 0 — Revalidation и выбор target branch
+
+1. Зафиксировать live HEAD и CI для `main`, `feature/yandex-music-history`, `feature/full-ui-ux-redesign`.
+2. Проверить каждую проблему только на той ветке, где находится соответствующий код; не переносить статус между ветками.
+3. Сопоставить findings с исходным ТЗ, `TECHNICAL_SPECIFICATION_V2.md`, `KNOWN_FAILURES.md`, `IMPLEMENTATION_STATUS.md` и последними commits.
+4. Для каждого пункта выбрать: `OPEN`, `FIXED + evidence`, `NOT REPRODUCED`, `NOT APPLICABLE`, `BLOCKED`. Отдельно пометить тестовые пробелы.
+5. Рабочая ветка реализации по repository policy — `feature/yandex-music-history`. UI prototype остаётся отдельной; допускается только согласованный selective port. Не делать merge/rebase/cherry-pick веток без отдельного решения.
+
+#### Этап 1 — Data integrity, destructive operations и security (первые по риску)
+
+1. R-01: утвердить устойчивую модель source identity для CSV и миграционный план.
+2. R-04/R-05: завершить безопасный restore UX и доказать отсутствие конкурентного доступа на критическом интервале.
+3. R-03: исключить сохранение token в SavedState/Bundle и проверить очистку секрета.
+4. R-06: реализовать совместимое password-encrypted backup согласно технической спецификации.
+5. R-20: зафиксировать полный backup contract для DataStore preferences.
+6. Для каждого изменения: migration/rollback strategy, regression tests, backup compatibility tests; никаких destructive тестов на пользовательской БД.
+
+#### Этап 2 — Корректность пользовательских сценариев и данных
+
+1. R-02/R-18: CSV navigation, URI lifecycle, сохранность preview и подтверждение замены файла.
+2. R-07: единая gap policy для всех графиков и экспортируемых наборов.
+3. R-08: корректная семантика статусов уведомлений и rescheduling.
+4. R-09: dashboard order round-trip.
+5. R-13/R-14/R-15/R-16/R-17/R-21: навигация, Music/Journal UX, reselect, dirty forms и редактирование правил — только в объёме подтверждённых исходных требований.
+6. R-23: стабильная сортировка pagination при доказанной проблеме.
+
+#### Этап 3 — Accessibility, архитектура и производительность
+
+1. R-10: пересчитать малые text sizes и проверить font scaling; исправлять контекстно.
+2. R-11: согласовать component extraction plan по реальным coupling boundaries; выполнять инкрементально.
+3. R-19: benchmark CSV и больших БД; вводить streaming/Paging/limits только по измерениям.
+4. R-22: проверить wide-screen UX и реализовать two-pane только если оно требуется исходным spec.
+
+#### Этап 4 — Documentation and release gates
+
+1. R-24: синхронизировать документы по единой иерархии authority; удалять/переименовывать документы только после проверки ссылок.
+2. R-12: отдельно проверить и закрыть build gate `main`, если он остаётся актуальным; успешный feature CI не доказывает исправность main.
+3. На каждом этапе прикреплять точный source SHA, список изменённых файлов, тесты, terminal CI, ограничения emulator/device и migration/backup evidence.
+4. Не отмечать задачу завершённой по одному факту наличия класса, composable или unit test: должен быть проверен полный пользовательский сценарий и критерии приёмки.
+
+### 5. Общие критерии приёмки и запреты
+
+- **Не ослаблять** исходное ТЗ, технические MUST требования, проверки целостности данных, backup recovery или privacy boundaries ради упрощения реализации.
+- Не превращать ограничения Yandex API (day-only timestamps, отсутствие immutable event ID/pagination guarantee) в фиктивные данные или обещания.
+- Не трактовать отсутствующий день как нулевую активность; не соединять график через null; не подменять отсутствующие значения.
+- Не считать `notify()` доказательством того, что ОС показала уведомление.
+- Не считать выбор ZIP согласием на замену БД.
+- Не менять DB schema, import identity, backup format, security boundary или dependency/toolchain без явного плана миграции/совместимости и требуемого разрешения.
+- Не объединять три ветки и не переносить целые UI экраны из прототипа без проверки актуальных data/domain contracts.
+- Не выполнять большой рефакторинг только ради уменьшения размера Kotlin файла.
+- Для каждого исправления нужны: reproduce-before (или доказательство сценария), минимальное изменение, regression test, соответствующий integration/UI test, terminal CI на exact SHA и обновлённый evidence status.
+- Device-only проверки (TECNO CAMON 30 / CL6, Android 16, OEM background restrictions, реальные notification display и физический cross-device restore) маркировать отдельно; CI/emulator не заменяют физическую приёмку.
+
+**Итог:** дополнение объединяет замечания Astra и предыдущего аудита в одном существующем документе плана завершения. Оно не меняет продуктовый scope, не переписывает исходное ТЗ и не объявляет исторические findings актуальными без revalidation.
