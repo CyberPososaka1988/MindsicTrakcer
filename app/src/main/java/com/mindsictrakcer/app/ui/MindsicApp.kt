@@ -587,6 +587,24 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
                         }
                     }
                 )
+                Page.BASELINE, Page.LINKS -> AnalyticsDetailScreen(
+                    page = page,
+                    entries = entries,
+                    artistMoodInsights = remember(artistAnalysisEvents, entries) { ArtistMoodAnalysisEngine.analyze(artistAnalysisEvents, entries) },
+                    crossDomainAnalysis = crossDomainAnalysis,
+                    insights = insights,
+                    onDismissInsight = { id ->
+                        scope.launch {
+                            runCatching { withContext(Dispatchers.IO) { database.insightDao().updateStatus(id, "DISMISSED") } }
+                                .onFailure { toast(context, it.message ?: "Не удалось скрыть наблюдение.") }
+                        }
+                    }
+                )
+                Page.ERAS -> MusicErasScreen(
+                    analysis = musicEraAnalysis,
+                    loading = musicEraLoading,
+                    error = musicEraError
+                )
                 Page.REPORTS -> ReportsScreen(
                     savedReports = savedReports,
                     onBuildReport = { startDate, endDate ->
@@ -1708,6 +1726,13 @@ private fun AnalyticsScreen(
                     Hint("Всего записей")
                     Subhead(summary.totalEntries.toString())
                 }
+            }
+        }
+        item {
+            Panel {
+                Jump(Page.BASELINE, "Личный базовый уровень", "Сравнить с собственной историей", blue = true)
+                HorizontalDivider()
+                Jump(Page.LINKS, "Связи с музыкой", "Исследовательские сопоставления")
             }
         }
         if (entries.isEmpty()) item { EmptyCard("Недостаточно данных", "После импорта здесь появятся средние, медианы и динамика.") }
@@ -4519,5 +4544,39 @@ internal fun DashboardEditor(settings: SettingsRepository) {
                 }
             }
         }
+    }
+}
+
+
+@Composable
+private fun AnalyticsDetailScreen(
+    page: Page,
+    entries: List<MoodEntryEntity>,
+    artistMoodInsights: List<ArtistMoodInsight>,
+    crossDomainAnalysis: CrossDomainAnalysis,
+    insights: List<InsightEntity>,
+    onDismissInsight: (String) -> Unit
+) {
+    when (page) {
+        Page.BASELINE -> {
+            val baseline = remember(entries) { PersonalBaselineEngine.analyze(entries, LocalDate.now()) }
+            Feed {
+                item {
+                    Subhead("Личный базовый уровень")
+                    Hint("Сравнение недавних наблюдений с индивидуальной историей, а не с популяционной нормой.")
+                }
+                item { PersonalBaselineCard(baseline) }
+                item { BaselineInsightsCard(insights.filter { it.status == "NEW" }.take(8), onDismissInsight) }
+            }
+        }
+        Page.LINKS -> Feed {
+            item {
+                Subhead("Связи с музыкой")
+                Hint("Описательные ассоциации по календарным дням и задержкам. Эти результаты не доказывают причинность.")
+            }
+            item { CrossDomainInsightsCard(crossDomainAnalysis) }
+            item { ArtistMoodCorrelationCard(artistMoodInsights) }
+        }
+        else -> Unit
     }
 }
