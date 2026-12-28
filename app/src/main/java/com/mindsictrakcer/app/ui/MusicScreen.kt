@@ -106,18 +106,20 @@ internal fun MusicScreen(
         }
         item {
             Text("Обзор", fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                MusicStat("События", overview.totalEvents.toString(), Modifier.weight(1f))
-                MusicStat("Уникальные треки", overview.uniqueTracks.toString(), Modifier.weight(1f))
-                MusicStat("Исполнители", overview.uniqueArtists.toString(), Modifier.weight(1f))
+            Panel {
+                Stats(
+                    "События" to overview.totalEvents.toString(),
+                    "Уникальные треки" to overview.uniqueTracks.toString(),
+                    "Исполнители" to overview.uniqueArtists.toString()
+                )
             }
             Text("Это записи истории API, а не подтверждённые полные прослушивания.", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         item {
             Text("Активность по дням", fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
             if (dailyActivity.isEmpty()) MusicEmpty("Пока нет музыкальных событий.")
-            else Card(shape = RoundedCornerShape(18.dp)) {
-                Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            else Panel {
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     DailyBars(dailyActivity.reversed())
                     dailyActivity.take(7).forEach { day ->
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -141,8 +143,8 @@ internal fun MusicScreen(
         }
         item {
             Text("Музыка и эмоциональные оценки", fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
-            Card(shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
-                Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Panel(tint = MaterialTheme.colorScheme.secondaryContainer) {
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     correlations.forEach { (metric, result) ->
                         if (result.evidenceLevel == com.mindsictrakcer.app.domain.analytics.EvidenceLevel.INSUFFICIENT) {
                             Text("$metric: недостаточно данных (n=${result.sampleSize}; минимум 8).", fontSize = 12.sp)
@@ -178,8 +180,8 @@ internal fun MusicScreen(
                 Text(day, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, modifier = Modifier.padding(top = 5.dp))
             }
             items(dayEvents, key = { it.id }) { event ->
-                Card(shape = RoundedCornerShape(16.dp)) {
-                    Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Panel {
+                    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         Text(event.trackTitle, fontWeight = FontWeight.SemiBold)
                         Text(event.artist.ifBlank { "Исполнитель не указан" }, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         val details = listOfNotNull(event.album?.takeIf { it.isNotBlank() }, event.genre?.takeIf { it.isNotBlank() }).joinToString(" · ")
@@ -238,9 +240,9 @@ private fun MusicErasCard(
             Text("Не удалось обновить анализ: $it", color = MaterialTheme.colorScheme.error, fontSize = 11.sp)
         }
         analysis.eras.forEachIndexed { index, era ->
-            Card(shape = RoundedCornerShape(16.dp)) {
+            Panel {
                 Column(
-                    Modifier.fillMaxWidth().padding(13.dp),
+                    Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
                     Text("Период ${index + 1}", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
@@ -350,8 +352,8 @@ private fun DailyBars(rows: List<DailyListeningCount>) {
 
 @Composable
 private fun MusicEmpty(message: String) {
-    Card(shape = RoundedCornerShape(16.dp)) {
-        Text(message, Modifier.fillMaxWidth().padding(15.dp), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Panel {
+        Hint(message)
     }
 }
 
