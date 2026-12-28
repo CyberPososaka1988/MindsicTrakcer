@@ -1470,6 +1470,15 @@ private fun AnalyticsScreen(
     val stressAssociation = remember(moodMusicDays) { StatisticalAnalysis.assess(moodMusicDays.mapNotNull { day -> day.averageStress?.let { day.eventCount.toDouble() to it } }) }
     val summary = remember(entries) { DescriptiveAnalytics.summarize(entries) }
     val baseline = remember(entries) { PersonalBaselineEngine.analyze(entries, LocalDate.now()) }
+        val moodTimeline = remember(entries, markers) {
+            MarkerPeriodComparisonEngine.buildTimelineOverlay(entries, markers, MoodEntryEntity::mood)
+        }
+        val energyTimeline = remember(entries, markers) {
+            MarkerPeriodComparisonEngine.buildTimelineOverlay(entries, markers, MoodEntryEntity::energy)
+        }
+        val stressTimeline = remember(entries, markers) {
+            MarkerPeriodComparisonEngine.buildTimelineOverlay(entries, markers, MoodEntryEntity::stress)
+        }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(20.dp),
@@ -1488,15 +1497,6 @@ private fun AnalyticsScreen(
             }
         }
         if (entries.isEmpty()) item { EmptyCard("Недостаточно данных", "После импорта здесь появятся средние, медианы и динамика.") }
-        val moodTimeline = remember(entries, markers) {
-            MarkerPeriodComparisonEngine.buildTimelineOverlay(entries, markers, MoodEntryEntity::mood)
-        }
-        val energyTimeline = remember(entries, markers) {
-            MarkerPeriodComparisonEngine.buildTimelineOverlay(entries, markers, MoodEntryEntity::energy)
-        }
-        val stressTimeline = remember(entries, markers) {
-            MarkerPeriodComparisonEngine.buildTimelineOverlay(entries, markers, MoodEntryEntity::stress)
-        }
         item { MetricAnalyticsCard(summary.mood, entries.map { it.mood }, moodTimeline) }
         item { MetricAnalyticsCard(summary.energy, entries.map { it.energy }, energyTimeline) }
         item { MetricAnalyticsCard(summary.stress, entries.map { it.stress }, stressTimeline) }
