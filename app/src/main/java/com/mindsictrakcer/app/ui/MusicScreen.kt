@@ -2,9 +2,7 @@ package com.mindsictrakcer.app.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -55,22 +53,22 @@ internal fun MusicScreen(
             "Стресс" to StatisticalAnalysis.assess(moodMusicDays.mapNotNull { row -> row.averageStress?.let { row.eventCount.toDouble() to it } })
         )
     }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Feed {
         item {
-            Text("Музыка", fontSize = 27.sp, fontWeight = FontWeight.SemiBold)
-            Text("Фактическая история, импортированная в локальную базу", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
+            Subhead("Музыка")
+            Hint("Фактическая история, импортированная в локальную базу")
         }
         item {
-            Card(shape = RoundedCornerShape(20.dp)) {
-                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Panel {
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     val status = when (connectionState) {
                         YandexConnectionState.NotConfigured -> if (latestSync?.status == "SUCCESS") "Токен не сохранён · импортированная история доступна" else "Не подключена"
                         YandexConnectionState.NeedsAuthorization -> "Требуется повторная авторизация"
                         is YandexConnectionState.Ready -> "Подключена" + (connectionState.accountLabel?.let { ": $it" } ?: "")
                         is YandexConnectionState.Unavailable -> if (latestSync?.status == "SUCCESS") "Подключение не проверено · импортированная история доступна" else "Состояние не подтверждено"
                     }
-                    Text("Яндекс Музыка", fontWeight = FontWeight.SemiBold)
-                    Text(status, color = if (connectionState is YandexConnectionState.Ready) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+                    Subhead("Яндекс Музыка")
+                    Hint(status, if (connectionState is YandexConnectionState.Ready) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
                     if (latestSync != null) {
                         Text("Последняя синхронизация: " + formatSyncDate(latestSync.finishedAtEpochMs ?: latestSync.startedAtEpochMs), fontSize = 12.sp)
                         Text("Новых: " + latestSync.newRecords + " · дубликатов: " + latestSync.duplicateRecords + " · " + if (latestSync.status == "SUCCESS") "успешно" else "ошибка", fontSize = 12.sp)
@@ -319,8 +317,8 @@ private fun MusicStat(label: String, value: String, modifier: Modifier) {
 private fun MusicRankCard(title: String, rows: List<MusicRank>) {
     Text(title, fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
     if (rows.isEmpty()) MusicEmpty("Недостаточно данных.")
-    else Card(shape = RoundedCornerShape(18.dp)) {
-        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    else Panel {
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             rows.forEachIndexed { index, row ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Column(Modifier.weight(1f)) {
