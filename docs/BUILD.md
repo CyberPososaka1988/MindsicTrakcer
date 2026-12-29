@@ -1,3 +1,17 @@
+## Latest verified source increment — CSV and analytics integrity (2026-12-30)
+
+- Application/source SHA: 61b37b48ae136aa4945d425c381d24678a953564.
+- Push workflow: Run #1057, ID 52620994315, terminal result success: https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52620994315.
+- PR workflow: Run #1058, ID 52621003377, terminal result success: https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52621003377.
+- Verified steps on both runs: AAR metadata, AndroidX/Compose audit, 175 JVM unit tests, 17 Android instrumentation tests, API 36 Room migration, API 28/API 26 backup/restore, Debug APK assembly and artifact upload. Push also completed direct beta publication.
+- JVM tests: 175; failures: 0; ignored: 0. Android instrumentation: 17; failures: 0; errors: 0; skipped: 0.
+- Push Debug artifact: ID 18187052845, ZIP size 20,395,580 bytes, SHA-256 6f605d61f8b4b93b2b251e350a90dae974ee4bb966abe499c613c3104e8cba95.
+- Push diagnostics artifact: ID 18187488176, ZIP size 132,147 bytes, SHA-256 33dc6d6fd4c9735cb6a7fd86f81ec6e33440c00a77ca739e5bfdc79dbb221a28.
+- Extracted app-debug.apk: 21,196,276 bytes, SHA-256 0d76f65a90ae714d45c255a94c07e3eba3cedc759657d36c3955aec57242348a.
+- Beta release: beta-61b37b48ae13, release page https://github.com/CyberPososaka1988/MindsicTrakcer/releases/tag/beta-61b37b48ae13; direct Debug APK https://github.com/CyberPososaka1988/MindsicTrakcer/releases/download/beta-61b37b48ae13/app-debug.apk, asset ID 967729884. Not a production-signed Release.
+- Implemented: strict CSV quote validation; preview replacement confirmation for OpenDocument/share intent while retaining the old preview on parse failure; deterministic history pagination tie-breaker; Sparkline segmentation at null/non-finite observations.
+- Intermediate compile failure on SHA 797228ea47a61687bf4c2de02d59e1faf4a73ea7 was corrected in 61b37b48ae136aa4945d425c381d24678a953564; see docs/KNOWN_FAILURES.md. It is not the current branch state.
+
 # Build and artifact runbook
 
 
