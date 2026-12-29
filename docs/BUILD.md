@@ -266,10 +266,34 @@ Pull-request artifacts:
 This is a Debug APK, not a production-signed Release. Physical-device validation is not implied. The PR #2 remains Open + Draft and was not merged.
 
 
-## Yandex archive overlap revalidation — pending exact-SHA CI
+## Verified Yandex archive overlap guard — 2026-12-29
 
-- Branch: `feature/yandex-music-history`
-- Application/source SHA: `3168838acc194c9f708ff92e1ffc0bf0c9224ee1`
-- Change: revalidate archive preview rows against the current earliest API date inside the Room insertion transaction; no schema or persistent identity contract changed.
-- Added JVM coverage for a moving API boundary and missing/invalid current boundary.
-- CI for the new source SHA is not yet verified. Do not treat cancelled runs #1018–#1023 on intermediate SHAs as verification. Record the next terminal push/PR run here after it completes.
+Application/source SHA: `3168838acc194c9f708ff92e1ffc0bf0c9224ee1`. Repository/PR head at verification: `aa00578b9877a85246e80533e536e4671666515d` (documentation-only successor to the application/source SHA).
+
+| Run | Event | Run ID | Exact head | Result |
+|---|---|---:|---|---|
+| [#1024](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52590320830) | push | 52590320830 | `3168838acc194c9f708ff92e1ffc0bf0c9224ee1` | success |
+| [#1026](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52590501799) | pull_request | 52590501799 | `aa00578b9877a85246e80533e536e4671666515d` | success |
+
+Both runs passed AAR metadata validation, AndroidX/Compose dependency audit, 163 JVM unit tests (0 failures/ignored), 16 Android instrumentation tests (0 failures/errors/skipped), API 36 Room migration, API 28/26 backup/restore, Debug APK assembly and artifact upload. The push run published the direct beta Debug APK.
+
+Push artifacts:
+- Debug artifact ID `18174338815`, archive size 20,391,494 bytes, archive SHA-256 `2fd92ac971a776111407edfdb098b505a652c69e4ef2cbc9d10fa3e9c3ac33b0`.
+- Diagnostics artifact ID `18174503262`, archive size 125,063 bytes, archive SHA-256 `3ed910c82a3574ab25469a8ae1eecafecc0fec0e24b0849d138d5a2c61447c46`.
+
+PR artifacts:
+- Debug artifact ID `18175740284`, archive size 20,391,494 bytes, archive SHA-256 `4af0a88b3bae3072b73d5a2610f22a51ca9074547a85ccd47a53b40ccf541abc`.
+- Diagnostics artifact ID `18173453620`, archive size 123,247 bytes, archive SHA-256 `845fbb3dd40a5b923b653e02d791ca93c9ca9732e67d2f094d478fbe691203c9`.
+
+### Direct beta Debug APK
+
+- Build/source SHA: `3168838acc194c9f708ff92e1ffc0bf0c9224ee1`
+- Release tag: `beta-3168838acc19`
+- File: `app-debug.apk`
+- Size: 21,196,276 bytes
+- SHA-256: `81f14375f00d24fa2bf037630a8d3b7ae6b1677a60b6fdf48693022f9f13c44f`
+- Direct download: https://github.com/CyberPososaka1988/MindsicTrakcer/releases/download/beta-3168838acc19/app-debug.apk
+- Release page: https://github.com/CyberPososaka1988/MindsicTrakcer/releases/tag/beta-3168838acc19
+- Release asset ID: `966918756`
+
+This is a Debug APK, not a production-signed Release. Physical-device validation is not implied. PR #2 remains Open + Draft and was not merged.

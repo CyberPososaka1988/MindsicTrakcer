@@ -58,11 +58,11 @@ A preview-first JSON importer is now implemented:
 - Import is allowed only when a valid earliest API date already exists in Room. Events on or after one UTC calendar day before that API date are excluded. The extra day is a conservative timezone buffer because the API's day-tab timezone is not documented. If no API date exists, the preview is read-only and import is disabled.
 - The DAO's latest-Yandex-sync query includes both API and archive sources. No Room schema or CSV import/export contract changed.
 
-**Import-time overlap revalidation:** the preview can remain open while the periodic API worker adds older API events. The repository therefore re-reads `getEarliestYandexApiDate()` inside the same Room transaction used to insert archive rows, and filters the previewed rows again using the current one-day-buffer boundary. If the boundary is missing or malformed, the transactional re-check imports no archive rows. This closes the preview/background-sync race without changing the Room schema, API event IDs, archive event IDs, or CSV contracts. JVM tests cover a boundary that moves while the preview is open and a missing/invalid current boundary.
+**Import-time overlap revalidation:** the repository re-reads `getEarliestYandexApiDate()` inside the same Room transaction used to insert archive rows, then filters previewed rows using the current one-day-buffer boundary. If the boundary is missing or malformed, the transactional re-check imports no archive rows. This excludes newly overlapping rows when an API sync has already committed an updated boundary before archive insertion. It does not prove that a later API snapshot cannot extend history beyond the observed boundary after archive insertion; with day-only API dates and no stable upstream play-event ID, lossless future cross-source reconciliation is not established. The change does not modify Room schema, API/archive event IDs, or CSV contracts. JVM tests cover a moved boundary and missing/invalid current boundary.
 
 The parser is based on a public community example, not a real archive fixture from this project. A real anonymized archive is still required to validate the observed schema, actual field coverage and the 64 MiB limit. The current importer intentionally does not infer artist metadata or claim lifetime completeness.
 
-Next safe step: validate against an anonymized real archive, then extend the strict parser only for fields and shapes actually present. Keep the one-day overlap guard unless captured API evidence proves a safer exact mapping. Do not merge API/archive events by track ID alone or alter the existing API deduplication contract.
+Next safe step: validate against a real anonymized Yandex ID archive. No such fixture is currently present in the repository, so do not expand accepted fields, infer artist metadata, or change event identity from the community example alone. The community API reference documents `full_models_count` as the number of full models; an independent endpoint catalogue lists `GET /music-history` and `POST /music-history/items` without pagination parameters. This does not prove that undocumented server-side parameters do not exist; it means no cursor/offset pagination contract is verified. Keep `hasMore` unknown and do not claim lifetime completeness. Do not merge API/archive events by track ID alone or alter the existing API deduplication contract.
 
 ## Known limitations
 
@@ -82,6 +82,8 @@ Next safe step: validate against an anonymized real archive, then extend the str
 
 ## References
 
+- Community `music_history` method and `music_history_items` (full_models_count semantics): https://ym.marshal.dev/yandex_music._client_async.music_history/
+- Independent endpoint catalogue showing `musicHistory` / `musicHistoryItems` and no documented pagination parameters: https://github.com/thedvxch/yandex-music/blob/main/docs/guides/03-endpoints.md
 - Community `music_history` method and `music_history_items`: https://ym.marshal.dev/yandex_music._client.music_history/
 - Community MusicHistory / MusicHistoryTab / MusicHistoryGroup models: https://ym.marshal.dev/yandex_music.music_history/
 - Community MusicHistoryItem / MusicHistoryItemData / MusicHistoryItemId models: https://ym.marshal.dev/yandex_music.music_history.music_history_item/
