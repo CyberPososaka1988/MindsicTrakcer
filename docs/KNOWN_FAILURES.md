@@ -102,3 +102,15 @@ At the last recorded comparison, the UI redesign branch was substantially behind
 ### Historical candidate CI — superseded
 
 PR Run #688 was recorded while source candidate `ab627dcad711c1417393cdc251f3e2a96d41768f` was still running. That note is historical and must not be read as the current CI state. The later application/source revision `06dcae0d88ab443a1fc34d758a437cc894f9b62f` passed Runs #696/#697. Repository HEAD at that verification, `3ba56e4d3a794b16a3b77ff5551291e09e8639c8`, passed PR Runs [#739](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52271997288) and [#740](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52272000737); both build jobs passed all required audit, unit-test, instrumentation, Debug APK assembly and artifact-upload steps. Their publish jobs were skipped because they were pull_request events. Physical-device validation remains outstanding.
+
+### Resolved Kotlin compilation failure — TimelineGapPolicy (2026-12-29)
+
+- Initial application/source SHA: 797228ea47a61687bf4c2de02d59e1faf4a73ea7.
+- Push Run #1055 (ID 52620657517, job 162834094561) and PR Run #1056 (ID 52620668469, job 162834075679) both failed during the Run unit tests step at Kotlin compilation. No tests or instrumentation were run on that SHA.
+- Exact compiler diagnostics:
+  - TimelineGapPolicy.kt:10:17 'val' cannot be reassigned.
+  - Assignment type mismatch: actual type is 'List<MutableList<Pair<Int, Double>>>', but 'MutableList<MutableList<Pair<Int, Double>>>' was expected.
+- Cause: segments += mutableListOf() resolved through list addition/reassignment rather than mutable insertion.
+- Correction: commit 61b37b48ae136aa4945d425c381d24678a953564 uses explicit segments.add(mutableListOf()).
+- Exact-SHA verification after correction: Push Run #1057 and PR Run #1058 both completed successfully with 175 JVM tests (0 failures/ignored), 17 Android instrumentation tests (0 failures/errors/skips), API 36 migration, API 28/26 backup/restore, Debug APK assembly and artifact upload. Push also published the beta Debug APK.
+- This failure is resolved; do not treat the intermediate failed SHA as the current branch state.
