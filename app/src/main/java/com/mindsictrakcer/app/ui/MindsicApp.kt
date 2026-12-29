@@ -644,6 +644,7 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
                     settings = settingsRepository,
                     entryCount = entries.size,
                     latestBatch = batches.firstOrNull(),
+                    latestYandexSync = latestYandexSync,
                     preview = preview,
                     customRules = customRules,
                     notificationHistory = notificationHistory,
@@ -2539,6 +2540,7 @@ private fun formatSavedReportTime(epochMs: Long): String = runCatching {
 private fun MoreScreen(
     entryCount: Int,
     latestBatch: com.mindsictrakcer.app.data.db.ImportBatchEntity?,
+    latestYandexSync: com.mindsictrakcer.app.data.db.SyncHistoryEntity?,
     preview: CsvImportPreview?,
     customRules: List<CustomRuleEntity>,
     notificationHistory: List<NotificationHistoryEntity>,
@@ -4505,6 +4507,19 @@ internal fun ToolScreen(
             item { Panel {
                 Glyph(Page.ACCOUNT.icon, blue = true)
                 Subhead("Подключение")
+                val syncSummary = summarizeYandexSync(latestYandexSync)
+                if (syncSummary == null) {
+                    Hint("Синхронизация ещё не выполнялась.")
+                } else {
+                    Text(
+                        syncSummary.statusText,
+                        color = if (syncSummary.failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium
+                    )
+                    Hint("Время: ${syncSummary.completedAtText} · ${syncSummary.countsText}")
+                    if (syncSummary.failed) Hint("Подробности последней ошибки доступны в техническом отчёте.")
+                }
                     when (val state = yandexState) {
                         YandexConnectionState.NotConfigured -> Text("Аккаунт не подключён.", fontSize = 14.sp)
                         YandexConnectionState.NeedsAuthorization -> Text("Токен недействителен или доступ отозван. Введите новый токен.", fontSize = 14.sp, color = MaterialTheme.colorScheme.error)
