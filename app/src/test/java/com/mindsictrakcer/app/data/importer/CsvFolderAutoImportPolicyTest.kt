@@ -5,6 +5,14 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class CsvFolderAutoImportPolicyTest {
+    @Test fun reportsOnlyAnExactPersistedReadGrantAsValid() {
+        assertFalse(CsvFolderPermissionPolicy.hasReadGrant(null, listOf("content://tree/a" to true)))
+        assertFalse(CsvFolderPermissionPolicy.hasReadGrant("content://tree/a", emptyList()))
+        assertFalse(CsvFolderPermissionPolicy.hasReadGrant("content://tree/a", listOf("content://tree/b" to true)))
+        assertFalse(CsvFolderPermissionPolicy.hasReadGrant("content://tree/a", listOf("content://tree/a" to false)))
+        assertTrue(CsvFolderPermissionPolicy.hasReadGrant("content://tree/a", listOf("content://tree/a" to true)))
+    }
+
     @Test fun acceptsCsvExtensionCaseInsensitively() {
         assertTrue(CsvFolderAutoImportPolicy.isCsv("export.csv"))
         assertTrue(CsvFolderAutoImportPolicy.isCsv("EXPORT.CSV"))

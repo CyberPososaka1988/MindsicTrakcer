@@ -334,6 +334,7 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
     val settingsRepository = remember { SettingsRepository(context) }
     val syncInterval by settingsRepository.syncInterval.collectAsState(initial = SettingsRepository.DEFAULT_SYNC_INTERVAL)
     val csvExportFolderUri by settingsRepository.csvExportFolderUri.collectAsState(initial = null)
+    val csvFolderAccessNeedsReauthorization by settingsRepository.csvFolderAccessNeedsReauthorization.collectAsState(initial = false)
 
     LaunchedEffect(csvExportFolderUri) {
         if (csvExportFolderUri.isNullOrBlank()) CsvFolderScanScheduler.cancel(context)
@@ -664,6 +665,7 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
                     latestBatch = batches.firstOrNull(),
                     preview = preview,
                     csvExportFolderUri = csvExportFolderUri,
+                    csvFolderAccessNeedsReauthorization = csvFolderAccessNeedsReauthorization,
                     onChooseCsvFolder = { csvFolderPicker.launch(null) },
                     onClearCsvFolder = {
                         scope.launch {
@@ -4170,6 +4172,7 @@ internal fun ToolScreen(
     latestBatch: com.mindsictrakcer.app.data.db.ImportBatchEntity?,
     preview: CsvImportPreview?,
     csvExportFolderUri: String?,
+    csvFolderAccessNeedsReauthorization: Boolean,
     onChooseCsvFolder: () -> Unit,
     onClearCsvFolder: () -> Unit,
     customRules: List<CustomRuleEntity>,
@@ -4341,13 +4344,20 @@ internal fun ToolScreen(
                     HorizontalDivider()
                     Text("Автоматическое обнаружение экспортов", fontWeight = FontWeight.SemiBold)
                     Text(
-                        if (csvExportFolderUri.isNullOrBlank()) "Каталог не выбран. Можно предоставить постоянный доступ к папке с экспортами Mind Tracker."
-                        else "Каталог выбран. Приложение ежедневно проверяет CSV и автоматически импортирует только файлы с однозначным сопоставлением колонок.",
+                        when {
+                            csvExportFolderUri.isNullOrBlank() -> "Каталог не выбран. Можно предоставить постоянный доступ к папке с экспортами Mind Tracker."
+                            csvFolderAccessNeedsReauthorization -> "Доступ к выбранному каталогу отозван или недоступен. Выберите папку повторно; уже импортированные файлы не будут загружены повторно."
+                            else -> "Каталог выбран. Приложение ежедневно проверяет CSV и автоматически импортирует только файлы с однозначным сопоставлением колонок."
+                        },
                         fontSize = 13.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Button(onClick = onChooseCsvFolder, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
-                        Text(if (csvExportFolderUri.isNullOrBlank()) "Выбрать папку экспортов" else "Изменить папку экспортов")
+                        Text(when {
+                            csvExportFolderUri.isNullOrBlank() -> "Выбрать папку экспортов"
+                            csvFolderAccessNeedsReauthorization -> "Повторно предоставить доступ"
+                            else -> "Изменить папку экспортов"
+                        })
                     }
                     if (!csvExportFolderUri.isNullOrBlank()) OutlinedButton(
                         onClick = onClearCsvFolder, enabled = !busy, modifier = Modifier.fillMaxWidth()

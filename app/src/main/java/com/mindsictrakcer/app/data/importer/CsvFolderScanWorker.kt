@@ -21,9 +21,14 @@ class CsvFolderScanWorker(appContext: Context, params: WorkerParameters) :
         val rawUri = settings.csvExportFolderUri.first() ?: return@withContext Result.success()
         val treeUri = runCatching { Uri.parse(rawUri) }.getOrNull()
             ?: return@withContext Result.success()
-        val hasReadGrant = applicationContext.contentResolver.persistedUriPermissions
-            .any { it.uri == treeUri && it.isReadPermission }
-        if (!hasReadGrant) return@withContext Result.success()
+        val hasReadGrant = CsvFolderPermissionPolicy.hasReadGrant(
+            rawUri,
+            applicationContext.contentResolver.persistedUriPermissions.map { it.uri.toString() to it.isReadPermission }
+        )
+        if (!hasReadGrant) {
+            settings.setCsvFolderAccessNeedsReauthorization(true)
+            return@withContext Result.success()
+        }
 
         try {
             val resolver = applicationContext.contentResolver
@@ -60,9 +65,11 @@ class CsvFolderScanWorker(appContext: Context, params: WorkerParameters) :
                 importer.import(preview)
                 settings.markCsvFileProcessed(documentId, fingerprint)
             }
+            settings.setCsvFolderAccessNeedsReauthorization(false)
             Result.success()
         } catch (_: SecurityException) {
-            // Keep the URI so the user can re-authorize access from Settings.
+            // Keep the URI and processed-file fingerprints so the user can re-authorize safely.
+            settings.setCsvFolderAccessNeedsReauthorization(true)
             Result.success()
         } catch (_: Exception) {
             Result.retry()
@@ -71,6 +78,13 @@ class CsvFolderScanWorker(appContext: Context, params: WorkerParameters) :
 
     private fun sha256(bytes: ByteArray): String =
         MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+}
+
+internal object CsvFolderPermissionPolicy {
+    fun hasReadGrant(savedUri: String?, persistedPermissions: Iterable<Pair<String, Boolean>>): Boolean =
+        !savedUri.isNullOrBlank() && persistedPermissions.any { (uri, isReadPermission) ->
+            uri == savedUri && isReadPermission
+        }
 }
 
 internal object CsvFolderAutoImportPolicy {

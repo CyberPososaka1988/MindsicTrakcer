@@ -15,6 +15,10 @@ private val Context.mindsicSettings by preferencesDataStore(name = "mindsic_sett
 class SettingsRepository(private val context: Context) {
     val csvExportFolderUri: Flow<String?> = context.mindsicSettings.data.map { it[CSV_EXPORT_FOLDER_URI] }
 
+    val csvFolderAccessNeedsReauthorization: Flow<Boolean> = context.mindsicSettings.data.map { preferences ->
+        preferences[CSV_FOLDER_ACCESS_NEEDS_REAUTHORIZATION] ?: false
+    }
+
     val syncInterval: Flow<String> = context.mindsicSettings.data.map { preferences ->
         preferences[SYNC_INTERVAL] ?: DEFAULT_SYNC_INTERVAL
     }
@@ -47,10 +51,18 @@ class SettingsRepository(private val context: Context) {
         context.mindsicSettings.edit { preferences ->
             if (uri.isNullOrBlank()) {
                 preferences.remove(CSV_EXPORT_FOLDER_URI)
+                preferences.remove(CSV_FOLDER_ACCESS_NEEDS_REAUTHORIZATION)
             } else {
                 if (preferences[CSV_EXPORT_FOLDER_URI] != uri) preferences[CSV_PROCESSED_FILES] = "{}"
                 preferences[CSV_EXPORT_FOLDER_URI] = uri
+                preferences[CSV_FOLDER_ACCESS_NEEDS_REAUTHORIZATION] = false
             }
+        }
+    }
+
+    suspend fun setCsvFolderAccessNeedsReauthorization(needsReauthorization: Boolean) {
+        context.mindsicSettings.edit { preferences ->
+            preferences[CSV_FOLDER_ACCESS_NEEDS_REAUTHORIZATION] = needsReauthorization
         }
     }
 
@@ -149,6 +161,7 @@ class SettingsRepository(private val context: Context) {
         const val DEFAULT_QUIET_HOURS_END = "08:00"
         private val CSV_EXPORT_FOLDER_URI = stringPreferencesKey("mind_tracker_csv_folder_uri")
         private val CSV_PROCESSED_FILES = stringPreferencesKey("mind_tracker_csv_processed_files")
+        private val CSV_FOLDER_ACCESS_NEEDS_REAUTHORIZATION = androidx.datastore.preferences.core.booleanPreferencesKey("mind_tracker_csv_folder_access_needs_reauthorization")
         private val SYNC_INTERVAL = stringPreferencesKey("yandex_sync_interval")
         private val AUTOMATIC_RULE_CHECKS_ENABLED = androidx.datastore.preferences.core.booleanPreferencesKey("automatic_rule_checks_enabled")
         private val NOTIFICATION_QUIET_HOURS_ENABLED = androidx.datastore.preferences.core.booleanPreferencesKey("notification_quiet_hours_enabled")
