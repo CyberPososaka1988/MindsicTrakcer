@@ -47,12 +47,20 @@ The history endpoint provides day tabs, not guaranteed per-play timestamps:
 
 Yandex ID provides a user-requested, password-protected ZIP archive of service data. Public Yandex help documents archive creation/download but does not publish a stable Yandex Music history JSON schema. A community-posted example of an extracted history JSON entry has the shape `id`, `link`, `type: "own-track"`, `title`, and ISO `timestamp`; that example does not include artist metadata and is not an official schema.
 
-The archive is a promising recovery source for events no longer present in the API's day history, but it is not evidence of a complete lifetime ledger. Community reports describe varying and limited archive contents. No archive importer is enabled yet because:
-- no real, anonymized archive fixture from this project has been validated;
-- archive entries may overlap API-imported events, but their exact timestamps cannot be safely matched to API's day-only occurrence keys;
-- silently merging or dropping such overlaps could lose genuine repeated plays or create duplicate events.
+The archive is a recovery source for events no longer present in the API's day history, but it is not evidence of a complete lifetime ledger. Community reports describe varying and limited archive contents.
 
-Next safe step: validate an anonymized archive fixture, then implement a preview-first importer that reports source range, unsupported rows and potential API overlap. It must not change the existing Room identity, API deduplication, or CSV import/export contracts.
+A preview-first JSON importer is now implemented:
+- The user selects an extracted JSON history file; ZIP/password extraction is not implemented. Files larger than 64 MiB are rejected.
+- Only the community-observed `own-track` shape with non-empty `id`, `title` and ISO-8601 `timestamp` is accepted. Unknown types and malformed rows are counted, not guessed.
+- Exact event instants are retained in epoch milliseconds; the UTC calendar date is stored separately. Artist, album, genre and duration remain empty/null when the archive does not provide them.
+- Archive event IDs are deterministic SHA-256 values over the archive namespace, track ID and normalized instant. Archive rows are stored under the separate source `YANDEX_MUSIC_ARCHIVE`; the API source and its occurrence-derived deduplication keys are unchanged.
+- The preview reports total, recognized, malformed, unsupported, duplicate, overlap-excluded and importable rows, plus the observed UTC date range.
+- Import is allowed only when a valid earliest API date already exists in Room. Events on or after one UTC calendar day before that API date are excluded. The extra day is a conservative timezone buffer because the API's day-tab timezone is not documented. If no API date exists, the preview is read-only and import is disabled.
+- The DAO's latest-Yandex-sync query includes both API and archive sources. No Room schema or CSV import/export contract changed.
+
+The parser is based on a public community example, not a real archive fixture from this project. A real anonymized archive is still required to validate the observed schema, actual field coverage and the 64 MiB limit. The current importer intentionally does not infer artist metadata or claim lifetime completeness.
+
+Next safe step: validate against an anonymized real archive, then extend the strict parser only for fields and shapes actually present. Keep the one-day overlap guard unless captured API evidence proves a safer exact mapping. Do not merge API/archive events by track ID alone or alter the existing API deduplication contract.
 
 ## Known limitations
 
