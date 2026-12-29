@@ -9,14 +9,14 @@ import org.junit.Test
 
 class ArtistMoodAnalysisEngineTest {
     @Test fun comparesArtistDaysWithOtherObservedMoodDays() {
-        val moods = (1..6).map { mood("m$it", "2026-12-%02d".format(it), it.toDouble()) }
+        val moods = (1..8).map { mood("m$it", "2026-12-%02d".format(it), it.toDouble()) }
         val events = listOf(event("e1", "2026-12-01", "Artist A, Artist B"), event("e2", "2026-12-02", "Artist A"), event("e3", "2026-12-03", "Artist A"))
         val artist = ArtistMoodAnalysisEngine.analyze(events, moods).first { it.artist == "Artist A" }
         assertEquals(3, artist.activeDays)
         assertEquals(3, artist.eventCount)
-        assertEquals(6, artist.matchedMoodDays)
+        assertEquals(8, artist.matchedMoodDays)
         assertEquals(2.0, artist.mood.averageWhenRecorded!!, 0.0)
-        assertEquals(5.0, artist.mood.averageWhenNotRecorded!!, 0.0)
+        assertEquals(6.0, artist.mood.averageWhenNotRecorded!!, 0.0)
         assertNotNull(artist.mood.association.pearson)
     }
 
