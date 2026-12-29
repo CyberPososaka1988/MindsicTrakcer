@@ -1,5 +1,17 @@
 # Build and artifact runbook
 
+## Latest verified incremental build — SAF folder CSV auto-detection (2026-12-29)
+
+- Branch: `feature/yandex-music-history`
+- Application/source SHA: `0a403fedeebe8f006ee6cff9a9b6bc5821715db8`
+- Workflow: [Run #980](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52569442266), event `pull_request`, terminal result `success`
+- Verified steps: AAR metadata, AndroidX/Compose dependency audit, JVM unit tests, Android API 36 Room migration instrumentation, API 28 and API 26 backup/restore instrumentation, Debug APK build and artifact upload.
+- JVM tests: 146; failures: 0.
+- Debug APK artifact: ID `18165827023`, archive size 20,364,288 bytes, expires 2027-01-12.
+- Extracted APK: `app-debug.apk`, 21,163,508 bytes, SHA-256 `eb4ed679b570a61b7152c4196aa3b62c91c15de2677f83a1e0ddccb7d7b68c95`.
+- Diagnostics artifact: ID `18166416699`, archive size 116,347 bytes.
+- This is a CI Debug APK, not a signed production Release. The PR workflow does not publish a raw beta release; physical-device installation and SAF provider behavior are not verified.
+
 ## Pinned toolchain (repository configuration)
 
 | Component | Version / value | Source |
