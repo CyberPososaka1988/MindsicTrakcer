@@ -68,10 +68,10 @@ internal fun ReportsScreen(
 
     val reportList = rememberLazyListState()
 
-    fun setPreset(days: Long) {
-        val today = LocalDate.now()
-        endDateInput = today.toString()
-        startDateInput = today.minusDays(days - 1).toString()
+    fun setPreset(preset: ReportPeriodPreset) {
+        val range = preset.resolve(LocalDate.now())
+        startDateInput = range.startDate.toString()
+        endDateInput = range.endDate.toString()
         errorMessage = null
     }
 
@@ -120,17 +120,25 @@ internal fun ReportsScreen(
                     Text("Период отчёта", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                     DateField("Начало", startDateInput) { startDateInput = it; errorMessage = null }
                     DateField("Конец", endDateInput) { endDateInput = it; errorMessage = null }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(
-                            onClick = { setPreset(7) },
-                            enabled = !loading,
-                            modifier = Modifier.weight(1f)
-                        ) { Text("7 дней") }
-                        OutlinedButton(
-                            onClick = { setPreset(30) },
-                            enabled = !loading,
-                            modifier = Modifier.weight(1f)
-                        ) { Text("30 дней") }
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        ReportPeriodPreset.values().take(4).forEach { preset ->
+                            OutlinedButton(
+                                onClick = { setPreset(preset) },
+                                enabled = !loading,
+                                modifier = Modifier.weight(1f),
+                                contentPadding = PaddingValues(horizontal = 3.dp)
+                            ) { Text(preset.label, fontSize = 12.sp, maxLines = 1) }
+                        }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        ReportPeriodPreset.values().drop(4).forEach { preset ->
+                            OutlinedButton(
+                                onClick = { setPreset(preset) },
+                                enabled = !loading,
+                                modifier = Modifier.weight(1f)
+                            ) { Text(preset.label, fontSize = 12.sp, maxLines = 1) }
+                        }
+                        Spacer(Modifier.weight(1f))
                     }
                     errorMessage?.let {
                         Text(it, color = MaterialTheme.colorScheme.error, fontSize = 14.sp)
