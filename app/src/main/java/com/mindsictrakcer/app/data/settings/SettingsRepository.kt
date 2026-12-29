@@ -6,11 +6,15 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.mindsictrakcer.app.data.importer.SyncInterval
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import org.json.JSONObject
 
 private val Context.mindsicSettings by preferencesDataStore(name = "mindsic_settings")
 
 class SettingsRepository(private val context: Context) {
+    val csvExportFolderUri: Flow<String?> = context.mindsicSettings.data.map { it[CSV_EXPORT_FOLDER_URI] }
+
     val syncInterval: Flow<String> = context.mindsicSettings.data.map { preferences ->
         preferences[SYNC_INTERVAL] ?: DEFAULT_SYNC_INTERVAL
     }
@@ -37,6 +41,30 @@ class SettingsRepository(private val context: Context) {
 
     val dashboardWidgets: Flow<List<DashboardWidget>> = context.mindsicSettings.data.map { preferences ->
         DashboardWidgetConfig.decode(preferences[DASHBOARD_WIDGETS])
+    }
+
+    suspend fun setCsvExportFolderUri(uri: String?) {
+        context.mindsicSettings.edit { preferences ->
+            if (uri.isNullOrBlank()) {
+                preferences.remove(CSV_EXPORT_FOLDER_URI)
+            } else {
+                if (preferences[CSV_EXPORT_FOLDER_URI] != uri) preferences[CSV_PROCESSED_FILES] = "{}"
+                preferences[CSV_EXPORT_FOLDER_URI] = uri
+            }
+        }
+    }
+
+    suspend fun processedCsvFingerprint(documentId: String): String? {
+        val encoded = context.mindsicSettings.data.first()[CSV_PROCESSED_FILES] ?: "{}"
+        return runCatching { JSONObject(encoded).optString(documentId).takeIf { it.isNotBlank() } }.getOrNull()
+    }
+
+    suspend fun markCsvFileProcessed(documentId: String, fingerprint: String) {
+        context.mindsicSettings.edit { preferences ->
+            val json = runCatching { JSONObject(preferences[CSV_PROCESSED_FILES] ?: "{}") }.getOrElse { JSONObject() }
+            json.put(documentId, fingerprint)
+            preferences[CSV_PROCESSED_FILES] = json.toString()
+        }
     }
 
     suspend fun setSyncInterval(value: String) {
@@ -119,6 +147,8 @@ class SettingsRepository(private val context: Context) {
         const val DEFAULT_RULE_CHECK_INTERVAL = "24:00:00"
         const val DEFAULT_QUIET_HOURS_START = "22:00"
         const val DEFAULT_QUIET_HOURS_END = "08:00"
+        private val CSV_EXPORT_FOLDER_URI = stringPreferencesKey("mind_tracker_csv_folder_uri")
+        private val CSV_PROCESSED_FILES = stringPreferencesKey("mind_tracker_csv_processed_files")
         private val SYNC_INTERVAL = stringPreferencesKey("yandex_sync_interval")
         private val AUTOMATIC_RULE_CHECKS_ENABLED = androidx.datastore.preferences.core.booleanPreferencesKey("automatic_rule_checks_enabled")
         private val NOTIFICATION_QUIET_HOURS_ENABLED = androidx.datastore.preferences.core.booleanPreferencesKey("notification_quiet_hours_enabled")

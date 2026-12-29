@@ -98,6 +98,7 @@ import com.mindsictrakcer.app.data.importer.CsvImportPreview
 import com.mindsictrakcer.app.data.importer.CsvColumnMapping
 import com.mindsictrakcer.app.data.importer.MindTrackerCsvImporter
 import com.mindsictrakcer.app.data.importer.MoodImportRepository
+import com.mindsictrakcer.app.data.importer.CsvFolderScanScheduler
 import com.mindsictrakcer.app.data.importer.SyncInterval
 import com.mindsictrakcer.app.data.settings.SettingsRepository
 import com.mindsictrakcer.app.data.settings.DashboardWidget
@@ -332,6 +333,12 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
     val tokenVault = remember { TokenVault(context) }
     val settingsRepository = remember { SettingsRepository(context) }
     val syncInterval by settingsRepository.syncInterval.collectAsState(initial = SettingsRepository.DEFAULT_SYNC_INTERVAL)
+    val csvExportFolderUri by settingsRepository.csvExportFolderUri.collectAsState(initial = null)
+
+    LaunchedEffect(csvExportFolderUri) {
+        if (csvExportFolderUri.isNullOrBlank()) CsvFolderScanScheduler.cancel(context)
+        else CsvFolderScanScheduler.schedule(context)
+    }
     val automaticRuleChecksEnabled by settingsRepository.automaticRuleChecksEnabled.collectAsState(initial = false)
     val ruleCheckInterval by settingsRepository.ruleCheckInterval.collectAsState(initial = SettingsRepository.DEFAULT_RULE_CHECK_INTERVAL)
     val notificationQuietHoursEnabled by settingsRepository.notificationQuietHoursEnabled.collectAsState(initial = true)
@@ -448,6 +455,17 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
         }
     }
 
+    val csvFolderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri != null) scope.launch {
+            try {
+                context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                settingsRepository.setCsvExportFolderUri(uri.toString())
+                toast(context, "Каталог экспортов сохранён. Новые однозначно распознанные CSV будут проверяться автоматически.")
+            } catch (error: Exception) {
+                toast(context, "Не удалось сохранить доступ к каталогу: ${error.message}")
+            }
+        }
+    }
     val importPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) loadCsv(uri)
     }
@@ -645,6 +663,15 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
                     entryCount = entries.size,
                     latestBatch = batches.firstOrNull(),
                     preview = preview,
+                    csvExportFolderUri = csvExportFolderUri,
+                    onChooseCsvFolder = { csvFolderPicker.launch(null) },
+                    onClearCsvFolder = {
+                        scope.launch {
+                            settingsRepository.setCsvExportFolderUri(null)
+                            CsvFolderScanScheduler.cancel(context)
+                            toast(context, "Автоматическое обнаружение CSV выключено.")
+                        }
+                    },
                     customRules = customRules,
                     notificationHistory = notificationHistory,
                     experiments = experiments,
@@ -2509,6 +2536,9 @@ private fun MoreScreen(
     entryCount: Int,
     latestBatch: com.mindsictrakcer.app.data.db.ImportBatchEntity?,
     preview: CsvImportPreview?,
+    csvExportFolderUri: String?,
+    onChooseCsvFolder: () -> Unit,
+    onClearCsvFolder: () -> Unit,
     customRules: List<CustomRuleEntity>,
     notificationHistory: List<NotificationHistoryEntity>,
     experiments: List<ExperimentEntity>,
@@ -4308,6 +4338,20 @@ internal fun ToolScreen(
                     Text("Mind Tracker", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                     Text("Выберите CSV из Mind Tracker. Сохраняются только настроение, энергия и стресс. Перед импортом можно проверить колонки.", fontSize = 14.sp)
                     Button(onClick = onChooseCsv, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text("Выбрать CSV") }
+                    HorizontalDivider()
+                    Text("Автоматическое обнаружение экспортов", fontWeight = FontWeight.SemiBold)
+                    Text(
+                        if (csvExportFolderUri.isNullOrBlank()) "Каталог не выбран. Можно предоставить постоянный доступ к папке с экспортами Mind Tracker."
+                        else "Каталог выбран. Приложение ежедневно проверяет CSV и автоматически импортирует только файлы с однозначным сопоставлением колонок.",
+                        fontSize = 13.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Button(onClick = onChooseCsvFolder, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
+                        Text(if (csvExportFolderUri.isNullOrBlank()) "Выбрать папку экспортов" else "Изменить папку экспортов")
+                    }
+                    if (!csvExportFolderUri.isNullOrBlank()) OutlinedButton(
+                        onClick = onClearCsvFolder, enabled = !busy, modifier = Modifier.fillMaxWidth()
+                    ) { Text("Отключить автоматическое обнаружение") }
                     if (entryCount > 0) Text("В базе: $entryCount записей", fontSize = 14.sp, color = MaterialTheme.colorScheme.primary)
                 }
             }
