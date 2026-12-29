@@ -151,6 +151,7 @@ import com.mindsictrakcer.app.data.yandex.YandexMusicArchiveImporter
 import com.mindsictrakcer.app.data.yandex.YandexConnectionState
 import com.mindsictrakcer.app.data.yandex.YandexSyncRepository
 import com.mindsictrakcer.app.data.yandex.YandexSyncScheduler
+import com.mindsictrakcer.app.data.yandex.YandexSyncScheduleInfo
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -878,6 +879,9 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
                                 toast(context, error.message ?: "Ошибка синхронизации.")
                             } finally { busy = false }
                         }
+                    },
+                    onImportYandexArchive = {
+                        yandexArchivePicker.launch(arrayOf("application/json", "text/json", "application/octet-stream", "*/*"))
                     },
                     onDisconnectYandex = {
                         tokenVault.clearYandexToken()
@@ -2668,6 +2672,7 @@ private fun MoreScreen(
     onRetryYandexValidation: () -> Unit,
     onConnectYandex: (String) -> Unit,
     onSyncYandex: () -> Unit,
+    onImportYandexArchive: () -> Unit,
     onDisconnectYandex: () -> Unit
 ) {
     // OAuth secrets must never enter Android SavedState/Bundle snapshots.
@@ -4640,7 +4645,7 @@ internal fun ToolScreen(
                     if (replaceToken) TextButton(onClick = { tokenInput = ""; replaceToken = false }) { Text("Отмена") }
                     OutlinedButton(
                         onClick = {
-                            yandexArchivePicker.launch(arrayOf("application/json", "text/json", "application/octet-stream", "*/*"))
+                            onImportYandexArchive()
                         },
                         enabled = !busy,
                         modifier = Modifier.fillMaxWidth()
