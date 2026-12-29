@@ -86,14 +86,14 @@ class YandexMusicArchiveImporterTest {
                 .put(ownTrack("107883756", "Earlier", "2026-02-16T09:08:41.890Z"))
                 .put(ownTrack("107883757", "Newly overlapping", "2026-02-17T10:00:00.000Z"))
                 .toString().toByteArray(Charsets.UTF_8),
-            apiOldestDate = "2026-02-18"
+            apiOldestDate = "2026-02-19"
         )
         assertEquals(2, preview.importableTracks.size)
 
         // The API sync advanced its oldest locally stored date while the preview was open.
         val checked = YandexMusicArchiveImporter.revalidateForCurrentApiBoundary(
             preview.page,
-            apiOldestDate = "2026-02-17"
+            apiOldestDate = "2026-02-18"
         )
 
         assertEquals(listOf("107883756"), checked.tracks.map { it.trackId })
