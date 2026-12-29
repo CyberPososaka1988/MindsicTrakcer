@@ -1,8 +1,8 @@
 package com.mindsictrakcer.app.domain.diagnostics
 
-import kotlin.test.Test
-import kotlin.test.assertContains
-import kotlin.test.assertFalse
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
 
 class DiagnosticReportBuilderTest {
     @Test
@@ -26,9 +26,9 @@ class DiagnosticReportBuilderTest {
             )
         )
 
-        assertContains(report, "Последняя синхронизация: FAILED")
-        assertContains(report, "Последний импорт CSV: COMPLETED · добавлено 4 · дубликатов 2 · пропущено 1")
-        assertContains(report, "История исключений и stack trace: локальный журнал не ведётся")
+        assertTrue(report.contains("Последняя синхронизация: FAILED"))
+        assertTrue(report.contains("Последний импорт CSV: COMPLETED · добавлено 4 · дубликатов 2 · пропущено 1"))
+        assertTrue(report.contains("История исключений и stack trace: локальный журнал не ведётся"))
         assertFalse(report.contains("abcdefghijklmnop"))
         assertFalse(report.contains("super-secret-value"))
         assertFalse(report.contains("me@example.com"))
@@ -42,7 +42,7 @@ class DiagnosticReportBuilderTest {
         )
         assertFalse(sanitized.contains("abc1234567890"))
         assertFalse(sanitized.contains("y0_abcdefghijklmnopqrstuvwxyz"))
-        assertContains(sanitized, "[СКРЫТО]")
+        assertTrue(sanitized.contains("[СКРЫТО]"))
     }
 
     @Test
@@ -65,6 +65,6 @@ class DiagnosticReportBuilderTest {
                 userDescription = "  "
             )
         )
-        assertContains(report, "Описание проблемы пользователя:\nНе указано.")
+        assertTrue(report.contains("Описание проблемы пользователя:\nНе указано."))
     }
 }
