@@ -4223,6 +4223,8 @@ internal fun ToolScreen(
 
     val nav = LocalNav.current
     val context = LocalContext.current
+    val yandexScheduleFlow = remember(context) { YandexSyncScheduler.observeSchedule(context) }
+    val yandexScheduleInfo by yandexScheduleFlow.collectAsState(initial = YandexSyncScheduleInfo.EMPTY)
     var confirmDisconnect by remember { mutableStateOf(false) }
     if (confirmDisconnect) Confirm("Отключить Яндекс Музыку?",
         "Токен будет удалён с устройства. Сохранённая история останется доступной.",
@@ -4291,6 +4293,7 @@ internal fun ToolScreen(
                     intervalError?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 14.sp) }
                     Button(onClick = { runCatching { SyncInterval.parse(intervalInput) }.onSuccess { onSaveSyncInterval(intervalInput.trim()) }.onFailure { intervalError = it.message ?: "Некорректный интервал." } }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text("Сохранить интервал") }
                     Text("Сейчас: $syncInterval", fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    YandexSyncScheduleStatus(yandexScheduleInfo)
                 }
             }
         }
@@ -4683,4 +4686,21 @@ private fun AnalyticsDetailScreen(
         }
         else -> Unit
     }
+}
+
+
+@Composable
+private fun YandexSyncScheduleStatus(info: YandexSyncScheduleInfo) {
+    val message = when {
+        info.isRunning -> "Фоновая синхронизация сейчас выполняется."
+        info.nextEligibleAtEpochMs != null -> {
+            val next = java.time.Instant.ofEpochMilli(info.nextEligibleAtEpochMs)
+                .atZone(java.time.ZoneId.systemDefault())
+                .format(DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm", Locale.forLanguageTag("ru")))
+            "Следующее допустимое время по WorkManager: $next. Фактический запуск может быть позже."
+        }
+        info.isScheduled -> "Задача запланирована; ближайшее допустимое время пока не рассчитано."
+        else -> "Фоновая синхронизация не запланирована."
+    }
+    Text(message, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
