@@ -4338,7 +4338,8 @@ internal fun ToolScreen(
                     Text("Сейчас: $syncInterval", fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-            item { Panel {
+        }
+        item { Panel {
                 Subhead("Напоминания об экспорте Mind Tracker")
                 Hint("Укажите время в формате HH:mm через запятую. По умолчанию: 09:00,15:00,22:00. Пустое поле выключает напоминания. Android может задерживать фоновую доставку.")
                 OutlinedTextField(
@@ -4360,7 +4361,6 @@ internal fun ToolScreen(
                 ) { Text("Сохранить расписание напоминаний") }
                 Text("Сейчас: ${if (csvReminderTimes.isBlank()) "выключены" else csvReminderTimes}", fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             } }
-        }
         }
         Page.AUTOMATION -> Feed {
             item {

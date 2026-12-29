@@ -20,7 +20,7 @@ data class CsvReminderSchedule private constructor(val times: List<LocalTime>) {
             require(parts.size <= MAX_REMINDERS_PER_DAY) {
                 "Можно указать не более $MAX_REMINDERS_PER_DAY напоминаний в день."
             }
-            require(parts.all { it.matches(Regex("^[0-2][0-9]:[0-5][0-9]$")) }) {
+            require(parts.all { it.matches(Regex("^([01][0-9]|2[0-3]):[0-5][0-9]$")) }) {
                 "Используйте формат HH:mm, например 09:00,15:00,22:00."
             }
             val parsed = parts.map { part ->
