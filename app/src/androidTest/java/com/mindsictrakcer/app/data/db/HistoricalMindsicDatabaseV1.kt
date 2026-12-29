@@ -67,7 +67,7 @@ interface HistoricalListeningEventV1Dao {
         SavedReportEntity::class
     ],
     version = 1,
-    exportSchema = false
+    exportSchema = true
 )
 abstract class HistoricalMindsicDatabaseV1 : RoomDatabase() {
     abstract fun listeningEventDao(): HistoricalListeningEventV1Dao
