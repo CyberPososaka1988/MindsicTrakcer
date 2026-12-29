@@ -2,6 +2,14 @@
 
 Last implementation follow-up: 2026-12-29. Latest CI-verified application/source revision: `3168838acc194c9f708ff92e1ffc0bf0c9224ee1`, verified by push Run #1024 (`52590320830`) and PR Run #1026 (`52590501799`; PR head `aa00578b9877a85246e80533e536e4671666515d`, documentation-only successor). Both runs passed AAR metadata validation, AndroidX/Compose dependency audit, 163 JVM unit tests (0 failures), 16 Android instrumentation tests (0 failures/errors/skips), API 36 Room migration, API 28/26 backup/restore, Debug APK assembly and artifact upload. Push #1024 published Debug beta APK `beta-3168838acc19` (asset `966918756`, 21,196,276 bytes, SHA-256 `81f14375f00d24fa2bf037630a8d3b7ae6b1677a60b6fdf48693022f9f13c44f`). The branch remains `feature/yandex-music-history`; PR #2 remains Open + Draft against `fix/androidx-api36-aar-metadata`. This is an incremental feature verification, not a claim that the original product specification is complete.
 
+
+### Finite-value guard in descriptive summaries — 2026-12-29
+
+- `DescriptiveAnalytics.summarizeMetric` now excludes `NaN`, positive infinity and negative infinity from count, mean, median, observed bounds, latest value and the recent-vs-previous-seven comparison. The seven-entry windows remain positional (newest seven source rows versus the preceding seven), but only finite values within each window contribute to its average.
+- Added `excludesNonFiniteValuesFromEverySummaryStatistic` covering all three non-finite forms across mood and energy, including finite latest-value selection and comparison-window behavior.
+- Code/test commits: `3eab85ef900aa7ee42ed4a085ea36f620f2fd854`, `abc66843b3dd3d3fed7bf0d24176bda00541cc96`, `613c2666fb422e66a70d0ca86f98c32feee0500d` (final test expectation correction).
+- This revision has not been built or tested: GitHub contents-API commits did not produce workflow runs for the exact SHA, and the available GitHub integration exposes no workflow-dispatch action or local Gradle/Android SDK runtime. Prior Run #1024/#1026 results do not validate this change. Do not publish a new APK or claim CI success until exact-SHA validation runs.
+
 ## Current implementation
 
 | Area | State | Evidence / limits |
