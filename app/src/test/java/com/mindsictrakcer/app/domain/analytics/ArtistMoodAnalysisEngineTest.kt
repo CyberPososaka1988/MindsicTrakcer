@@ -28,6 +28,29 @@ class ArtistMoodAnalysisEngineTest {
         assertEquals(3, result.activeDays)
     }
 
+    @Test fun cardSampleCountsUnionOfDaysWhileEachMetricKeepsItsOwnSampleSize() {
+        val moods = buildList {
+            (1..8).forEach { day ->
+                add(mood("mood-$day", "2026-12-%02d".format(day), day.toDouble()).copy(energy = null, stress = null))
+            }
+            (9..10).forEach { day ->
+                add(mood("energy-$day", "2026-12-%02d".format(day), day.toDouble()).copy(mood = null, stress = null))
+            }
+            (11..12).forEach { day ->
+                add(mood("stress-$day", "2026-12-%02d".format(day), day.toDouble()).copy(mood = null, energy = null))
+            }
+        }
+        val insight = ArtistMoodAnalysisEngine.analyze(
+            events = listOf(event("e1", "2026-12-01", "Artist A")),
+            moodEntries = moods
+        ).single()
+
+        assertEquals(12, insight.matchedMoodDays)
+        assertEquals(8, insight.mood.association.sampleSize)
+        assertEquals(2, insight.energy.association.sampleSize)
+        assertEquals(2, insight.stress.association.sampleSize)
+    }
+
     @Test fun ignoresUndatedEvents() {
         val moods = listOf(mood("m1", "2026-12-01", 4.0))
         assertEquals(emptyList<ArtistMoodInsight>(), ArtistMoodAnalysisEngine.analyze(listOf(event("e1", null, "Artist A")), moods))
