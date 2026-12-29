@@ -7,7 +7,7 @@ internal object TimelineGapPolicy {
         values.forEachIndexed { index, value ->
             val finite = value?.takeIf(Double::isFinite) ?: return@forEachIndexed
             if (segments.isEmpty() || segments.last().last().first != index - 1) {
-                segments += mutableListOf()
+                segments.add(mutableListOf())
             }
             segments.last() += index to finite
         }
