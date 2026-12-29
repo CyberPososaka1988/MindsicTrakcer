@@ -102,10 +102,7 @@ jobs:
           disable-animations: true
           script: |
             gradle --no-daemon --stacktrace --console=plain :app:connectedDebugAndroidTest
-            if [ "$GITHUB_REF" = "refs/heads/main" ]; then
-              gradle --no-daemon --stacktrace --console=plain :app:assembleDebug
-              bash .github/scripts/ui-review.sh
-            fi
+            if [ "$GITHUB_REF" = "refs/heads/main" ]; then gradle --no-daemon --stacktrace --console=plain :app:assembleDebug && bash .github/scripts/ui-review.sh; fi
 
       - name: Upload UI review from the API 36 emulator
         if: always() && github.ref == 'refs/heads/main'
