@@ -25,15 +25,12 @@ class YandexMusicSyncWorker(
             val database = MindsicDatabase.get(applicationContext)
             YandexSyncRepository(database).sync(HttpYandexMusicDataSource(token))
             Result.success()
-        } catch (error: YandexApiException) {
-            when {
-                error.httpStatus == 429 || error.httpStatus in 500..599 -> Result.retry()
-                else -> Result.failure()
+        } catch (error: Exception) {
+            if (YandexSyncRetryPolicy.shouldRetry(error, runAttemptCount)) {
+                Result.retry()
+            } else {
+                Result.failure()
             }
-        } catch (_: IOException) {
-            Result.retry()
-        } catch (_: Exception) {
-            Result.failure()
         }
     }
 }
