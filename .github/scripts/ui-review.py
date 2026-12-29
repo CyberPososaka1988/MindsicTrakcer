@@ -36,7 +36,7 @@ def tap(root, label):
     for node in root.iter("node"):
         names = (node.get("text", ""), node.get("content-desc", ""))
         if any(label in name for name in names):
-            a, b, c, d = map(int, re.findall(r"-?\\d+", node.attrib["bounds"]))
+            a, b, c, d = map(int, re.findall(r"-?\d+", node.attrib["bounds"]))
             if c > a and d > b:
                 options.append((label not in names, (c-a)*(d-b), (c+a)//2, (b+d)//2))
     if not options:
@@ -53,7 +53,6 @@ def back():
 
 try:
     home = snapshot("01-home", "Главная")
-    music = snapshot("02-music", "Музыка") if False else None
     tap(home, "Музыка")
     music = snapshot("02-music", "Музыка")
     tap(music, "Журнал")
@@ -63,8 +62,8 @@ try:
     tap(analysis, "Отчёты")
     snapshot("05-reports", "Отчёты")
     back()
-    home = snapshot("06-analysis-back", "Анализ")
-    tap(home, "Главная")
+    analysis = snapshot("06-analysis-back", "Анализ")
+    tap(analysis, "Главная")
     home = snapshot("07-home-return", "Главная")
     tap(home, "Настройки")
     settings = snapshot("08-settings", "Настройки")
@@ -83,7 +82,7 @@ try:
     tap(settings, "Проверки и уведомления")
     snapshot("15-automation", "Расписание")
     back()
-    home = snapshot("16-settings-return", "Настройки")
+    settings = snapshot("16-settings-return", "Настройки")
     back()
     home = snapshot("17-home-final", "Главная")
     tap(home, "Уведомления")
