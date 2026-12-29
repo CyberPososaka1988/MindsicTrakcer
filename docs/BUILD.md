@@ -231,3 +231,36 @@ Both exact-SHA runs passed AAR metadata validation, AndroidX/Compose audit, 147 
 - Release tag: `beta-afe78283fbf5`.
 
 The instrumentation report in the diagnostics artifact contains 16 tests, 0 failures, 0 errors and 0 skipped. The APK is a Debug build, not a production-signed Release. Physical-device validation is not claimed.
+
+
+## Verified Yandex history coverage diagnostics — 2026-12-29
+
+Application/source and repository HEAD: `bf13f756c94a42f1784c851f40b2826610d20f37`.
+
+| Run | Event | Run ID | Terminal result |
+|---|---|---:|---|
+| [#1001](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52583298786) | push | 52583298786 | success |
+| [#1002](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52583310166) | pull_request | 52583310166 | success |
+
+Both exact-SHA runs passed AAR metadata verification, AndroidX/Compose dependency audit, JVM unit tests, Android 36 Room migration instrumentation, API 28 and API 26 backup/restore instrumentation, Debug APK assembly and artifact upload. Each instrumentation environment completed 16 tests with 0 failures and 0 skipped. The JVM unit-test Gradle task completed successfully. Push Run #1001 additionally published the direct beta Debug APK; the PR run correctly skipped the push-only publication job.
+
+Push artifacts:
+- Debug artifact ID `18170778843`, archive size 20,369,907 bytes, SHA-256 `2b1d9e8ece3ae4ee547d42ad86908fb9fe9dcf54d06602c08038ae0f5fd9f612`.
+- Diagnostics artifact ID `18171887989`, archive size 121,018 bytes, SHA-256 `9def5aeb87d06cd52911e5e83f9325fe83b9686e87a7b09b4d1a47bb1923143c`.
+
+Pull-request artifacts:
+- Debug artifact ID `18171961718`, archive size 20,369,909 bytes, SHA-256 `c6387b5121415de9b28d4c6196965da64b7ccc18985509f6d09ef800207c7baf`.
+- Diagnostics artifact ID `18171818266`, archive size 120,969 bytes, SHA-256 `9d2cbc5ff15deee1ddb629b775b0812b0276e6229aed8a976ef3a1dff449ad99`.
+
+### Direct beta Debug APK
+
+- Build/source SHA: `bf13f756c94a42f1784c851f40b2826610d20f37`
+- Release tag: `beta-bf13f756c94a`
+- File: `app-debug.apk`
+- Size: 21,163,508 bytes
+- SHA-256: `a24496bda51ced241a9e62d09fe17c2578aa5231a46b3c904472f9195a314512`
+- Direct download: https://github.com/CyberPososaka1988/MindsicTrakcer/releases/download/beta-bf13f756c94a/app-debug.apk
+- Release page: https://github.com/CyberPososaka1988/MindsicTrakcer/releases/tag/beta-bf13f756c94a
+- Release asset ID: `966743917`
+
+This is a Debug APK, not a production-signed Release. Physical-device validation is not implied. The PR #2 remains Open + Draft and was not merged.
