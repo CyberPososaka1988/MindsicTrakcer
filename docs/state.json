@@ -26,7 +26,7 @@
         "status": "completed",
         "conclusion": "success",
         "head_sha": "8a678a8885964b24c0a0e4837cb930969930ea70",
-        "build_job_id": 16262134718,
+        "build_job_id": 162631437932,
         "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52562019484"
       },
       {
@@ -128,7 +128,7 @@
         "status": "completed",
         "conclusion": "success",
         "head_sha": "8a678a8885964b24c0a0e4837cb930969930ea70",
-        "build_job_id": 16262134718,
+        "build_job_id": 162631437932,
         "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52562019484"
       },
       {
@@ -227,7 +227,8 @@
     "apk_sha256": null,
     "artifact_url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52562019484/artifacts/18161423628",
     "raw_release_published": false,
-    "production_signed_release": false
+    "production_signed_release": false,
+    "build_job_id": 162631437932
   },
   "toolchain": {
     "jdk": "17",
@@ -266,7 +267,8 @@
     "apk_sha256": null,
     "artifact_url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52562019484/artifacts/18161423628",
     "raw_release_published": false,
-    "production_signed_release": false
+    "production_signed_release": false,
+    "build_job_id": 162631437932
   },
   "application_source_sha": "8a678a8885964b24c0a0e4837cb930969930ea70",
   "candidate_application_source_sha": "8a678a8885964b24c0a0e4837cb930969930ea70",
