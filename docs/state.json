@@ -1,17 +1,17 @@
 {
   "schema_version": 2,
-  "updated_at": "2026-12-29T11:22:34.621Z",
+  "updated_at": "2026-12-29T17:11:45.492Z",
   "branch": "feature/yandex-music-history",
-  "head_sha": "0c80228dab699d64f0b549c7adf37e6f92f1de31",
-  "head_sha_semantics": "Application source SHA before the documentation-only handoff commits; docs-only commits advance the branch head without changing app source.",
+  "head_sha": "8bd7e6339e328d0a43a976a490b7673975591fd0",
+  "head_sha_semantics": "Branch head before the final state snapshot commit; application source remains application_source_sha. The state snapshot itself is a documentation-only commit.",
   "pull_request": {
     "number": 2,
     "state": "open",
     "draft": true,
     "merged": false,
     "head": "feature/yandex-music-history",
-    "head_sha": "8c659829bf8d2433233065bf7a20117d9a85a056",
-    "head_sha_semantics": "Last verified branch head before the final state snapshot commit; intervening commits are documentation-only.",
+    "head_sha": "8bd7e6339e328d0a43a976a490b7673975591fd0",
+    "head_sha_semantics": "Last verified branch head before the final state snapshot commit; the application source SHA is recorded separately.",
     "base": "fix/androidx-api36-aar-metadata",
     "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/pull/2"
   },
@@ -19,6 +19,38 @@
     "workflow": "MindsicTrakcer Android Build",
     "workflow_file": ".github/workflows/android.yml",
     "latest_verified_runs": [
+      {
+        "run_number": 980,
+        "run_id": 52569442266,
+        "event": "pull_request",
+        "branch": "feature/yandex-music-history",
+        "head_sha": "0a403fedeebe8f006ee6cff9a9b6bc5821715db8",
+        "conclusion": "success",
+        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52569442266",
+        "unit_tests": {
+          "tests": 146,
+          "failures": 0,
+          "ignored": 0
+        },
+        "instrumentation_steps": {
+          "api36_room_migration": "success",
+          "api28_backup_restore": "success",
+          "api26_backup_restore": "success"
+        },
+        "apk_artifact": {
+          "id": 18165827023,
+          "name": "MindsicTrakcer-debug",
+          "archive_size_bytes": 20364288,
+          "extracted_apk_size_bytes": 21163508,
+          "extracted_apk_sha256": "eb4ed679b570a61b7152c4196aa3b62c91c15de2677f83a1e0ddccb7d7b68c95"
+        },
+        "diagnostics_artifact": {
+          "id": 18166416699,
+          "name": "MindsicTrakcer-build-diagnostics",
+          "archive_size_bytes": 116347
+        },
+        "raw_release_published": false
+      },
       {
         "run_number": 904,
         "run_id": 52354599124,
@@ -54,13 +86,12 @@
     "verified_steps": [
       "AAR metadata verification",
       "AndroidX/Compose dependency audit",
-      "JVM unit tests",
+      "146 JVM unit tests (0 failures)",
       "Android API 36 SQLite Room migration instrumentation",
-      "Android API 28 backup/restore instrumentation (legacy WAL snapshot)",
-      "Android API 26 backup/restore instrumentation (legacy WAL snapshot)",
+      "Android API 28 backup/restore instrumentation",
+      "Android API 26 backup/restore instrumentation",
       "Debug APK build",
-      "APK and diagnostics artifact upload",
-      "Push-only beta Debug APK publication"
+      "APK and diagnostics artifact upload"
     ],
     "artifacts": [
       {
@@ -110,9 +141,59 @@
         "artifact_name": "MindsicTrakcer-build-diagnostics",
         "artifact_archive_size_bytes": 107358,
         "expires_at": "2027-01-11T18:29:30Z"
+      },
+      {
+        "run_number": 980,
+        "event": "pull_request",
+        "artifact_id": 18165827023,
+        "artifact_name": "MindsicTrakcer-debug",
+        "artifact_archive_size_bytes": 20364288,
+        "apk_size_bytes": 21163508,
+        "apk_sha256": "eb4ed679b570a61b7152c4196aa3b62c91c15de2677f83a1e0ddccb7d7b68c95",
+        "expires_at": "2027-01-12T17:06:30Z"
+      },
+      {
+        "run_number": 980,
+        "event": "pull_request",
+        "artifact_id": 18166416699,
+        "artifact_name": "MindsicTrakcer-build-diagnostics",
+        "artifact_archive_size_bytes": 116347,
+        "expires_at": "2027-01-12T17:06:28Z"
       }
     ],
     "latest_attempts": [
+      {
+        "run_number": 980,
+        "run_id": 52569442266,
+        "event": "pull_request",
+        "branch": "feature/yandex-music-history",
+        "head_sha": "0a403fedeebe8f006ee6cff9a9b6bc5821715db8",
+        "conclusion": "success",
+        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52569442266",
+        "unit_tests": {
+          "tests": 146,
+          "failures": 0,
+          "ignored": 0
+        },
+        "instrumentation_steps": {
+          "api36_room_migration": "success",
+          "api28_backup_restore": "success",
+          "api26_backup_restore": "success"
+        },
+        "apk_artifact": {
+          "id": 18165827023,
+          "name": "MindsicTrakcer-debug",
+          "archive_size_bytes": 20364288,
+          "extracted_apk_size_bytes": 21163508,
+          "extracted_apk_sha256": "eb4ed679b570a61b7152c4196aa3b62c91c15de2677f83a1e0ddccb7d7b68c95"
+        },
+        "diagnostics_artifact": {
+          "id": 18166416699,
+          "name": "MindsicTrakcer-build-diagnostics",
+          "archive_size_bytes": 116347
+        },
+        "raw_release_published": false
+      },
       {
         "run_number": 904,
         "run_id": 52354599124,
@@ -149,21 +230,18 @@
   },
   "last_verified_build": {
     "variant": "debug",
-    "repository_sha": "b567ffe5f13ec7d4533e2825fe90c39fcb847886",
-    "application_source_sha": "b567ffe5f13ec7d4533e2825fe90c39fcb847886",
-    "workflow_run_id": 52354590685,
-    "workflow_run_number": 902,
-    "event": "push",
-    "artifact_id": 18074068788,
+    "repository_sha": "0a403fedeebe8f006ee6cff9a9b6bc5821715db8",
+    "application_source_sha": "0a403fedeebe8f006ee6cff9a9b6bc5821715db8",
+    "workflow_run_id": 52569442266,
+    "workflow_run_number": 980,
+    "event": "pull_request",
+    "artifact_id": 18165827023,
     "artifact_name": "MindsicTrakcer-debug",
-    "artifact_archive_size_bytes": 20350052,
-    "apk_release_tag": "beta-b567ffe5f13e",
+    "artifact_archive_size_bytes": 20364288,
     "apk_file": "app-debug.apk",
-    "apk_size_bytes": 21147124,
-    "apk_sha256": "081e5582e24f0f742978c6d234d3639a4e55bd84bc5f203b286b7ee94bbe27f5",
-    "apk_url": "https://github.com/CyberPososaka1988/MindsicTrakcer/releases/download/beta-b567ffe5f13e/app-debug.apk",
-    "release_url": "https://github.com/CyberPososaka1988/MindsicTrakcer/releases/tag/beta-b567ffe5f13e",
-    "raw_release_published": true,
+    "apk_size_bytes": 21163508,
+    "apk_sha256": "eb4ed679b570a61b7152c4196aa3b62c91c15de2677f83a1e0ddccb7d7b68c95",
+    "raw_release_published": false,
     "production_signed_release": false
   },
   "toolchain": {
@@ -179,37 +257,36 @@
     "android_build_tools": "36.0.0",
     "gradle_wrapper_present": false
   },
-  "next_step": "Keep PR #2 Open + Draft. Continue only on feature/yandex-music-history. Do not modify main or revert the already-pushed follow-up commits without explicit authorization. The UI branch history is already in main. Do not implement Transformer predictor: the original technical specification excludes AI/full ML without justified necessity.",
+  "next_step": "Continue on feature/yandex-music-history only and preserve PR #2 Open + Draft. Next evaluate whether the original Mind Tracker CSV source exposes reliable scale metadata; do not infer scale endpoints from observed min/max. Keep Yandex event identity and persistent import/export contracts unchanged absent upstream evidence or explicit authorization.",
   "blockers": [
-    "No Gradle Wrapper; local builds require installed Gradle 8.13, JDK 17 and Android SDK 36.",
     "Physical device validation on TECNO CAMON 30 / TECNO CL6 with Android 16 is not verified.",
     "The independent app-data sandbox test runs on one Android runtime; physical two-device restore is not verified.",
     "Individual low-level filesystem rename/delete failures are not deterministically injected; five durable restore interruption stages are covered.",
     "Historical Room v1 entity evidence is reconstructed from original source commit 90c274110839331b0d44e761decb8c4c38a9092b and validated by Room; exported schema snapshots remain outstanding.",
-    "Further main-branch modifications or rollback of the follow-up commits require explicit user authorization."
+    "Further main-branch modifications or rollback of the follow-up commits require explicit user authorization.",
+    "SAF provider interaction, permission revocation and nested-folder behavior are not validated on a physical Android device; the worker scans the selected directory root only.",
+    "WorkManager execution is best-effort and may be deferred by Android power management.",
+    "The PR workflow produced a Debug APK artifact but did not publish a raw beta release; production signing is not verified."
   ],
-  "scope_note": "The original UI branch history is already included in main (merge commit 8a5c59dc129046a852c0c236595e8623af54fb8d); the branch itself is 0 commits ahead of main. The active feature/yandex-music-history branch remains separate and PR #2 remains Open + Draft. Main received a follow-up statistical threshold correction and passed exact-SHA CI Run #944. No additional main changes or rollback are authorized.",
+  "scope_note": "The SAF export-folder auto-detection increment is implemented on feature/yandex-music-history at application/source SHA 0a403fedeebe8f006ee6cff9a9b6bc5821715db8 and passed exact-SHA PR Run #980. PR #2 remains Open + Draft. No main-branch writes, PR merges, Room schema changes, or CSV import/export contract changes were made. This does not mark the original product specification complete.",
   "latest_ci_build": {
     "variant": "debug",
-    "repository_sha": "b567ffe5f13ec7d4533e2825fe90c39fcb847886",
-    "application_source_sha": "b567ffe5f13ec7d4533e2825fe90c39fcb847886",
-    "workflow_run_id": 52354590685,
-    "workflow_run_number": 902,
-    "event": "push",
-    "artifact_id": 18074068788,
+    "repository_sha": "0a403fedeebe8f006ee6cff9a9b6bc5821715db8",
+    "application_source_sha": "0a403fedeebe8f006ee6cff9a9b6bc5821715db8",
+    "workflow_run_id": 52569442266,
+    "workflow_run_number": 980,
+    "event": "pull_request",
+    "artifact_id": 18165827023,
     "artifact_name": "MindsicTrakcer-debug",
-    "artifact_archive_size_bytes": 20350052,
-    "apk_release_tag": "beta-b567ffe5f13e",
+    "artifact_archive_size_bytes": 20364288,
     "apk_file": "app-debug.apk",
-    "apk_size_bytes": 21147124,
-    "apk_sha256": "081e5582e24f0f742978c6d234d3639a4e55bd84bc5f203b286b7ee94bbe27f5",
-    "apk_url": "https://github.com/CyberPososaka1988/MindsicTrakcer/releases/download/beta-b567ffe5f13e/app-debug.apk",
-    "release_url": "https://github.com/CyberPososaka1988/MindsicTrakcer/releases/tag/beta-b567ffe5f13e",
-    "raw_release_published": true,
+    "apk_size_bytes": 21163508,
+    "apk_sha256": "eb4ed679b570a61b7152c4196aa3b62c91c15de2677f83a1e0ddccb7d7b68c95",
+    "raw_release_published": false,
     "production_signed_release": false
   },
-  "application_source_sha": "0c80228dab699d64f0b549c7adf37e6f92f1de31",
-  "candidate_application_source_sha": "0c80228dab699d64f0b549c7adf37e6f92f1de31",
+  "application_source_sha": "0a403fedeebe8f006ee6cff9a9b6bc5821715db8",
+  "candidate_application_source_sha": "0a403fedeebe8f006ee6cff9a9b6bc5821715db8",
   "pending_ci_runs": [],
   "ui_integration": {
     "branch": "feature/full-ui-ux-redesign",
@@ -326,25 +403,27 @@
   },
   "execution_handoff": {
     "protocol_version": "1.4.0",
-    "task_status": "authorization_required",
-    "current_stage": "ui_history_in_main_and_exact_sha_ci_verified",
+    "task_status": "increment_completed",
+    "current_stage": "saf_csv_folder_scan_ci_verified",
     "completed_criteria": [
-      "Verified the full UI branch HEAD is an ancestor of main; no UI commits remain to merge.",
-      "Verified main HEAD 7005a855a806fe0c5cc043355807c685e3ce722e and successful exact-SHA CI Run #944.",
-      "Verified 141 unit tests and 15 Android instrumentation tests with zero failures.",
-      "Verified API 36 migration/UI review, API 28/26 backup/restore, Debug APK build and APK signature/package checks.",
-      "Downloaded and verified the Debug APK artifact and its SHA-256; UI review contains 44 screenshots and 44 XML dumps.",
-      "Corrected the association evidence threshold and matching UI/test fixtures on main; this change is verified by Run #944.",
-      "Updated the existing implementation status, stop report and state snapshot on feature/yandex-music-history using documentation-only commits; PR #2 remains Open + Draft."
+      "Added SAF directory picker in the existing Mind Tracker import screen.",
+      "Persisted the user-granted read URI and tracked successfully processed file fingerprints in DataStore.",
+      "Added daily WorkManager scanning of the selected directory root.",
+      "Guarded automatic import on unambiguous parser mapping and at least one accepted row.",
+      "Reused existing MoodImportRepository; manual Share/OpenDocument and current import/dedup contracts remain unchanged.",
+      "Added four JVM policy tests for file extension and safe auto-import gating.",
+      "Verified exact application/source SHA with Run #980; 146 JVM tests passed with zero failures, Android API 36/28/26 workflow steps succeeded, and Debug APK artifact was uploaded.",
+      "Updated implementation status, build evidence, stop report and state snapshot."
     ],
-    "pending_action": "Do not make further changes to main or revert the follow-up commits without explicit authorization. Continue work only on feature/yandex-music-history; preserve PR #2 Open + Draft. Do not implement Transformer predictor because the original specification excludes AI/full ML absent justified necessity.",
+    "pending_action": "Continue on feature/yandex-music-history only and preserve PR #2 Open + Draft. Next evaluate whether the original Mind Tracker CSV source exposes reliable scale metadata; do not infer scale endpoints from observed min/max. Keep Yandex event identity and persistent import/export contracts unchanged absent upstream evidence or explicit authorization.",
     "pending_ci_runs": [],
     "approval_required": [
-      "Any further modification of main or rollback of the already-pushed follow-up commits",
       "Any merge/close/reopen action on PR #2 or PR #10",
-      "Changes to Room schema/migrations, backup format, CSV identity or other persistent data contracts"
+      "Changes to Room schema/migrations, backup format, CSV identity or other persistent data contracts",
+      "Changes to main or rollback of already-pushed main commits"
     ],
-    "stop_reason": "AUTHORIZATION_REQUIRED"
+    "stop_reason": "TASK_COMPLETE",
+    "last_report": "docs/agent_runs/saf_csv_folder_scan_2026-12-29.json"
   },
   "pull_requests": [
     {
@@ -421,7 +500,7 @@
     }
   ],
   "snapshot_parent_sha": "0c80228dab699d64f0b549c7adf37e6f92f1de31",
-  "last_report": "docs/agent_runs/stop_2026-12-29T11-21-14Z.json",
+  "last_report": "docs/agent_runs/saf_csv_folder_scan_2026-12-29.json",
   "branches": {
     "default_branch": "main",
     "refs": [
