@@ -114,3 +114,11 @@ PR Run #688 was recorded while source candidate `ab627dcad711c1417393cdc251f3e2a
 - Correction: commit 61b37b48ae136aa4945d425c381d24678a953564 uses explicit segments.add(mutableListOf()).
 - Exact-SHA verification after correction: Push Run #1057 and PR Run #1058 both completed successfully with 175 JVM tests (0 failures/ignored), 17 Android instrumentation tests (0 failures/errors/skips), API 36 migration, API 28/26 backup/restore, Debug APK assembly and artifact upload. Push also published the beta Debug APK.
 - This failure is resolved; do not treat the intermediate failed SHA as the current branch state.
+
+
+### Resolved documentation branch-targeting error (2026-12-29)
+
+- A single contents-API update of docs/FINAL_AUDIT_AND_COMPLETION_PLAN.md omitted the explicit branch argument and therefore targeted the repository default branch (main), creating docs-only commit 4384637bc7ce05eac19b06d28ed2b8d07f7a7744.
+- The error was detected immediately. The file was restored byte-for-byte to its pre-update content (blob SHA 58873c6be3d5046f29d02fbb6b4e0e991343c36d) on main by revert commit 07baeb50c4d02fd3046b55863b016ed5b7e222f1. The updated audit follow-up was then committed to feature/yandex-music-history in commit 4e900670a6fe1e6803d4b807d483b6e6a43c0cb2.
+- No application code, Room schema, release artifact, PR merge or force-push touched main. Main history now contains the accidental docs-only commit and its corrective revert; its audit-plan content is restored. Do not describe main's commit history as unchanged, and do not rewrite it without explicit authorization.
+- Process correction: always pass an explicit branch argument to every GitHub contents-API create/update operation, then verify both main and feature refs and the target file blob before proceeding.
