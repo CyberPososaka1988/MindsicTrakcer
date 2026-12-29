@@ -241,18 +241,27 @@ class HttpYandexMusicDataSource(initialToken: String? = null) : YandexMusicDataS
         val output = mutableListOf<YandexTrackSummary>()
         val occurrences = mutableMapOf<String, Int>()
         var unresolvedTrackCount = 0
+        var sourceTrackItemCount = 0
+        var ignoredNonTrackItemCount = 0
+        val validHistoryDates = sortedSetOf<LocalDate>()
 
         for (tabIndex in 0 until tabs.length()) {
             val tab = tabs.optJSONObject(tabIndex) ?: continue
             val rawDate = tab.optString("date")
-            val date = runCatching { LocalDate.parse(rawDate).toString() }.getOrNull()
+            val parsedDate = runCatching { LocalDate.parse(rawDate) }.getOrNull()
+            parsedDate?.let(validHistoryDates::add)
+            val date = parsedDate?.toString()
             val groups = tab.optJSONArray("items") ?: JSONArray()
             for (groupIndex in 0 until groups.length()) {
                 val group = groups.optJSONObject(groupIndex) ?: continue
                 val tracks = group.optJSONArray("tracks") ?: continue
                 for (trackIndex in 0 until tracks.length()) {
                     val item = tracks.optJSONObject(trackIndex) ?: continue
-                    if (item.optString("type") != "track") continue
+                    if (item.optString("type") != "track") {
+                        ignoredNonTrackItemCount++
+                        continue
+                    }
+                    sourceTrackItemCount++
                     val data = item.optJSONObject("data")
                     val itemId = data?.optJSONObject("itemId") ?: data?.optJSONObject("item_id")
                     val itemTrackId = itemId?.usableString("trackId")
@@ -305,6 +314,24 @@ class HttpYandexMusicDataSource(initialToken: String? = null) : YandexMusicDataS
         }
         val description = buildString {
             append("Yandex Music music-history; даты без точного времени; полнота истории не подтверждена")
+            append("; вкладок в ответе: ")
+            append(tabs.length())
+            append("; уникальных корректных дат: ")
+            append(validHistoryDates.size)
+            if (validHistoryDates.isNotEmpty()) {
+                append("; диапазон дат: ")
+                append(validHistoryDates.first())
+                append("..")
+                append(validHistoryDates.last())
+            }
+            append("; track items в ответе: ")
+            append(sourceTrackItemCount)
+            append("; разрешено в записи: ")
+            append(output.size)
+            if (ignoredNonTrackItemCount > 0) {
+                append("; пропущено элементов других типов: ")
+                append(ignoredNonTrackItemCount)
+            }
             if (unresolvedTrackCount > 0) {
                 append("; не удалось разрешить трековых элементов: ")
                 append(unresolvedTrackCount)

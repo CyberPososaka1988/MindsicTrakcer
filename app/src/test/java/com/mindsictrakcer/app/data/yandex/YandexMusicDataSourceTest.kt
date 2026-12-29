@@ -30,6 +30,49 @@ class YandexMusicDataSourceTest {
     }
 
     @Test
+    fun reportsObservedSourceCoverageWithoutClaimingHistoryCompleteness() {
+        val firstTab = JSONObject()
+            .put("date", "2026-12-27")
+            .put("items", JSONArray().put(
+                JSONObject().put("tracks", JSONArray().put(track()).put(unresolvedTrack()))
+            ))
+        val secondTab = JSONObject()
+            .put("date", "2026-12-25")
+            .put("items", JSONArray().put(
+                JSONObject().put("tracks", JSONArray().put(
+                    JSONObject().put("type", "album").put("data", JSONObject())
+                ))
+            ))
+        val response = JSONObject()
+            .put("historyTabs", JSONArray().put(firstTab).put(secondTab))
+
+        val page = source.parseHistory(response)
+
+        assertEquals(1, page.tracks.size)
+        assertEquals(1, page.unresolvedTrackCount)
+        assertNull(page.hasMore)
+        assertTrue(page.sourceDescription.contains("вкладок в ответе: 2"))
+        assertTrue(page.sourceDescription.contains("уникальных корректных дат: 2"))
+        assertTrue(page.sourceDescription.contains("диапазон дат: 2026-12-25..2026-12-27"))
+        assertTrue(page.sourceDescription.contains("track items в ответе: 2"))
+        assertTrue(page.sourceDescription.contains("разрешено в записи: 1"))
+        assertTrue(page.sourceDescription.contains("пропущено элементов других типов: 1"))
+        assertTrue(page.sourceDescription.contains("полнота истории не подтверждена"))
+    }
+
+    @Test
+    fun emptyHistoryResponseReportsZeroObservedCoverageAndUnknownCompleteness() {
+        val page = source.parseHistory(JSONObject().put("historyTabs", JSONArray()))
+
+        assertTrue(page.tracks.isEmpty())
+        assertNull(page.hasMore)
+        assertTrue(page.sourceDescription.contains("вкладок в ответе: 0"))
+        assertTrue(page.sourceDescription.contains("уникальных корректных дат: 0"))
+        assertTrue(page.sourceDescription.contains("track items в ответе: 0"))
+        assertTrue(page.sourceDescription.contains("полнота истории не подтверждена"))
+    }
+
+    @Test
     fun preservesRepeatedTracksAsDistinctOccurrencesAndIsDeterministic() {
         val response = history("2026-12-26", track(), track())
 
