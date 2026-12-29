@@ -8,7 +8,7 @@ Last implementation follow-up: 2026-12-29. Latest CI-verified application/source
 - `DescriptiveAnalytics.summarizeMetric` now excludes `NaN`, positive infinity and negative infinity from count, mean, median, observed bounds, latest value and the recent-vs-previous-seven comparison. The seven-entry windows remain positional (newest seven source rows versus the preceding seven), but only finite values within each window contribute to its average.
 - Added `excludesNonFiniteValuesFromEverySummaryStatistic` covering all three non-finite forms across mood and energy, including finite latest-value selection and comparison-window behavior.
 - Code/test commits: `3eab85ef900aa7ee42ed4a085ea36f620f2fd854`, `abc66843b3dd3d3fed7bf0d24176bda00541cc96`, `613c2666fb422e66a70d0ca86f98c32feee0500d` (final test expectation correction).
-- This revision has not been built or tested: GitHub contents-API commits did not produce workflow runs for the exact SHA, and the available GitHub integration exposes no workflow-dispatch action or local Gradle/Android SDK runtime. Prior Run #1024/#1026 results do not validate this change. Do not publish a new APK or claim CI success until exact-SHA validation runs.
+- Exact-SHA validation: push Run #1032 (`52593784066`) succeeded on `613c2666fb422e66a70d0ca86f98c32feee0500d`: 164 JVM tests (0 failures/ignored), 16 Android instrumentation tests (0 failures/errors/skips), API 36 Room migration, API 28/26 backup/restore, Debug APK assembly/upload and beta publication all succeeded. The APK is 21,196,276 bytes, SHA-256 `de3ff35d220c8c6ae65434048fa40954f1a7cbe47335bfe759ffee0ed4f1f7d9`.
 
 ## Current implementation
 
@@ -206,3 +206,10 @@ The CSV correction identity still uses source filename + row number + local time
 - Exact-SHA CI: push Run #986 and PR Run #987 both succeeded on `afe78283fbf5a3bfb71bf7fcc3d158ed4bff1d62`. The run reported 147 JVM tests (0 failures), 16 Android instrumentation tests (0 failures/errors/skips), successful API 36 Room migration, API 28/API 26 backup/restore steps, Debug APK assembly and artifact upload.
 - Push artifact: `MindsicTrakcer-debug` ID `18169460436`; diagnostics artifact `18167028431`. Direct Debug APK: [app-debug.apk](https://github.com/CyberPososaka1988/MindsicTrakcer/releases/download/beta-afe78283fbf5/app-debug.apk), 21,163,508 bytes. This is not a production-signed Release.
 - Physical SAF provider behavior, nested subfolders, revocation on a physical device and TECNO-specific background timing remain unverified.
+
+
+### Artist-analysis card sample count — pending exact-SHA validation
+
+- `ArtistMoodAnalysisEngine` now reports the union of calendar days containing at least one finite mood, energy or stress value in the card-level `matchedMoodDays` field. The individual metric `AssociationResult.sampleSize` values remain metric-specific.
+- Added a regression test with disjoint mood/energy/stress observation dates (8 mood days, 2 energy days, 2 stress days) and a 12-day union.
+- Source/test SHA: `c169fda5a3d5ce11f132ded1b8e0b6d6b113b2c5`. Push Run #1040 and PR Run #1041 were queued/in progress at documentation time; do not treat them as passed until terminal status and exact-SHA job results are inspected.
