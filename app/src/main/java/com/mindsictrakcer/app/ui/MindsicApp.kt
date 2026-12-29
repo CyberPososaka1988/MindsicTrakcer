@@ -149,6 +149,8 @@ import com.mindsictrakcer.app.data.yandex.YandexConnectionState
 import com.mindsictrakcer.app.data.yandex.YandexSyncRepository
 import com.mindsictrakcer.app.data.yandex.YandexSyncScheduler
 import com.mindsictrakcer.app.data.yandex.summarizeYandexSync
+import com.mindsictrakcer.app.data.notifications.CsvReminderScheduler
+import com.mindsictrakcer.app.data.importer.CsvReminderSchedule
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -333,6 +335,8 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
     val tokenVault = remember { TokenVault(context) }
     val settingsRepository = remember { SettingsRepository(context) }
     val syncInterval by settingsRepository.syncInterval.collectAsState(initial = SettingsRepository.DEFAULT_SYNC_INTERVAL)
+    val csvReminderTimes by settingsRepository.csvReminderTimes.collectAsState(initial = SettingsRepository.DEFAULT_CSV_REMINDER_TIMES)
+    var previousCsvReminderTimes by remember { mutableStateOf<String?>(null) }
     val automaticRuleChecksEnabled by settingsRepository.automaticRuleChecksEnabled.collectAsState(initial = false)
     val ruleCheckInterval by settingsRepository.ruleCheckInterval.collectAsState(initial = SettingsRepository.DEFAULT_RULE_CHECK_INTERVAL)
     val notificationQuietHoursEnabled by settingsRepository.notificationQuietHoursEnabled.collectAsState(initial = true)
@@ -360,6 +364,13 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
         if (!savedYandexToken.isNullOrBlank()) {
             yandexState = yandexSource.validateToken(savedYandexToken)
         }
+    }
+
+    LaunchedEffect(csvReminderTimes) {
+        val policy = if (previousCsvReminderTimes == null) androidx.work.ExistingWorkPolicy.KEEP else androidx.work.ExistingWorkPolicy.REPLACE
+        runCatching { CsvReminderScheduler.schedule(context, csvReminderTimes, policy) }
+            .onFailure { toast(context, it.message ?: "Не удалось обновить расписание напоминаний.") }
+        previousCsvReminderTimes = csvReminderTimes
     }
 
     LaunchedEffect(savedYandexToken, syncInterval, yandexState) {
@@ -781,6 +792,17 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
                                 toast(context, "Интервал синхронизации сохранён.")
                             } catch (error: Exception) {
                                 toast(context, error.message ?: "Некорректный интервал.")
+                            }
+                        }
+                    },
+                    csvReminderTimes = csvReminderTimes,
+                    onSaveCsvReminderTimes = { value ->
+                        scope.launch {
+                            try {
+                                settingsRepository.setCsvReminderTimes(value)
+                                toast(context, if (value.isBlank()) "Напоминания об экспорте выключены." else "Расписание напоминаний сохранено.")
+                            } catch (error: Exception) {
+                                toast(context, error.message ?: "Некорректное расписание напоминаний.")
                             }
                         }
                     },
@@ -4211,6 +4233,8 @@ internal fun ToolScreen(
     hasSavedYandexToken: Boolean,
     syncInterval: String,
     onSaveSyncInterval: (String) -> Unit,
+    csvReminderTimes: String,
+    onSaveCsvReminderTimes: (String) -> Unit,
     onRetryYandexValidation: () -> Unit,
     onConnectYandex: (String) -> Unit,
     onSyncYandex: () -> Unit,
@@ -4220,6 +4244,8 @@ internal fun ToolScreen(
     var replaceToken by rememberSaveable { mutableStateOf(false) }
     var intervalInput by rememberSaveable(syncInterval) { mutableStateOf(syncInterval) }
     var intervalError by remember { mutableStateOf<String?>(null) }
+    var csvReminderTimesInput by rememberSaveable(csvReminderTimes) { mutableStateOf(csvReminderTimes) }
+    var csvReminderTimesError by remember { mutableStateOf<String?>(null) }
     var showColumnMappingEditor by remember(preview) { mutableStateOf(preview?.mappingError != null) }
     var columnMappingDraft by remember(preview) { mutableStateOf(preview?.columnMapping ?: CsvColumnMapping()) }
     var errorDescription by rememberSaveable { mutableStateOf("") }
@@ -4312,6 +4338,28 @@ internal fun ToolScreen(
                     Text("Сейчас: $syncInterval", fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
+            item { Panel {
+                Subhead("Напоминания об экспорте Mind Tracker")
+                Hint("Укажите время в формате HH:mm через запятую. По умолчанию: 09:00,15:00,22:00. Пустое поле выключает напоминания. Android может задерживать фоновую доставку.")
+                OutlinedTextField(
+                    value = csvReminderTimesInput,
+                    onValueChange = { csvReminderTimesInput = it; csvReminderTimesError = null },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    label = { Text("Время напоминаний") }
+                )
+                csvReminderTimesError?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 14.sp) }
+                Button(
+                    onClick = {
+                        runCatching { CsvReminderSchedule.parse(csvReminderTimesInput) }
+                            .onSuccess { onSaveCsvReminderTimes(csvReminderTimesInput.trim()) }
+                            .onFailure { csvReminderTimesError = it.message ?: "Некорректное расписание." }
+                    },
+                    enabled = !busy,
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("Сохранить расписание напоминаний") }
+                Text("Сейчас: ${if (csvReminderTimes.isBlank()) "выключены" else csvReminderTimes}", fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            } }
         }
         }
         Page.AUTOMATION -> Feed {

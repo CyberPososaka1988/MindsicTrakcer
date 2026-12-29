@@ -67,7 +67,7 @@ object AndroidNotificationDispatcher {
                 "Mindsic Tracker",
                 NotificationManager.IMPORTANCE_DEFAULT
             ).apply {
-                description = "Совпадения пользовательских правил и аналитические сообщения."
+                description = "Правила, аналитика и напоминания об экспорте Mind Tracker."
             }
         )
     }

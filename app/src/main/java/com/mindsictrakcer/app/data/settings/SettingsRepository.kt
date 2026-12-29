@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.mindsictrakcer.app.data.importer.SyncInterval
+import com.mindsictrakcer.app.data.importer.CsvReminderSchedule
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -13,6 +14,10 @@ private val Context.mindsicSettings by preferencesDataStore(name = "mindsic_sett
 class SettingsRepository(private val context: Context) {
     val syncInterval: Flow<String> = context.mindsicSettings.data.map { preferences ->
         preferences[SYNC_INTERVAL] ?: DEFAULT_SYNC_INTERVAL
+    }
+
+    val csvReminderTimes: Flow<String> = context.mindsicSettings.data.map { preferences ->
+        preferences[CSV_REMINDER_TIMES] ?: DEFAULT_CSV_REMINDER_TIMES
     }
 
     val automaticRuleChecksEnabled: Flow<Boolean> = context.mindsicSettings.data.map { preferences ->
@@ -43,6 +48,13 @@ class SettingsRepository(private val context: Context) {
         SyncInterval.parse(value)
         context.mindsicSettings.edit { preferences ->
             preferences[SYNC_INTERVAL] = value.trim()
+        }
+    }
+
+    suspend fun setCsvReminderTimes(value: String) {
+        CsvReminderSchedule.parse(value)
+        context.mindsicSettings.edit { preferences ->
+            preferences[CSV_REMINDER_TIMES] = value.trim()
         }
     }
 
@@ -115,6 +127,8 @@ class SettingsRepository(private val context: Context) {
     }
 
     companion object {
+        const val DEFAULT_CSV_REMINDER_TIMES = "09:00,15:00,22:00"
+        private val CSV_REMINDER_TIMES = stringPreferencesKey("csv_reminder_times")
         const val DEFAULT_SYNC_INTERVAL = "24:00:00"
         const val DEFAULT_RULE_CHECK_INTERVAL = "24:00:00"
         const val DEFAULT_QUIET_HOURS_START = "22:00"
