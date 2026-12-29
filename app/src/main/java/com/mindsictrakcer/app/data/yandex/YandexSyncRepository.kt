@@ -24,11 +24,20 @@ data class YandexSyncResult(
 }
 
 class YandexSyncRepository(private val database: MindsicDatabase) {
-    suspend fun sync(source: YandexMusicDataSource): YandexSyncResult {
+    suspend fun sync(source: YandexMusicDataSource): YandexSyncResult =
+        syncPage(sourceName = "YANDEX_MUSIC") { source.fetchHistory() }
+
+    suspend fun importArchive(page: YandexHistoryPage): YandexSyncResult =
+        syncPage(sourceName = "YANDEX_MUSIC_ARCHIVE") { page }
+
+    private suspend fun syncPage(
+        sourceName: String,
+        fetchPage: suspend () -> YandexHistoryPage
+    ): YandexSyncResult {
         val startedAt = System.currentTimeMillis()
         val syncId = UUID.randomUUID().toString()
         return try {
-            val page = source.fetchHistory()
+            val page = fetchPage()
             val receivedAt = System.currentTimeMillis()
             val entities = page.tracks.mapNotNull { track ->
                 val key = track.eventId ?: fallbackKey(track)
@@ -44,7 +53,7 @@ class YandexSyncRepository(private val database: MindsicDatabase) {
                     occurredDate = track.historyDate,
                     trackDurationMs = track.trackDurationMs,
                     playedDurationMs = null,
-                    source = "YANDEX_MUSIC",
+                    source = sourceName,
                     receivedAtEpochMs = receivedAt,
                     deduplicationKey = key,
                     eventTimePrecision = track.timePrecision.name
@@ -56,7 +65,7 @@ class YandexSyncRepository(private val database: MindsicDatabase) {
                 database.syncHistoryDao().insert(
                     SyncHistoryEntity(
                         id = syncId,
-                        source = "YANDEX_MUSIC",
+                        source = sourceName,
                         status = "SUCCESS",
                         startedAtEpochMs = startedAt,
                         finishedAtEpochMs = System.currentTimeMillis(),
@@ -78,7 +87,7 @@ class YandexSyncRepository(private val database: MindsicDatabase) {
                 database.syncHistoryDao().insert(
                     SyncHistoryEntity(
                         id = syncId,
-                        source = "YANDEX_MUSIC",
+                        source = sourceName,
                         status = "FAILED",
                         startedAtEpochMs = startedAt,
                         finishedAtEpochMs = System.currentTimeMillis(),

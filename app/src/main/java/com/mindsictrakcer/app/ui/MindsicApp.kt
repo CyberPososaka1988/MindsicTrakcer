@@ -146,10 +146,11 @@ import com.mindsictrakcer.app.domain.experiments.ExperimentSnapshot
 import com.mindsictrakcer.app.domain.experiments.ExperimentSnapshotCodec
 import com.mindsictrakcer.app.security.TokenVault
 import com.mindsictrakcer.app.data.yandex.HttpYandexMusicDataSource
+import com.mindsictrakcer.app.data.yandex.YandexArchivePreview
+import com.mindsictrakcer.app.data.yandex.YandexMusicArchiveImporter
 import com.mindsictrakcer.app.data.yandex.YandexConnectionState
 import com.mindsictrakcer.app.data.yandex.YandexSyncRepository
 import com.mindsictrakcer.app.data.yandex.YandexSyncScheduler
-import com.mindsictrakcer.app.data.yandex.YandexSyncScheduleInfo
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -426,6 +427,7 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
     var statusMessage by remember { mutableStateOf<String?>(null) }
     var pendingRestoreUri by remember { mutableStateOf<Uri?>(null) }
     var restorePreview by remember { mutableStateOf<com.mindsictrakcer.app.data.backup.BackupRestorePreview?>(null) }
+    var yandexArchivePreview by remember { mutableStateOf<YandexArchivePreview?>(null) }
 
     LaunchedEffect(nav.page) {
         if (nav.page !in setOf(Page.HOME, Page.MUSIC, Page.JOURNAL, Page.ANALYSIS, Page.REPORTS)) {
@@ -514,6 +516,27 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
             } catch (e: Exception) {
                 toast(context, "Резервная копия не прошла проверку: ${e.message}")
             } finally { busy = false }
+        }
+    }
+
+    val yandexArchivePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            yandexArchivePreview = null
+            scope.launch {
+                busy = true
+                try {
+                    val checked = withContext(Dispatchers.IO) {
+                        val bytes = readYandexArchiveJson(context, uri)
+                        val apiOldestDate = listeningDao.getEarliestYandexApiDate()
+                        YandexMusicArchiveImporter.parse(bytes, apiOldestDate)
+                    }
+                    yandexArchivePreview = checked
+                } catch (error: Exception) {
+                    toast(context, "Не удалось проверить JSON-архив Яндекса: ${error.message}")
+                } finally {
+                    busy = false
+                }
+            }
         }
     }
 
@@ -913,6 +936,53 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
                     }
                 )
             }
+            val checkedYandexArchive = yandexArchivePreview
+            if (checkedYandexArchive != null) {
+                AlertDialog(
+                    onDismissRequest = { yandexArchivePreview = null },
+                    title = { Text("Проверка архива Яндекс ID") },
+                    text = {
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text("Диапазон UTC: ${checkedYandexArchive.archiveFirstDate ?: "не определён"} — ${checkedYandexArchive.archiveLastDate ?: "не определён"}.")
+                            Text("Строк: ${checkedYandexArchive.totalRows}; распознано: ${checkedYandexArchive.recognizedRows}.")
+                            Text("Можно импортировать: ${checkedYandexArchive.importableTracks.size}.")
+                            Text("Исключено из-за пересечения с API: ${checkedYandexArchive.excludedOverlapRows}; точные дубли архива: ${checkedYandexArchive.duplicateRows}.")
+                            Text("Некорректных строк: ${checkedYandexArchive.malformedRows}; неподдерживаемых типов: ${checkedYandexArchive.unsupportedRows}.")
+                            Text("Самая ранняя дата API: ${checkedYandexArchive.apiOldestDate ?: "не найдена"}.")
+                            if (checkedYandexArchive.blockedWithoutApiBoundaryRows > 0) {
+                                Text("Импорт заблокирован: сначала нужна сохранённая API-история с корректной датой.")
+                            }
+                            Text("Выгрузка не содержит имени исполнителя в распознанном формате; оно останется пустым. Полнота архива не подтверждена.")
+                            Text("Существующая история и контракты дедупликации не меняются. Импортируются только события до границы API.")
+                        }
+                    },
+                    confirmButton = {
+                        TextButton(
+                            onClick = {
+                                val selected = yandexArchivePreview
+                                yandexArchivePreview = null
+                                if (selected != null && selected.canImport) scope.launch {
+                                    busy = true
+                                    try {
+                                        val result = withContext(Dispatchers.IO) {
+                                            YandexSyncRepository(database).importArchive(selected.page)
+                                        }
+                                        toast(context, result.toUserMessage())
+                                    } catch (error: Exception) {
+                                        toast(context, "Ошибка импорта архива Яндекса: ${error.message}")
+                                    } finally {
+                                        busy = false
+                                    }
+                                }
+                            },
+                            enabled = checkedYandexArchive.canImport && !busy
+                        ) { Text("Импортировать ${checkedYandexArchive.importableTracks.size}") }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { yandexArchivePreview = null }) { Text("Отмена") }
+                    }
+                )
+            }
             if (busy) {
                 Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.18f)), contentAlignment = Alignment.Center) {
                     Surface(shape = RoundedCornerShape(20.dp), shadowElevation = 6.dp, color = MaterialTheme.colorScheme.surface) {
@@ -924,6 +994,28 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
                 }
             }
         }
+    }
+}
+
+private const val MAX_YANDEX_ARCHIVE_JSON_BYTES = 64 * 1024 * 1024
+
+private fun readYandexArchiveJson(context: Context, uri: Uri): ByteArray {
+    val input = context.contentResolver.openInputStream(uri)
+        ?: error("Не удалось открыть выбранный JSON-файл.")
+    return input.use { stream ->
+        val output = java.io.ByteArrayOutputStream()
+        val buffer = ByteArray(8 * 1024)
+        var total = 0
+        while (true) {
+            val read = stream.read(buffer)
+            if (read < 0) break
+            total += read
+            require(total <= MAX_YANDEX_ARCHIVE_JSON_BYTES) {
+                "JSON-файл превышает лимит 64 МБ."
+            }
+            output.write(buffer, 0, read)
+        }
+        output.toByteArray()
     }
 }
 
@@ -4545,6 +4637,14 @@ internal fun ToolScreen(
                         }
                     }
                     if (replaceToken) TextButton(onClick = { tokenInput = ""; replaceToken = false }) { Text("Отмена") }
+                    OutlinedButton(
+                        onClick = {
+                            yandexArchivePicker.launch(arrayOf("application/json", "text/json", "application/octet-stream", "*/*"))
+                        },
+                        enabled = !busy,
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("Проверить JSON из архива данных Яндекса") }
+                    Hint("Импортируются только события строго раньше самой ранней даты уже сохранённой API-истории. Пересекающиеся даты исключаются, чтобы не создавать дубли. Нужна распакованная JSON-выгрузка.")
                     if (hasSavedYandexToken || yandexState is YandexConnectionState.Ready) TextButton(
                         onClick = { confirmDisconnect = true }, enabled = !busy
                     ) { Text("Отключить и удалить токен", color = MaterialTheme.colorScheme.error) }

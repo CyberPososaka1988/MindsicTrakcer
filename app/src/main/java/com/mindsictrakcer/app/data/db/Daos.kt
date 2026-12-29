@@ -211,6 +211,9 @@ interface ListeningEventDao {
     @Query("SELECT COUNT(*) FROM listening_events")
     fun observeCount(): Flow<Int>
 
+    @Query("SELECT MIN(occurred_date) FROM listening_events WHERE source = 'YANDEX_MUSIC' AND occurred_date IS NOT NULL")
+    suspend fun getEarliestYandexApiDate(): String?
+
     @Query("""
         WITH RECURSIVE artist_tokens(name, remainder) AS (
             SELECT '', artist || ',' FROM listening_events WHERE TRIM(artist) <> ''
@@ -286,7 +289,7 @@ interface SyncHistoryDao {
     @Query("SELECT * FROM sync_history ORDER BY started_at_epoch_ms DESC LIMIT 100")
     fun observeRecent(): Flow<List<SyncHistoryEntity>>
 
-    @Query("SELECT * FROM sync_history WHERE source = 'YANDEX_MUSIC' ORDER BY started_at_epoch_ms DESC LIMIT 1")
+    @Query("SELECT * FROM sync_history WHERE source IN ('YANDEX_MUSIC', 'YANDEX_MUSIC_ARCHIVE') ORDER BY started_at_epoch_ms DESC LIMIT 1")
     fun observeLatestYandex(): Flow<SyncHistoryEntity?>
 }
 
