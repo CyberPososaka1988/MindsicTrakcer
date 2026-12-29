@@ -11,11 +11,17 @@
 - Debug APK artifact: ID `18175767820`, ZIP size 20,391,957 bytes, SHA-256 `3e3c34f7a12b12d892c874c57cef29a6200c5f8e074b9db4a632bd28b13edd9b`.
 - Extracted `app-debug.apk`: 21,196,276 bytes, SHA-256 `de3ff35d220c8c6ae65434048fa40954f1a7cbe47335bfe759ffee0ed4f1f7d9`. This is a Debug APK, not a production-signed Release.
 
-## Current candidate — artist-analysis sample count (pending exact-SHA CI)
+## Verified source increment — artist-analysis sample count (2026-12-29)
 
 - Application/source SHA: `c169fda5a3d5ce11f132ded1b8e0b6d6b113b2c5`.
-- The card-level matched-day count now uses the union of days with any finite emotional metric; each metric retains its own association sample size.
-- Push Run #1040 (`52599726945`) and PR Run #1041 (`52599734286`) were queued/in progress when this section was updated. Do not treat this candidate as validated until both relevant run statuses/jobs are inspected. No APK is associated with this candidate yet.
+- Workflow: [Push Run #1040](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52599726945), run ID `52599726945`, terminal result `success`.
+- Verified steps: AAR metadata, AndroidX/Compose dependency audit, JVM unit tests, API 36 Room migration instrumentation, API 28 and API 26 backup/restore instrumentation, Debug APK assembly, diagnostics/APK artifact upload and push-only beta publication.
+- JVM tests: 165; failures: 0; ignored: 0. Android instrumentation: 16; failures: 0; errors: 0; skipped: 0.
+- Diagnostics artifact: ID `18178676596`, ZIP size 123,356 bytes, SHA-256 `f7b26ff3d6e36e6e722e5f35be335dca29cf4e75953488f461f07809c961164a`.
+- Debug APK artifact: ID `18179460285`, ZIP size 20,391,939 bytes, SHA-256 `d4c9ede374f05f1868e711dacb788264e5f8868a98db29a77b6e1b02d103e7f6`.
+- Extracted `app-debug.apk`: 21,196,276 bytes, SHA-256 `4d6def6633cb6353bd742bacc7220cff19100f0e2b622ff4ae890be45c8e93b7`. This is a Debug APK, not a production-signed Release.
+- PR Run #1041 (`52599734286`) was cancelled before build/test execution; exact-source validation is supplied by the successful push Run #1040.
+
 
 ## Latest verified incremental build — SAF folder CSV auto-detection (2026-12-29)
 
