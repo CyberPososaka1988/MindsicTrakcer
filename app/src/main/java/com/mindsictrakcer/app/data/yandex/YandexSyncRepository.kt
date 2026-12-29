@@ -39,27 +39,38 @@ class YandexSyncRepository(private val database: MindsicDatabase) {
         return try {
             val page = fetchPage()
             val receivedAt = System.currentTimeMillis()
-            val entities = page.tracks.mapNotNull { track ->
-                val key = track.eventId ?: fallbackKey(track)
-                if (key.isBlank()) return@mapNotNull null
-                ListeningEventEntity(
-                    id = key,
-                    trackId = track.trackId,
-                    trackTitle = track.title,
-                    artist = track.artists.joinToString(", "),
-                    album = track.albumTitle,
-                    genre = track.genre,
-                    occurredAtEpochMs = track.exactPlayedAtEpochMs,
-                    occurredDate = track.historyDate,
-                    trackDurationMs = track.trackDurationMs,
-                    playedDurationMs = null,
-                    source = sourceName,
-                    receivedAtEpochMs = receivedAt,
-                    deduplicationKey = key,
-                    eventTimePrecision = track.timePrecision.name
-                )
-            }
-            val insertedCount = database.withTransaction {
+            val (effectivePage, insertedCount) = database.withTransaction {
+                // A preview may remain open while the background API sync extends the local
+                // history. Re-read its oldest API date and apply the overlap guard atomically
+                // with insertion, so archive rows cannot race past a newly moved boundary.
+                val checkedPage = if (sourceName == "YANDEX_MUSIC_ARCHIVE") {
+                    YandexMusicArchiveImporter.revalidateForCurrentApiBoundary(
+                        page,
+                        database.listeningEventDao().getEarliestYandexApiDate()
+                    )
+                } else {
+                    page
+                }
+                val entities = checkedPage.tracks.mapNotNull { track ->
+                    val key = track.eventId ?: fallbackKey(track)
+                    if (key.isBlank()) return@mapNotNull null
+                    ListeningEventEntity(
+                        id = key,
+                        trackId = track.trackId,
+                        trackTitle = track.title,
+                        artist = track.artists.joinToString(", "),
+                        album = track.albumTitle,
+                        genre = track.genre,
+                        occurredAtEpochMs = track.exactPlayedAtEpochMs,
+                        occurredDate = track.historyDate,
+                        trackDurationMs = track.trackDurationMs,
+                        playedDurationMs = null,
+                        source = sourceName,
+                        receivedAtEpochMs = receivedAt,
+                        deduplicationKey = key,
+                        eventTimePrecision = track.timePrecision.name
+                    )
+                }
                 val ids = if (entities.isEmpty()) emptyList() else database.listeningEventDao().insertIgnore(entities)
                 val inserted = ids.count { it != -1L }
                 database.syncHistoryDao().insert(
@@ -71,16 +82,17 @@ class YandexSyncRepository(private val database: MindsicDatabase) {
                         finishedAtEpochMs = System.currentTimeMillis(),
                         newRecords = inserted,
                         duplicateRecords = entities.size - inserted,
-                        message = page.sourceDescription
+                        message = checkedPage.sourceDescription
                     )
                 )
-                inserted
+                checkedPage to inserted
             }
+            val received = effectivePage.tracks.size
             YandexSyncResult(
-                received = entities.size,
+                received = received,
                 inserted = insertedCount,
-                duplicates = entities.size - insertedCount,
-                sourceDescription = page.sourceDescription
+                duplicates = received - insertedCount,
+                sourceDescription = effectivePage.sourceDescription
             )
         } catch (error: Exception) {
             database.withTransaction {
