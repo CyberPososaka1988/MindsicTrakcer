@@ -90,7 +90,7 @@ interface ListeningEventDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertIgnore(events: List<ListeningEventEntity>): List<Long>
 
-    @Query("SELECT * FROM listening_events ORDER BY COALESCE(occurred_date, '') DESC, received_at_epoch_ms DESC LIMIT :limit OFFSET :offset")
+    @Query("SELECT * FROM listening_events ORDER BY COALESCE(occurred_date, '') DESC, received_at_epoch_ms DESC, id DESC LIMIT :limit OFFSET :offset")
     fun observePage(limit: Int, offset: Int): Flow<List<ListeningEventEntity>>
     
     /** All dated events for exploratory artist/day analysis. */

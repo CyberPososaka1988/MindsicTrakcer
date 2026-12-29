@@ -96,6 +96,7 @@ import com.mindsictrakcer.app.data.db.MoodEntryEntity
 import com.mindsictrakcer.app.data.db.MarkerEntity
 import com.mindsictrakcer.app.data.importer.CsvImportPreview
 import com.mindsictrakcer.app.data.importer.CsvColumnMapping
+import com.mindsictrakcer.app.data.importer.CsvPreviewReplacementPolicy
 import com.mindsictrakcer.app.data.importer.MindTrackerCsvImporter
 import com.mindsictrakcer.app.data.importer.MoodImportRepository
 import com.mindsictrakcer.app.data.importer.CsvFolderScanScheduler
@@ -423,6 +424,7 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
     val nav = rememberNavigator()
     var preview by remember { mutableStateOf<CsvImportPreview?>(null) }
     var pendingCsvUri by remember { mutableStateOf<Uri?>(null) }
+    var pendingCsvReplacementUri by remember { mutableStateOf<Uri?>(null) }
     var pendingReportCsv by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     var statusMessage by remember { mutableStateOf<String?>(null) }
@@ -437,8 +439,6 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
     }
 
     fun loadCsv(uri: Uri, mapping: CsvColumnMapping? = null) {
-        pendingCsvUri = uri
-        preview = null
         scope.launch {
             busy = true
             statusMessage = null
@@ -449,6 +449,7 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
                     val name = queryDisplayName(context, uri) ?: uri.lastPathSegment?.substringAfterLast('/') ?: "mind-tracker.csv"
                     MindTrackerCsvImporter.parse(bytes, name, mapping)
                 }
+                pendingCsvUri = uri
                 preview = parsed
                 nav.open(Page.SETTINGS)
                 statusMessage = "Файл проверен. Данные ещё не сохранены."
@@ -457,6 +458,19 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
             } finally {
                 busy = false
             }
+        }
+    }
+
+    fun requestCsvLoad(uri: Uri) {
+        val requiresConfirmation = CsvPreviewReplacementPolicy.requiresConfirmation(
+            hasPreview = preview != null,
+            currentUri = pendingCsvUri?.toString(),
+            selectedUri = uri.toString()
+        )
+        if (requiresConfirmation) {
+            pendingCsvReplacementUri = uri
+        } else {
+            loadCsv(uri)
         }
     }
 
@@ -472,7 +486,7 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
         }
     }
     val importPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) loadCsv(uri)
+        if (uri != null) requestCsvLoad(uri)
     }
     val backupPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/zip")
@@ -542,7 +556,7 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
     }
 
     LaunchedEffect(initialSharedUri, importRequestId) {
-        if (initialSharedUri != null) loadCsv(initialSharedUri)
+        if (initialSharedUri != null) requestCsvLoad(initialSharedUri)
     }
 
     AppShell(nav, notificationHistory.count { !it.read }) { page ->
@@ -745,7 +759,12 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
                             } finally { busy = false }
                         }
                     },
-                    onCancelPreview = { preview = null; pendingCsvUri = null; statusMessage = null },
+                    onCancelPreview = {
+                        preview = null
+                        pendingCsvUri = null
+                        pendingCsvReplacementUri = null
+                        statusMessage = null
+                    },
                     onApplyColumnMapping = { mapping ->
                         pendingCsvUri?.let { uri -> loadCsv(uri, mapping) }
                     },
@@ -889,6 +908,29 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
                         yandexSource.clearToken()
                         yandexState = YandexConnectionState.NotConfigured
                         toast(context, "Токен удалён с устройства.")
+                    }
+                )
+            }
+            val selectedCsvReplacement = pendingCsvReplacementUri
+            if (selectedCsvReplacement != null) {
+                AlertDialog(
+                    onDismissRequest = { pendingCsvReplacementUri = null },
+                    title = { Text("Заменить текущий предпросмотр?") },
+                    text = {
+                        Text(
+                            "Новый CSV будет разобран отдельно. Текущий предпросмотр и несохранённые данные останутся доступны, если чтение нового файла завершится ошибкой."
+                        )
+                    },
+                    confirmButton = {
+                        TextButton(
+                            onClick = {
+                                pendingCsvReplacementUri = null
+                                loadCsv(selectedCsvReplacement)
+                            }
+                        ) { Text("Заменить") }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { pendingCsvReplacementUri = null }) { Text("Оставить текущий") }
                     }
                 )
             }
