@@ -640,7 +640,7 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
                 )
                 else -> ToolScreen(
                     page = page,
-                    diagnostic = { description -> buildDiagnosticReport(context, entries.size, listeningCount, latestYandexSync, description) },
+                    diagnostic = { description -> buildDiagnosticReport(context, entries.size, listeningCount, latestYandexSync, batches.firstOrNull(), description) },
                     settings = settingsRepository,
                     entryCount = entries.size,
                     latestBatch = batches.firstOrNull(),
@@ -4101,28 +4101,30 @@ private fun buildDiagnosticReport(
     moodEntryCount: Int,
     musicEventCount: Int,
     latestSync: com.mindsictrakcer.app.data.db.SyncHistoryEntity?,
+    latestImport: com.mindsictrakcer.app.data.db.ImportBatchEntity?,
     description: String
 ): String {
     val version = runCatching {
         context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "unknown"
     }.getOrDefault("unknown")
-    return buildString {
-        appendLine("MindsicTrakcer — технический отчёт")
-        appendLine("Время: ${java.time.Instant.now()}")
-        appendLine("Версия приложения: $version")
-        appendLine("Устройство: ${Build.MANUFACTURER} ${Build.MODEL}")
-        appendLine("Android API: ${Build.VERSION.SDK_INT}")
-        appendLine("Количество локальных эмоциональных записей: $moodEntryCount")
-        appendLine("Количество импортированных музыкальных событий: $musicEventCount")
-        appendLine("Последняя синхронизация: ${latestSync?.status ?: "нет данных"}")
-        appendLine("Источник последней синхронизации: ${latestSync?.source ?: "—"}")
-        appendLine("Код отчёта: MINDSIC-DIAGNOSTIC")
-        appendLine()
-        appendLine("Описание проблемы пользователя:")
-        appendLine(description.ifBlank { "Не указано." })
-        appendLine()
-        appendLine("Отчёт не содержит OAuth-токенов, названий треков, исполнителей или значений эмоциональных оценок.")
-    }
+    return com.mindsictrakcer.app.domain.diagnostics.DiagnosticReportBuilder.build(
+        com.mindsictrakcer.app.domain.diagnostics.DiagnosticReportInput(
+            generatedAt = java.time.Instant.now().toString(),
+            appVersion = version,
+            device = "${Build.MANUFACTURER} ${Build.MODEL}",
+            androidApi = Build.VERSION.SDK_INT,
+            moodEntryCount = moodEntryCount,
+            musicEventCount = musicEventCount,
+            latestSyncStatus = latestSync?.status,
+            latestSyncSource = latestSync?.source,
+            latestSyncMessage = latestSync?.message,
+            latestImportStatus = latestImport?.status,
+            latestImportInserted = latestImport?.insertedRows,
+            latestImportDuplicates = latestImport?.duplicateRows,
+            latestImportSkipped = latestImport?.skippedRows,
+            userDescription = description
+        )
+    )
 }
 
 private fun shareDiagnosticText(context: Context, report: String) {
@@ -4187,9 +4189,25 @@ internal fun ToolScreen(
     var showColumnMappingEditor by remember(preview) { mutableStateOf(preview?.mappingError != null) }
     var columnMappingDraft by remember(preview) { mutableStateOf(preview?.columnMapping ?: CsvColumnMapping()) }
     var errorDescription by rememberSaveable { mutableStateOf("") }
+    var pendingDiagnosticReport by remember { mutableStateOf<String?>(null) }
 
     val nav = LocalNav.current
     val context = LocalContext.current
+    val diagnosticFileLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
+        val report = pendingDiagnosticReport
+        pendingDiagnosticReport = null
+        if (uri != null && report != null) {
+            runCatching {
+                val output = context.contentResolver.openOutputStream(uri)
+                    ?: error("Не удалось открыть файл для записи.")
+                output.use { it.write(report.toByteArray(Charsets.UTF_8)) }
+            }.onSuccess {
+                toast(context, "Технический отчёт сохранён.")
+            }.onFailure { error ->
+                toast(context, "Не удалось сохранить отчёт: ${error.message ?: "ошибка записи"}")
+            }
+        }
+    }
     var confirmDisconnect by remember { mutableStateOf(false) }
     if (confirmDisconnect) Confirm("Отключить Яндекс Музыку?",
         "Токен будет удалён с устройства. Сохранённая история останется доступной.",
@@ -4531,15 +4549,32 @@ internal fun ToolScreen(
         Page.DIAGNOSTIC -> Feed {
             item { Panel {
                 Subhead("Что произошло?")
-                Hint("Не вставляйте токен и личные записи. Описание отправится целиком через выбранное приложение.")
+                Hint("Не вставляйте токен и личные записи. Перед копированием, сохранением и отправкой секреты и контактные данные маскируются.")
                 OutlinedTextField(errorDescription, { errorDescription = it }, Modifier.fillMaxWidth(),
                     minLines = 4, label = { Text("Описание проблемы") })
             } }
             item {
-                val report = remember(errorDescription, entryCount) { diagnostic(errorDescription) }
+                val report = diagnostic(errorDescription)
                 Panel {
                     Subhead("Предпросмотр отчёта")
                     Hint(report)
+                    OutlinedButton(
+                        onClick = {
+                            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                            clipboard.setPrimaryClip(android.content.ClipData.newPlainText("MindsicTrakcer diagnostic report", report))
+                            toast(context, "Технический отчёт скопирован.")
+                        },
+                        enabled = !busy,
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("Скопировать") }
+                    OutlinedButton(
+                        onClick = {
+                            pendingDiagnosticReport = report
+                            diagnosticFileLauncher.launch("mindsic-diagnostic-${LocalDate.now()}.txt")
+                        },
+                        enabled = !busy,
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("Сохранить TXT") }
                     Action("Поделиться", Icons.Outlined.Share, !busy) { onReportError(report) }
                 }
             }
