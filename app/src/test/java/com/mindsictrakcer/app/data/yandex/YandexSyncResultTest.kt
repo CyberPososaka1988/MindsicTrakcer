@@ -20,7 +20,7 @@ class YandexSyncResultTest {
         assertTrue(message.contains("добавлено: 8"))
         assertTrue(message.contains("дубликатов: 4"))
         assertTrue(message.contains("не удалось разрешить трековых элементов: 3"))
-        assertTrue(message.contains("полнота истории не подтверждена"))
+        assertTrue(message.contains("Полнота истории не подтверждена"))
         assertFalse(message.contains("История получена"))
     }
 
