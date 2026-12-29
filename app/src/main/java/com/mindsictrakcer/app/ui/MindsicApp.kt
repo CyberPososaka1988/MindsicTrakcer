@@ -1745,21 +1745,28 @@ private fun AnalyticsScreen(
     onDismissInsight: (String) -> Unit
 ) {
     val nav = LocalNav.current
+    var selectedPeriod by rememberSaveable {
+        mutableStateOf(com.mindsictrakcer.app.domain.analytics.AnalyticsPeriodPreset.LAST_30_DAYS)
+    }
+    val today = LocalDate.now()
+    val periodEntries = remember(entries, selectedPeriod, today) {
+        com.mindsictrakcer.app.domain.analytics.AnalyticsPeriodFilter.filter(entries, selectedPeriod, today)
+    }
     val moodAssociation = remember(moodMusicDays) { StatisticalAnalysis.assess(moodMusicDays.mapNotNull { day -> day.averageMood?.let { day.eventCount.toDouble() to it } }) }
     val energyAssociation = remember(moodMusicDays) { StatisticalAnalysis.assess(moodMusicDays.mapNotNull { day -> day.averageEnergy?.let { day.eventCount.toDouble() to it } }) }
     val stressAssociation = remember(moodMusicDays) { StatisticalAnalysis.assess(moodMusicDays.mapNotNull { day -> day.averageStress?.let { day.eventCount.toDouble() to it } }) }
-    val summary = remember(entries) { DescriptiveAnalytics.summarize(entries) }
-    val observedDays = remember(entries) { DescriptiveAnalytics.observedDayCount(entries) }
-    val baseline = remember(entries) { PersonalBaselineEngine.analyze(entries, LocalDate.now()) }
-        val moodTimeline = remember(entries, markers) {
-            MarkerPeriodComparisonEngine.buildTimelineOverlay(entries, markers, MoodEntryEntity::mood)
-        }
-        val energyTimeline = remember(entries, markers) {
-            MarkerPeriodComparisonEngine.buildTimelineOverlay(entries, markers, MoodEntryEntity::energy)
-        }
-        val stressTimeline = remember(entries, markers) {
-            MarkerPeriodComparisonEngine.buildTimelineOverlay(entries, markers, MoodEntryEntity::stress)
-        }
+    val summary = remember(periodEntries) { DescriptiveAnalytics.summarize(periodEntries) }
+    val observedDays = remember(periodEntries) { DescriptiveAnalytics.observedDayCount(periodEntries) }
+    val baseline = remember(entries) { PersonalBaselineEngine.analyze(entries, today) }
+    val moodTimeline = remember(periodEntries, markers) {
+        MarkerPeriodComparisonEngine.buildTimelineOverlay(periodEntries, markers, MoodEntryEntity::mood)
+    }
+    val energyTimeline = remember(periodEntries, markers) {
+        MarkerPeriodComparisonEngine.buildTimelineOverlay(periodEntries, markers, MoodEntryEntity::energy)
+    }
+    val stressTimeline = remember(periodEntries, markers) {
+        MarkerPeriodComparisonEngine.buildTimelineOverlay(periodEntries, markers, MoodEntryEntity::stress)
+    }
     Feed {
         item {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
@@ -1772,9 +1779,30 @@ private fun AnalyticsScreen(
         }
         item {
             Panel {
-                Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    Hint("Всего записей")
-                    Subhead(summary.totalEntries.toString())
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Subhead("Период показателей")
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        com.mindsictrakcer.app.domain.analytics.AnalyticsPeriodPreset.values().forEach { period ->
+                            val selected = selectedPeriod == period
+                            if (selected) {
+                                Button(
+                                    onClick = { selectedPeriod = period },
+                                    modifier = Modifier.weight(1f)
+                                ) { Text(period.label) }
+                            } else {
+                                OutlinedButton(
+                                    onClick = { selectedPeriod = period },
+                                    modifier = Modifier.weight(1f)
+                                ) { Text(period.label) }
+                            }
+                        }
+                    }
+                    Hint("Сводка и графики используют выбранные календарные дни. Личный базовый уровень и сравнение меток рассчитываются по всей истории.")
+                    HorizontalDivider()
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Hint("Записей за период")
+                        Subhead(summary.totalEntries.toString())
+                    }
                 }
             }
         }
@@ -1785,10 +1813,13 @@ private fun AnalyticsScreen(
                 Jump(Page.LINKS, "Связи с музыкой", "Исследовательские сопоставления")
             }
         }
-        if (entries.isEmpty()) item { EmptyCard("Недостаточно данных", "После импорта здесь появятся средние, медианы и динамика.") }
-        item { MetricAnalyticsCard(summary.mood, entries.map { it.mood }, moodTimeline) }
-        item { MetricAnalyticsCard(summary.energy, entries.map { it.energy }, energyTimeline) }
-        item { MetricAnalyticsCard(summary.stress, entries.map { it.stress }, stressTimeline) }
+        if (periodEntries.isEmpty()) {
+            item { EmptyCard("Нет записей за период", "Для выбранного диапазона нет эмоциональных записей. Выбери более широкий период или «Всё».") }
+        } else {
+            item { MetricAnalyticsCard(summary.mood, periodEntries.map { it.mood }, moodTimeline) }
+            item { MetricAnalyticsCard(summary.energy, periodEntries.map { it.energy }, energyTimeline) }
+            item { MetricAnalyticsCard(summary.stress, periodEntries.map { it.stress }, stressTimeline) }
+        }
         item { PersonalBaselineCard(baseline) }
         item {
             Subhead("Сравнение периодов вокруг меток")
