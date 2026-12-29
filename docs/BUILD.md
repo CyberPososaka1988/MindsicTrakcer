@@ -213,3 +213,21 @@ This is a Debug APK, not a signed production Release. Physical-device installati
 Application/source candidate `ab627dcad711c1417393cdc251f3e2a96d41768f` and PR Run #688 are historical intermediate evidence only. At the time of the original note, the run had not reached a terminal result; this document does not retroactively claim success for it. The candidate was superseded by application/source SHA `06dcae0d88ab443a1fc34d758a437cc894f9b62f` (source-level Runs #696/#697 success) and repository HEAD `3ba56e4d3a794b16a3b77ff5551291e09e8639c8` (PR Runs #739/#740 success). See the current verification block above.
 
 The UI redesign branch separate Run #607 passed its full CI including emulator UI review, but that artifact was built from the older UI branch SHA 83b7426b8627255dfc392cc9326ce4eb7a367dd6, not the current functional branch.
+
+## Verified SAF permission recovery build — 2026-12-29
+
+Application/source SHA: `afe78283fbf5a3bfb71bf7fcc3d158ed4bff1d62`.
+
+| Run | Event | Run ID | Result |
+|---|---|---:|---|
+| [#986](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52575257138) | push | 52575257138 | success |
+| [#987](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52575266478) | pull_request | 52575266478 | success |
+
+Both exact-SHA runs passed AAR metadata validation, AndroidX/Compose audit, 147 JVM tests (0 failures), Android API 36 Room migration instrumentation, API 28 and API 26 backup/restore instrumentation, Debug APK assembly and artifact upload. The push run also published the direct beta asset.
+
+- Debug artifact ID: `18169460436`, archive size 20,367,859 bytes, archive SHA-256 `2cdd2707d7a1f33142192864097854262aa0b42b172a740f2c4275356143576b`.
+- Diagnostics artifact ID: `18167028431`, archive size 118,011 bytes.
+- Direct APK: [app-debug.apk](https://github.com/CyberPososaka1988/MindsicTrakcer/releases/download/beta-afe78283fbf5/app-debug.apk), 21,163,508 bytes.
+- Release tag: `beta-afe78283fbf5`.
+
+The instrumentation report in the diagnostics artifact contains 16 tests, 0 failures, 0 errors and 0 skipped. The APK is a Debug build, not a production-signed Release. Physical-device validation is not claimed.
