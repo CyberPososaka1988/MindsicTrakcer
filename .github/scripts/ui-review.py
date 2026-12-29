@@ -32,18 +32,25 @@ def snapshot(name, expected):
 
 
 def tap(root, label):
-    options = []
-    for node in root.iter("node"):
-        names = (node.get("text", ""), node.get("content-desc", ""))
-        if any(label in name for name in names):
-            a, b, c, d = map(int, re.findall(r"-?\d+", node.attrib["bounds"]))
-            if c > a and d > b:
-                options.append((label not in names, (c-a)*(d-b), (c+a)//2, (b+d)//2))
-    if not options:
-        raise RuntimeError("No visible control: " + label)
-    _, _, x, y = min(options)
-    adb("shell", "input", "tap", str(x), str(y))
-    time.sleep(0.5)
+    for attempt in range(6):
+        options = []
+        for node in root.iter("node"):
+            names = (node.get("text", ""), node.get("content-desc", ""))
+            if any(label in name for name in names):
+                a, b, c, d = map(int, re.findall(r"-?\d+", node.attrib["bounds"]))
+                if c > a and d > b:
+                    options.append((label not in names, (c-a)*(d-b), (c+a)//2, (b+d)//2))
+        if options:
+            _, _, x, y = min(options)
+            adb("shell", "input", "tap", str(x), str(y))
+            time.sleep(0.5)
+            return
+        if attempt < 5:
+            adb("shell", "input", "swipe", "540", "1550", "540", "650", "300")
+            time.sleep(0.5)
+            adb("shell", "uiautomator", "dump", "/sdcard/review.xml")
+            root = ET.fromstring(adb("exec-out", "cat", "/sdcard/review.xml"))
+    raise RuntimeError("No visible control after scrolling: " + label)
 
 
 def back():
