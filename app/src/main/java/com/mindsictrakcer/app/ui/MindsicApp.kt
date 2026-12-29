@@ -2672,7 +2672,6 @@ private fun MoreScreen(
     onRetryYandexValidation: () -> Unit,
     onConnectYandex: (String) -> Unit,
     onSyncYandex: () -> Unit,
-    onImportYandexArchive: () -> Unit,
     onDisconnectYandex: () -> Unit
 ) {
     // OAuth secrets must never enter Android SavedState/Bundle snapshots.
@@ -4310,6 +4309,7 @@ internal fun ToolScreen(
     onRetryYandexValidation: () -> Unit,
     onConnectYandex: (String) -> Unit,
     onSyncYandex: () -> Unit,
+    onImportYandexArchive: () -> Unit,
     onDisconnectYandex: () -> Unit
 ) {
     var tokenInput by remember { mutableStateOf("") }
