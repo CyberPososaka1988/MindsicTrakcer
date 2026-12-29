@@ -555,7 +555,7 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
                             busy = true
                             try {
                                 val result = withContext(Dispatchers.IO) { YandexSyncRepository(database).sync(yandexSource) }
-                                toast(context, "История получена: ${result.received}; добавлено: ${result.inserted}; дубликатов: ${result.duplicates}.")
+                                toast(context, result.toUserMessage())
                             } catch (error: Exception) {
                                 if (error is com.mindsictrakcer.app.data.yandex.YandexApiException && error.httpStatus == 401) yandexState = YandexConnectionState.NeedsAuthorization
                                 toast(context, error.message ?: "Ошибка синхронизации.")
@@ -846,7 +846,7 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
                             busy = true
                             try {
                                 val result = withContext(Dispatchers.IO) { YandexSyncRepository(database).sync(yandexSource) }
-                                toast(context, "История получена: ${result.received}; добавлено: ${result.inserted}; дубликатов: ${result.duplicates}.")
+                                toast(context, result.toUserMessage())
                             } catch (error: Exception) {
                                 if (error is com.mindsictrakcer.app.data.yandex.YandexApiException && error.httpStatus == 401) {
                                     yandexState = YandexConnectionState.NeedsAuthorization

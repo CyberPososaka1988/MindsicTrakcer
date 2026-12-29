@@ -12,7 +12,16 @@ data class YandexSyncResult(
     val inserted: Int,
     val duplicates: Int,
     val sourceDescription: String
-)
+) {
+    /** Exposes source completeness and unresolved-item warnings in the immediate UI feedback. */
+    fun toUserMessage(): String = buildString {
+        append("Элементов обработано: $received; добавлено: $inserted; дубликатов: $duplicates.")
+        if (sourceDescription.isNotBlank()) {
+            append(" ")
+            append(sourceDescription)
+        }
+    }
+}
 
 class YandexSyncRepository(private val database: MindsicDatabase) {
     suspend fun sync(source: YandexMusicDataSource): YandexSyncResult {
