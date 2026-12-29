@@ -264,3 +264,12 @@ Pull-request artifacts:
 - Release asset ID: `966743917`
 
 This is a Debug APK, not a production-signed Release. Physical-device validation is not implied. The PR #2 remains Open + Draft and was not merged.
+
+
+## Yandex archive overlap revalidation — pending exact-SHA CI
+
+- Branch: `feature/yandex-music-history`
+- Application/source SHA: `3168838acc194c9f708ff92e1ffc0bf0c9224ee1`
+- Change: revalidate archive preview rows against the current earliest API date inside the Room insertion transaction; no schema or persistent identity contract changed.
+- Added JVM coverage for a moving API boundary and missing/invalid current boundary.
+- CI for the new source SHA is not yet verified. Do not treat cancelled runs #1018–#1023 on intermediate SHAs as verification. Record the next terminal push/PR run here after it completes.

@@ -1,16 +1,16 @@
 {
   "schema_version": 2,
-  "updated_at": "2026-12-29T17:42:45.329Z",
+  "updated_at": "2026-12-29T18:55:00Z",
   "branch": "feature/yandex-music-history",
-  "head_sha": "afe78283fbf5a3bfb71bf7fcc3d158ed4bff1d62",
-  "head_sha_semantics": "Application/source SHA before the final documentation-only handoff commit; the state snapshot commit itself advances the branch head.",
+  "head_sha": "3168838acc194c9f708ff92e1ffc0bf0c9224ee1",
+  "head_sha_semantics": "Latest application/source SHA; documentation snapshot is being refreshed.",
   "pull_request": {
     "number": 2,
     "state": "open",
     "draft": true,
     "merged": false,
     "head": "feature/yandex-music-history",
-    "head_sha": "afe78283fbf5a3bfb71bf7fcc3d158ed4bff1d62",
+    "head_sha": "3168838acc194c9f708ff92e1ffc0bf0c9224ee1",
     "head_sha_semantics": "Verified application/source head before the final documentation-only state update.",
     "base": "fix/androidx-api36-aar-metadata",
     "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/pull/2"
@@ -271,7 +271,13 @@
         "raw_release_published": true
       }
     ],
-    "pending_ci_runs": []
+    "pending_ci_runs": [
+      {
+        "head_sha": "3168838acc194c9f708ff92e1ffc0bf0c9224ee1",
+        "status": "awaiting_workflow_after_documentation_commit",
+        "trigger": "push and pull_request"
+      }
+    ]
   },
   "last_verified_build": {
     "variant": "debug",
@@ -304,7 +310,7 @@
     "android_build_tools": "36.0.0",
     "gradle_wrapper_present": false
   },
-  "next_step": "Continue only on feature/yandex-music-history and keep PR #2 Open + Draft. SAF folder selection, guarded auto-import, revoked-grant recovery and same-folder fingerprint preservation are implemented and exact-SHA CI-verified. Public Mind Tracker materials confirm seven mood gradations and user-defined custom metrics but do not disclose the CSV schema or numeric scale endpoints; do not infer scale bounds. Next investigate Yandex history completeness/pagination from real upstream evidence without changing event identity or persistent import/export contracts.",
+  "next_step": "Verify exact-SHA CI for 3168838acc194c9f708ff92e1ffc0bf0c9224ee1. If successful, record APK/artifact evidence. Then continue with real anonymized archive validation when a fixture is available; do not infer unsupported archive fields or API pagination.",
   "blockers": [
     "Physical device validation on TECNO CAMON 30 / TECNO CL6 with Android 16 is not verified.",
     "The independent app-data sandbox test runs on one Android runtime; physical two-device restore is not verified.",
@@ -315,7 +321,7 @@
     "The PR workflow produced a Debug APK artifact but did not publish a raw beta release; production signing is not verified.",
     "Official Mind Tracker export documentation does not publish CSV scale metadata or numeric endpoints; actual export schema must be verified before scale normalization."
   ],
-  "scope_note": "Active work remains on feature/yandex-music-history; PR #2 is Open + Draft and was not merged. Live main is b694ccce7ba8a94211f5179dade219cd58379a68. The active branch and main are diverged (feature 19 commits ahead and 45 behind; merge base 0c80228dab699d64f0b549c7adf37e6f92f1de31). No main changes or merges were made in this increment.",
+  "scope_note": "Active work remains on feature/yandex-music-history. Live main is b694ccce7ba8a94211f5179dade219cd58379a68. Active branch HEAD is 3168838acc194c9f708ff92e1ffc0bf0c9224ee1; it is 37 commits ahead and 45 behind main, merge base 0c80228dab699d64f0b549c7adf37e6f92f1de31. PR #2 remains Open + Draft against fix/androidx-api36-aar-metadata. No main changes or merges were made.",
   "latest_ci_build": {
     "variant": "debug",
     "repository_sha": "afe78283fbf5a3bfb71bf7fcc3d158ed4bff1d62",
@@ -334,8 +340,8 @@
     "raw_release_published": true,
     "production_signed_release": false
   },
-  "application_source_sha": "afe78283fbf5a3bfb71bf7fcc3d158ed4bff1d62",
-  "candidate_application_source_sha": "afe78283fbf5a3bfb71bf7fcc3d158ed4bff1d62",
+  "application_source_sha": "3168838acc194c9f708ff92e1ffc0bf0c9224ee1",
+  "candidate_application_source_sha": "3168838acc194c9f708ff92e1ffc0bf0c9224ee1",
   "pending_ci_runs": [],
   "ui_integration": {
     "branch": "feature/full-ui-ux-redesign",
@@ -452,8 +458,8 @@
   },
   "execution_handoff": {
     "protocol_version": "1.4.0",
-    "task_status": "increment_completed",
-    "current_stage": "saf_permission_revocation_recovery_ci_verified",
+    "task_status": "increment_completed_ci_pending",
+    "current_stage": "yandex_archive_overlap_revalidation_implemented",
     "completed_criteria": [
       "Added SAF directory picker in the existing Mind Tracker import screen.",
       "Persisted the user-granted read URI and tracked successfully processed file fingerprints in DataStore.",
@@ -467,16 +473,20 @@
       "Worker records revoked/missing read permission and retains the selected URI and processed-file fingerprints.",
       "Import UI surfaces the reauthorization state and provides a reauthorization action.",
       "Added JVM exact-URI/read-grant policy test and Android instrumentation coverage for same-folder reauthorization preserving processed-file fingerprints.",
-      "Verified exact source SHA afe78283fbf5a3bfb71bf7fcc3d158ed4bff1d62 with push Run #986 and PR Run #987; both succeeded, 147 JVM tests and 16 instrumentation tests passed, API 36/28/26 workflow steps passed, Debug APK published."
+      "Verified exact source SHA afe78283fbf5a3bfb71bf7fcc3d158ed4bff1d62 with push Run #986 and PR Run #987; both succeeded, 147 JVM tests and 16 instrumentation tests passed, API 36/28/26 workflow steps passed, Debug APK published.",
+      "Confirmed upstream references expose music_history(full_models_count) as inline-model count and music_history_items as entity resolution; no cursor/page-size/hasMore contract is documented in those references.",
+      "Implemented atomic import-time revalidation of previewed archive rows against the latest API oldest-date boundary within the Room transaction.",
+      "Added JVM tests for the API boundary moving while preview is open and for absent/invalid current API boundary.",
+      "No Room schema, API deduplication, archive ID, or CSV import/export contract changed."
     ],
-    "pending_action": "Continue only on feature/yandex-music-history and keep PR #2 Open + Draft. SAF folder selection, guarded auto-import, revoked-grant recovery and same-folder fingerprint preservation are implemented and exact-SHA CI-verified. Public Mind Tracker materials confirm seven mood gradations and user-defined custom metrics but do not disclose the CSV schema or numeric scale endpoints; do not infer scale bounds. Next investigate Yandex history completeness/pagination from real upstream evidence without changing event identity or persistent import/export contracts.",
+    "pending_action": "Verify CI for exact application/source SHA 3168838acc194c9f708ff92e1ffc0bf0c9224ee1; record push and PR outcomes and fresh Debug APK evidence. Then continue only with evidence-backed Yandex history completeness and real anonymized archive validation.",
     "pending_ci_runs": [],
     "approval_required": [
       "Any merge/close/reopen action on PR #2 or PR #10",
       "Changes to Room schema/migrations, backup format, CSV identity or other persistent data contracts",
       "Changes to main or rollback of already-pushed main commits"
     ],
-    "stop_reason": "TASK_COMPLETE",
+    "stop_reason": "",
     "last_report": "docs/agent_runs/stop_2026-12-29T17-42-00Z.json"
   },
   "pull_requests": [
@@ -564,7 +574,7 @@
       },
       {
         "name": "feature/yandex-music-history",
-        "head_sha": "afe78283fbf5a3bfb71bf7fcc3d158ed4bff1d62"
+        "head_sha": "3168838acc194c9f708ff92e1ffc0bf0c9224ee1"
       },
       {
         "name": "feature/full-ui-ux-redesign",
@@ -584,12 +594,11 @@
     "base": "main",
     "base_head": "b694ccce7ba8a94211f5179dade219cd58379a68",
     "working_branch": "feature/yandex-music-history",
-    "working_head": "afe78283fbf5a3bfb71bf7fcc3d158ed4bff1d62",
-    "application_source_sha": "afe78283fbf5a3bfb71bf7fcc3d158ed4bff1d62",
+    "working_head": "3168838acc194c9f708ff92e1ffc0bf0c9224ee1",
     "merge_base": "0c80228dab699d64f0b549c7adf37e6f92f1de31",
-    "working_ahead_by": 19,
+    "working_ahead_by": 37,
     "working_behind_by": 45,
-    "decision": "Branches are diverged. Keep PR #2 Open + Draft, do not merge or modify main; continue on the active feature branch."
+    "decision": "Keep PR #2 Open + Draft; continue on the active feature branch. No merge or main change authorized."
   },
   "beta_integration": {
     "branch": "beta/artist-mood-exploration",
