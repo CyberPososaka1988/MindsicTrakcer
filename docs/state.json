@@ -1,9 +1,9 @@
 {
   "schema_version": 2,
-  "updated_at": "2026-12-28T18:30:45.386Z",
-  "branch": "feature/yandex-music-history",
-  "head_sha": "b567ffe5f13ec7d4533e2825fe90c39fcb847886",
-  "head_sha_semantics": "Application source SHA immediately before this documentation-only state/report handoff; the code and exact-SHA CI evidence are recorded at application_source_sha.",
+  "updated_at": "2026-12-29T09:10:00Z",
+  "branch": "integration/ui-divergence-2026-12-29",
+  "head_sha": "0c80228dab699d64f0b549c7adf37e6f92f1de31",
+  "head_sha_semantics": "Verified application/source SHA used as the base for the documentation-only integration handoff; report and status documentation are committed on the integration branch after this source SHA.",
   "pull_request": {
     "number": 2,
     "state": "open",
@@ -19,35 +19,28 @@
     "workflow_file": ".github/workflows/android.yml",
     "latest_verified_runs": [
       {
-        "run_number": 904,
-        "run_id": 52354599124,
-        "event": "pull_request",
-        "status": "completed",
-        "conclusion": "success",
-        "head_sha": "b567ffe5f13ec7d4533e2825fe90c39fcb847886",
-        "build_job_id": 161930677140,
-        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52354599124"
-      },
-      {
-        "run_number": 903,
-        "run_id": 52354598266,
-        "event": "pull_request",
-        "status": "completed",
-        "conclusion": "success",
-        "head_sha": "b567ffe5f13ec7d4533e2825fe90c39fcb847886",
-        "build_job_id": 161938210142,
-        "retried_after_initial_failure": true,
-        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52354598266"
-      },
-      {
-        "run_number": 902,
-        "run_id": 52354590685,
+        "run_number": 921,
+        "run_id": 52378016976,
         "event": "push",
         "status": "completed",
         "conclusion": "success",
-        "head_sha": "b567ffe5f13ec7d4533e2825fe90c39fcb847886",
-        "build_job_id": 161931287545,
-        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52354590685"
+        "head_sha": "0c80228dab699d64f0b549c7adf37e6f92f1de31"
+      },
+      {
+        "run_number": 922,
+        "run_id": 52378024538,
+        "event": "pull_request",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "0c80228dab699d64f0b549c7adf37e6f92f1de31"
+      },
+      {
+        "run_number": 923,
+        "run_id": 52378024599,
+        "event": "pull_request",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "0c80228dab699d64f0b549c7adf37e6f92f1de31"
       }
     ],
     "verified_steps": [
@@ -214,7 +207,7 @@
     "head_sha": "83b7426b8627255dfc392cc9326ce4eb7a367dd6",
     "merge_base": "a021c4a118d7b6dfaba2178d34ca61a4e65127d9",
     "ahead_by": 3,
-    "behind_by": 144,
+    "behind_by": 152,
     "unique_commits": [
       {
         "sha": "b73dd71fc4668a1eb2ba2dd38a2cd5cf37a9ef52",
@@ -229,75 +222,15 @@
         "message": "ui: restore baseline reference in rule editor and target merged accessibility labels in review"
       }
     ],
-    "decision": "selective-port",
-    "status": "All app-facing UI behavior from the three unique UI commits is selectively integrated/adapted in feature/yandex-music-history at b567ffe5f13ec7d4533e2825fe90c39fcb847886. All 22 Page destinations are routed. No runtime UI differences from those commits remain unported; only superseded standalone screen file layouts and CI-only UI-review scripts/workflow edits remain excluded. Do not wholesale merge the stale UI branch.",
-    "port_commits": [
-      "a8ac1a92efbc",
-      "5e77427e4764",
-      "7a8681cbfda4",
-      "56d624be4a44",
-      "89174d800057",
-      "49a1fbe37d32",
-      "2c2bdac7a69240c2407c8093daa48056fbf35225",
-      "6c61d7b282552f18b786a9ffea9c891885da4bf9",
-      "24b81576be00c85da7547d9088f00e8e3347110f",
-      "541641cdb5b25269c9f2ee408eb76c4db6ed5376",
-      "22afc8baa643d58a032a7dbd2f9ddbf179fdcbde",
-      "aa0f2bf0b418b2a481e7a365f630e3618c044aa2",
-      "450984c4ef0ffb906997fbdb2dba6df56c9b7a50",
-      "1b1cd65077b07b535ed5ece1dceb398a810c967e",
-      "d400b49edc51f4cbdc6cca1f3fdeb59627a7ec60",
-      "f5e730d99bb42ccfa3af21a47d5b792618e15fe9",
-      "b567ffe5f13ec7d4533e2825fe90c39fcb847886"
-    ],
-    "ported_files": [
-      "app/src/main/java/com/mindsictrakcer/app/ui/Navigation.kt",
-      "app/src/main/java/com/mindsictrakcer/app/ui/theme/Theme.kt",
-      "app/src/main/java/com/mindsictrakcer/app/ui/MindsicApp.kt",
-      "app/src/main/java/com/mindsictrakcer/app/ui/Components.kt",
-      "app/src/main/java/com/mindsictrakcer/app/ui/AutomationCardRedesign.kt",
-      "app/src/main/java/com/mindsictrakcer/app/ui/JournalRedesign.kt",
-      "app/src/main/java/com/mindsictrakcer/app/ui/Reports.kt",
-      "app/src/main/java/com/mindsictrakcer/app/ui/MusicScreen.kt",
-      "app/src/test/java/com/mindsictrakcer/app/ui/HistoryQueryTest.kt"
-    ],
+    "decision": "selective-port-already-complete; preserve UI branch and do not wholesale merge",
+    "status": "Live compare confirms 3 unique UI commits and 152 commits of working-branch-only history. App-facing UI behavior has already been selectively adapted in feature/yandex-music-history. UI-only CI review scripts/workflow changes are excluded. No Room schema, migration, model or persistent data-contract change was selected.",
     "full_branch_merge": false,
-    "categories": {
-      "visual": [
-        "palette/typography and shared Compose components",
-        "Home dashboard with dynamic welcome, data-aware actions, widget customization and timeline/insight cards",
-        "Music history search/date/undated filters, dedicated music eras and account destinations",
-        "Journal calendar, day drilldown and marker editing",
-        "Analytics main screen plus personal-baseline and music-links subpages",
-        "Reports with saved snapshots and CSV export",
-        "Route-specific Settings/Tools pages: sync, automation, rules, notifications, experiments, import, backup, diagnostics"
-      ],
-      "navigation": [
-        "Navigation.kt route shell and tab semantics",
-        "All 22 Page destinations have a handler across MindsicApp, ToolScreen, Journal, Analytics and Music screens"
-      ],
-      "business_logic": "Current business logic and data flows retained. Search uses the existing paged Room query; ToolScreen reuses current repository callbacks/cards. No DAO schema, Room migration, model, backup, CSV or persistent contract changed.",
-      "data_models_database_migrations": "No UI-branch model, Room schema or migration change was selected.",
-      "superseded": [
-        "Standalone UI-branch Analysis.kt/Home.kt/Journal.kt/Settings.kt/Tools.kt and old MindsicApp/MusicScreen orchestrations; their current-screen behavior was adapted rather than duplicated.",
-        "UI branch-only emulator review scripts and workflow edits were not imported because they alter CI workflow policy; no runtime UI feature depends on them."
-      ],
-      "retained_or_reused": [
-        "Navigation.kt and Theme.kt are identical to the UI branch; manifest and launcher/style resources are identical.",
-        "Components.kt and Reports.kt contain the shared UI function surface plus working-branch extensions.",
-        "JournalRedesign.kt and current MusicScreen retain current business/data flows while applying the redesign.",
-        "ToolScreen and DashboardEditor are integrated in MindsicApp; RulesManagerCard, NotificationCenterCard, ExperimentManagerCard and automation helpers are reused from the working branch.",
-        "Home dynamic welcome and dedicated baseline/music-links/music-eras routes are wired."
-      ]
-    },
-    "superseded_pr": {
-      "number": 7,
-      "state": "open",
-      "draft": true,
-      "head": "integration/ui-divergence-2026-12-28-r2",
-      "head_sha": "561449b16c02baf37676df1f2c92de8251d16fa9",
-      "base": "fix/androidx-api36-aar-metadata",
-      "merge": false
+    "integration_branch": {
+      "name": "integration/ui-divergence-2026-12-29",
+      "base_branch": "feature/yandex-music-history",
+      "base_sha": "0c80228dab699d64f0b549c7adf37e6f92f1de31",
+      "created": true,
+      "source_changes": false
     }
   },
   "continuity_baseline": {
@@ -318,36 +251,40 @@
   "execution_handoff": {
     "protocol_version": "1.4.0",
     "task_status": "completed",
-    "current_stage": "selective_ui_integration_complete_exact_sha_ci_verified",
+    "current_stage": "ui_divergence_reverified_and_clean_integration_branch_created",
     "completed_criteria": [
-      "Reconstructed the three unique UI-branch commits against current working-branch source.",
-      "Integrated route-specific Settings/Tools screens and dashboard editor without replacing current repositories or business logic.",
-      "Restored dynamic dashboard welcome card and direct CSV picker action.",
-      "Added dedicated personal-baseline, music-links and music-eras destinations; verified route coverage for all 22 Page enum values.",
-      "Reviewed shared components, navigation semantics, loading/error/empty states, themes and screen wiring at source level.",
-      "Exact-SHA push and PR CI runs succeeded, including JVM tests, API 36 migration instrumentation, API 28/26 backup/restore instrumentation and Debug APK assembly.",
-      "Published beta Debug APK from the exact application source SHA; verified APK archive and SHA-256.",
-      "Kept main and the original UI branch unchanged; no data contracts or CI workflow policies changed."
+      "Reverified default branch and live HEAD SHAs.",
+      "Recomputed exact merge base and ahead/behind counts.",
+      "Listed all 152 working-side unique commits and three UI-side unique commits in the stop report.",
+      "Classified UI-only files and confirmed no UI-only persistent data/schema/migration changes.",
+      "Reviewed current documented selective-port evidence; no app-facing UI behavior remains to port.",
+      "Compared merge/rebase/cherry-pick/selective-port strategies and selected preservation plus selective-port-already-complete.",
+      "Created clean integration branch from current working source SHA without modifying source.",
+      "Verified exact-SHA push and PR CI runs #921/#922/#923 succeeded."
     ],
-    "pending_action": "Continue the previously selected Transformer predictor without a world model; no app-facing UI items from the three unique UI commits remain.",
+    "pending_action": "Continue the already selected Transformer predictor task on feature/yandex-music-history when resumed; do not merge stale UI branch or change historical PRs without explicit approval.",
     "pending_ci_runs": [],
     "approval_required": [
-      "Merge PR #2 or PR #6 into their respective base branches",
-      "Close superseded Draft PRs #7 and #8",
-      "Change Room schema/migrations, backup format, CSV identity or other persistent data contracts"
+      "Merge/close any existing PRs or alter main/base branch",
+      "Import UI-only CI scripts/workflow policy",
+      "Change persistent data contracts, models, Room schema or migrations"
     ],
     "stop_reason": "TASK_COMPLETE"
   },
   "pull_requests": [
+    {
+      "number": 1,
+      "state": "closed",
+      "draft": false,
+      "merged": true
+    },
     {
       "number": 2,
       "state": "open",
       "draft": true,
       "merged": false,
       "head": "feature/yandex-music-history",
-      "base": "fix/androidx-api36-aar-metadata",
-      "head_sha": "b567ffe5f13ec7d4533e2825fe90c39fcb847886",
-      "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/pull/2"
+      "base": "fix/androidx-api36-aar-metadata"
     },
     {
       "number": 5,
@@ -356,18 +293,15 @@
       "merged": false,
       "head": "docs/final-audit-status-2026-12-28",
       "base": "feature/yandex-music-history",
-      "head_sha": "4b56f21c64a32036205b8b6cd6c3bfcfc7a7835d",
-      "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/pull/5"
+      "mergeable": false
     },
     {
       "number": 6,
-      "state": "open",
+      "state": "closed",
       "draft": false,
-      "merged": false,
+      "merged": true,
       "head": "feature/yandex-music-history",
-      "base": "main",
-      "head_sha": "b567ffe5f13ec7d4533e2825fe90c39fcb847886",
-      "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/pull/6"
+      "base": "main"
     },
     {
       "number": 7,
@@ -376,9 +310,7 @@
       "merged": false,
       "superseded": true,
       "head": "integration/ui-divergence-2026-12-28-r2",
-      "base": "fix/androidx-api36-aar-metadata",
-      "head_sha": "561449b16c02baf37676df1f2c92de8251d16fa9",
-      "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/pull/7"
+      "base": "fix/androidx-api36-aar-metadata"
     },
     {
       "number": 8,
@@ -387,9 +319,7 @@
       "merged": false,
       "superseded": true,
       "head": "integration/ui-divergence-2026-12-28-r3",
-      "base": "beta/artist-mood-exploration",
-      "head_sha": "f7e68623373ea8d2e01e65544b0e74eecf51ff1c",
-      "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/pull/8"
+      "base": "beta/artist-mood-exploration"
     },
     {
       "number": 9,
@@ -397,28 +327,21 @@
       "draft": false,
       "merged": true,
       "head": "beta/artist-mood-exploration",
-      "base": "feature/yandex-music-history",
-      "head_sha": "4f0eced97d931cd57a043f76deec6c1e4c31af39",
-      "merge_commit_sha": "044e09647c7bd52db5d51465f242f7433b93fbcd",
-      "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/pull/9"
+      "base": "feature/yandex-music-history"
     }
   ],
-  "snapshot_parent_sha": "b567ffe5f13ec7d4533e2825fe90c39fcb847886",
-  "last_report": "docs/agent_runs/stop_2026-12-28T18-30-45Z.json",
+  "snapshot_parent_sha": "0c80228dab699d64f0b549c7adf37e6f92f1de31",
+  "last_report": "docs/agent_runs/stop_2026-12-29T09-10-00Z.json",
   "branches": {
     "default_branch": "main",
     "refs": [
       {
         "name": "main",
-        "head_sha": "b33fe5cbfb1019e053cc94fdef91d0f80040afe8"
-      },
-      {
-        "name": "fix/androidx-api36-aar-metadata",
-        "head_sha": "65c8cab523c4db25923a8fbc078281882f33b0ab"
+        "head_sha": "ddc8c3a25892fae4e92a8c85308a4f0e94404e99"
       },
       {
         "name": "feature/yandex-music-history",
-        "head_sha": "b567ffe5f13ec7d4533e2825fe90c39fcb847886"
+        "head_sha": "0c80228dab699d64f0b549c7adf37e6f92f1de31"
       },
       {
         "name": "feature/full-ui-ux-redesign",
@@ -429,38 +352,23 @@
         "head_sha": "4f0eced97d931cd57a043f76deec6c1e4c31af39"
       },
       {
-        "name": "integration/ui-divergence-2026-12-28-r2",
-        "head_sha": "561449b16c02baf37676df1f2c92de8251d16fa9"
-      },
-      {
-        "name": "integration/ui-divergence-2026-12-28-r3",
-        "head_sha": "f7e68623373ea8d2e01e65544b0e74eecf51ff1c"
+        "name": "integration/ui-divergence-2026-12-29",
+        "head_sha": "0c80228dab699d64f0b549c7adf37e6f92f1de31"
       }
     ]
   },
   "main_comparison": {
-    "base": "main",
-    "base_head": "b33fe5cbfb1019e053cc94fdef91d0f80040afe8",
-    "working_branch": "feature/yandex-music-history",
-    "working_head": "b567ffe5f13ec7d4533e2825fe90c39fcb847886",
-    "merge_base": "457d1554475287ec014e2473c35e5195e07a3ac6",
-    "working_ahead_by": 457,
-    "working_behind_by": 3,
-    "main_unique_commits": [
-      {
-        "sha": "b33fe5cbfb1019e053cc94fdef91d0f80040afe8",
-        "message": "docs: preserve complete original technical specification"
-      },
-      {
-        "sha": "25f34acead4c024af0f080f33068c981970d7bb7",
-        "message": "Remove accidental feature-only analytics file from main"
-      },
-      {
-        "sha": "902d3e0e28f9a4e670afc82c41962024128087a7",
-        "message": "Add guarded day-level music and mood correlation"
-      }
+    "base": "feature/yandex-music-history",
+    "base_head": "0c80228dab699d64f0b549c7adf37e6f92f1de31",
+    "head": "main",
+    "head_sha": "ddc8c3a25892fae4e92a8c85308a4f0e94404e99",
+    "merge_base": "0c80228dab699d64f0b549c7adf37e6f92f1de31",
+    "main_ahead_by": 4,
+    "working_behind_by": 4,
+    "files": [
+      "docs/ORIGINAL_TECHNICAL_SPECIFICATION.md"
     ],
-    "decision": "Do not merge into main as part of this UI reconciliation; preserve the three main-only commits and use PR #6 for any later deliberate integration."
+    "decision": "No main integration is part of this task; keep main unchanged."
   },
   "beta_integration": {
     "branch": "beta/artist-mood-exploration",
