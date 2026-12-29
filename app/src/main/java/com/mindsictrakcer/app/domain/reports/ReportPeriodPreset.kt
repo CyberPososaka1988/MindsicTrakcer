@@ -13,9 +13,9 @@ enum class ReportPeriodPreset(val label: String) {
     LAST_3_DAYS("3 дня"),
     LAST_7_DAYS("7 дней"),
     LAST_30_DAYS("30 дней"),
-    THIS_MONTH("Этот месяц"),
-    THIS_QUARTER("Этот квартал"),
-    THIS_YEAR("Этот год");
+    THIS_MONTH("Месяц"),
+    THIS_QUARTER("Квартал"),
+    THIS_YEAR("Год");
 
     fun resolve(today: LocalDate): ReportDateRange {
         val start = when (this) {
