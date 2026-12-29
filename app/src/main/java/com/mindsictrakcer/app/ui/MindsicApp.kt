@@ -2541,7 +2541,6 @@ private fun formatSavedReportTime(epochMs: Long): String = runCatching {
 private fun MoreScreen(
     entryCount: Int,
     latestBatch: com.mindsictrakcer.app.data.db.ImportBatchEntity?,
-    latestYandexSync: com.mindsictrakcer.app.data.db.SyncHistoryEntity?,
     preview: CsvImportPreview?,
     customRules: List<CustomRuleEntity>,
     notificationHistory: List<NotificationHistoryEntity>,
@@ -4177,6 +4176,7 @@ internal fun ToolScreen(
     settings: SettingsRepository,
     entryCount: Int,
     latestBatch: com.mindsictrakcer.app.data.db.ImportBatchEntity?,
+    latestYandexSync: com.mindsictrakcer.app.data.db.SyncHistoryEntity?,
     preview: CsvImportPreview?,
     customRules: List<CustomRuleEntity>,
     notificationHistory: List<NotificationHistoryEntity>,
