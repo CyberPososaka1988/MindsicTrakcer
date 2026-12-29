@@ -67,7 +67,7 @@ Next safe step: validate an anonymized archive fixture, then implement a preview
 ## Verification state
 
 - Synthetic JVM fixtures cover inline/resolved models, repeated occurrences, unresolved items, non-track filtering, invalid dates and response-coverage diagnostics. These are deterministic fixtures based on community API models, not a newly captured live account response.
-- Push and PR CI for the coverage-diagnostics increment are running/verified by exact SHA in `docs/state.json` and `docs/BUILD.md`; do not infer success from a queued or in-progress run.
+- Push Run #1001 (`52583298786`) and PR Run #1002 (`52583310166`) both reached terminal success on application/source SHA `bf13f756c94a42f1784c851f40b2826610d20f37`. Both passed the JVM unit-test task, API 36 migration instrumentation, API 28/26 backup/restore instrumentation (16 tests per environment), Debug APK assembly and artifact upload. Push #1001 published a Debug beta APK; this is not a production-signed Release. Full artifact and APK digests are recorded in `docs/BUILD.md`.
 - Live account comparison, real endpoint behavior for large batches, archive-format validation, token revocation/rate-limit recovery and physical-device periodic execution remain unverified.
 
 ## References
