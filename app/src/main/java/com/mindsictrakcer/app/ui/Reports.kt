@@ -138,7 +138,6 @@ internal fun ReportsScreen(
                                 modifier = Modifier.weight(1f)
                             ) { Text(preset.label, fontSize = 12.sp, maxLines = 1) }
                         }
-                        Spacer(Modifier.weight(1f))
                     }
                     errorMessage?.let {
                         Text(it, color = MaterialTheme.colorScheme.error, fontSize = 14.sp)
