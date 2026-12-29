@@ -37,6 +37,11 @@ object ArtistMoodAnalysisEngine {
             )
         }
         if (moodByDay.isEmpty()) return emptyList()
+        // The card-level n is the union of days with at least one finite metric.
+        // Each metric keeps its own sample size in its AssociationResult.
+        val matchedMoodDays = moodByDay.values.count { it.mood != null || it.energy != null || it.stress != null }
+        if (matchedMoodDays == 0) return emptyList()
+
         val counts = mutableMapOf<String, MutableMap<String, Int>>()
         events.forEach { event ->
             val day = event.occurredDate?.takeIf { runCatching { LocalDate.parse(it) }.isSuccess } ?: return@forEach
@@ -45,13 +50,11 @@ object ArtistMoodAnalysisEngine {
                 byDay[day] = (byDay[day] ?: 0) + 1
             }
         }
-        return counts.mapNotNull { (artist, byDay) ->
+        return counts.map { (artist, byDay) ->
             val moodPoints = moodByDay.mapNotNull { (day, value) -> value.mood?.let { (if ((byDay[day] ?: 0) > 0) 1.0 else 0.0) to it } }
             val energyPoints = moodByDay.mapNotNull { (day, value) -> value.energy?.let { (if ((byDay[day] ?: 0) > 0) 1.0 else 0.0) to it } }
             val stressPoints = moodByDay.mapNotNull { (day, value) -> value.stress?.let { (if ((byDay[day] ?: 0) > 0) 1.0 else 0.0) to it } }
-            val matched = maxOf(moodPoints.size, energyPoints.size, stressPoints.size)
-            if (matched == 0) return@mapNotNull null
-            ArtistMoodInsight(artist, byDay.values.sum(), byDay.size, matched, metric(moodPoints), metric(energyPoints), metric(stressPoints))
+            ArtistMoodInsight(artist, byDay.values.sum(), byDay.size, matchedMoodDays, metric(moodPoints), metric(energyPoints), metric(stressPoints))
         }.sortedWith(compareByDescending<ArtistMoodInsight> { it.activeDays }.thenByDescending { it.eventCount }.thenBy { it.artist.lowercase() }).take(limit)
     }
 
