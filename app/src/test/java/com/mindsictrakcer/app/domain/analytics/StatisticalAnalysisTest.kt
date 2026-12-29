@@ -32,6 +32,19 @@ class StatisticalAnalysisTest {
     }
 
     @Test
+    fun evidenceLevelsAdvanceAtTwentyAndThirtyMatchedDays() {
+        val nineteen = StatisticalAnalysis.assess((1..19).map { it.toDouble() to (it * 2.0) })
+        val twenty = StatisticalAnalysis.assess((1..20).map { it.toDouble() to (it * 2.0) })
+        val twentyNine = StatisticalAnalysis.assess((1..29).map { it.toDouble() to (it * 2.0) })
+        val thirty = StatisticalAnalysis.assess((1..30).map { it.toDouble() to (it * 2.0) })
+
+        assertEquals(EvidenceLevel.PRELIMINARY, nineteen.evidenceLevel)
+        assertEquals(EvidenceLevel.EXPLORATORY, twenty.evidenceLevel)
+        assertEquals(EvidenceLevel.EXPLORATORY, twentyNine.evidenceLevel)
+        assertEquals(EvidenceLevel.STABILITY_REVIEW, thirty.evidenceLevel)
+    }
+
+    @Test
     fun tiedRanksUseAverageRank() {
         val result = StatisticalAnalysis.assess(listOf(
             1.0 to 1.0, 1.0 to 2.0, 2.0 to 3.0, 3.0 to 4.0,
