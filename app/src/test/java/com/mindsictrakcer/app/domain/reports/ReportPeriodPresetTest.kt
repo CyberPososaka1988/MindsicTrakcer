@@ -25,6 +25,13 @@ class ReportPeriodPresetTest {
     }
 
     @Test
+    fun calendarPresetLabelsStayCompactForMobileButtons() {
+        assertEquals("Месяц", ReportPeriodPreset.THIS_MONTH.label)
+        assertEquals("Квартал", ReportPeriodPreset.THIS_QUARTER.label)
+        assertEquals("Год", ReportPeriodPreset.THIS_YEAR.label)
+    }
+
+    @Test
     fun quarterBoundariesAreCorrectForAllFourQuarters() {
         val cases = mapOf(
             "2024-01-31" to "2024-01-01",
