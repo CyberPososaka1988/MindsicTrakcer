@@ -376,7 +376,7 @@
       "merged": true,
       "head": "feature/yandex-music-history",
       "base": "main",
-      "head_sha": "0c80228dab699d64f0f549c7adf37e6f92f1de31",
+      "head_sha": "0c80228dab699d64f0b549c7adf37e6f92f1de31",
       "merge_commit_sha": "ddc8c3a25892fae4f8a92c85308a4f0e94404e99"
     },
     {
