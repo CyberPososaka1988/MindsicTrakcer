@@ -263,11 +263,15 @@ object MindTrackerCsvImporter {
         val record = mutableListOf<String>()
         val field = StringBuilder()
         var quoted = false
+        var afterQuote = false
+        var fieldStarted = false
         var i = 0
 
         fun finishField() {
             record += field.toString()
             field.setLength(0)
+            afterQuote = false
+            fieldStarted = false
         }
         fun finishRecord() {
             finishField()
@@ -277,23 +281,50 @@ object MindTrackerCsvImporter {
 
         while (i < text.length) {
             val c = text[i]
-            when {
-                c == '"' && quoted && i + 1 < text.length && text[i + 1] == '"' -> {
-                    field.append('"')
-                    i++
+            if (quoted) {
+                when {
+                    c == '"' && i + 1 < text.length && text[i + 1] == '"' -> {
+                        field.append('"')
+                        i++
+                    }
+                    c == '"' -> {
+                        quoted = false
+                        afterQuote = true
+                    }
+                    else -> field.append(c)
                 }
-                c == '"' && (quoted || field.isEmpty()) -> quoted = !quoted
-                c == delimiter && !quoted -> finishField()
-                (c == '\n' || c == '\r') && !quoted -> {
-                    finishRecord()
-                    if (c == '\r' && i + 1 < text.length && text[i + 1] == '\n') i++
+            } else if (afterQuote) {
+                when {
+                    c == delimiter -> finishField()
+                    c == '\n' || c == '\r' -> {
+                        finishRecord()
+                        if (c == '\r' && i + 1 < text.length && text[i + 1] == '\n') i++
+                    }
+                    c == ' ' || c == '\t' -> field.append(c)
+                    else -> throw CsvImportException("CSV содержит данные после закрывающей кавычки.")
                 }
-                else -> field.append(c)
+            } else {
+                when {
+                    c == '"' && !fieldStarted -> {
+                        quoted = true
+                        fieldStarted = true
+                    }
+                    c == '"' -> throw CsvImportException("CSV содержит кавычку внутри незаключённого в кавычки поля.")
+                    c == delimiter -> finishField()
+                    c == '\n' || c == '\r' -> {
+                        finishRecord()
+                        if (c == '\r' && i + 1 < text.length && text[i + 1] == '\n') i++
+                    }
+                    else -> {
+                        field.append(c)
+                        fieldStarted = true
+                    }
+                }
             }
             i++
         }
         if (quoted) throw CsvImportException("CSV содержит незакрытое поле в кавычках.")
-        if (field.isNotEmpty() || record.isNotEmpty()) finishRecord()
+        if (fieldStarted || record.isNotEmpty()) finishRecord()
         return result
     }
 
