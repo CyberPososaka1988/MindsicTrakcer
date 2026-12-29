@@ -73,6 +73,40 @@ class YandexMusicDataSourceTest {
     }
 
     @Test
+    fun coverageUsesUniqueValidDatesAndExcludesMalformedTabDates() {
+        val validTabOne = JSONObject()
+            .put("date", "2026-12-26")
+            .put("items", JSONArray().put(
+                JSONObject().put("tracks", JSONArray().put(track()))
+            ))
+        val validTabTwo = JSONObject()
+            .put("date", "2026-12-26")
+            .put("items", JSONArray().put(
+                JSONObject().put("tracks", JSONArray().put(track()))
+            ))
+        val invalidDateTab = JSONObject()
+            .put("date", "2026-02-30")
+            .put("items", JSONArray().put(
+                JSONObject().put("tracks", JSONArray().put(track()))
+            ))
+        val response = JSONObject()
+            .put("historyTabs", JSONArray().put(validTabOne).put(validTabTwo).put(invalidDateTab))
+
+        val page = source.parseHistory(response)
+
+        assertEquals(3, page.tracks.size)
+        assertEquals("2026-12-26", page.tracks[0].historyDate)
+        assertEquals("2026-12-26", page.tracks[1].historyDate)
+        assertNull(page.tracks[2].historyDate)
+        assertEquals(TimePrecision.UNKNOWN, page.tracks[2].timePrecision)
+        assertTrue(page.sourceDescription.contains("вкладок в ответе: 3"))
+        assertTrue(page.sourceDescription.contains("уникальных корректных дат: 1"))
+        assertTrue(page.sourceDescription.contains("диапазон дат: 2026-12-26..2026-12-26"))
+        assertTrue(page.sourceDescription.contains("track items в ответе: 3"))
+        assertTrue(page.sourceDescription.contains("разрешено в записи: 3"))
+    }
+
+    @Test
     fun preservesRepeatedTracksAsDistinctOccurrencesAndIsDeterministic() {
         val response = history("2026-12-26", track(), track())
 
