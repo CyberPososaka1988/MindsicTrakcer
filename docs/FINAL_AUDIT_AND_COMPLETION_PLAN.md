@@ -314,3 +314,14 @@
 - Device-only проверки (TECNO CAMON 30 / CL6, Android 16, OEM background restrictions, реальные notification display и физический cross-device restore) маркировать отдельно; CI/emulator не заменяют физическую приёмку.
 
 **Итог:** дополнение объединяет замечания Astra и предыдущего аудита в одном существующем документе плана завершения. Оно не меняет продуктовый scope, не переписывает исходное ТЗ и не объявляет исторические findings актуальными без revalidation.
+
+
+## 2026-12-30 verified follow-up — R-07, R-18 and R-23
+
+- R-18 — CSV preview replacement: both OpenDocument and incoming share-intent CSV selection now pass through one replacement policy. A different source URI prompts before replacement; the current preview is retained until the new CSV parses successfully, including when parsing fails. Four JVM policy tests cover the decision cases. This closes the identified replacement-loss path without changing CSV row identity or storage.
+- R-23 — deterministic pagination: the Room history page query now sorts by occurred date descending, receive timestamp descending and unique event ID descending. An Android instrumentation test proves the final tie-breaker when two events have the same date and receive time. No schema change.
+- R-07 — chart gaps: the identified Sparkline implementation previously removed nulls and connected the remaining values, visually bridging missing observations. It now draws separate contiguous segments and excludes non-finite values. Three JVM tests cover null gaps, NaN and isolated points. The dashboard timeline and marker overlay already require adjacent indices/dates. This resolves the confirmed Sparkline path; it does not claim an exhaustive audit of every future chart or export.
+- CSV syntax: malformed quote sequences are rejected rather than silently parsed; three parser regression tests cover quotes inside unquoted fields, trailing characters after a closing quote and unclosed quotes.
+- Exact-SHA verification on application/source SHA 61b37b48ae136aa4945d425c381d24678a953564: Push Run #1057 and PR Run #1058 succeeded. Both passed 175 JVM tests, 17 Android instrumentation tests, API 36 migration and API 28/26 backup/restore. Push published the Debug beta APK.
+- No Room schema/migration, CSV source identity, archive identity, backup format, Yandex deduplication, security boundary or dependency changed.
+- Still approval-gated: R-05 Room/WorkManager restore maintenance barrier; R-01 stable CSV source-identity migration; R-06 backup encryption/format changes. Do not implement these by inference. Yandex archive field coverage still requires a real anonymized archive fixture.
