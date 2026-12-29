@@ -12,8 +12,7 @@ data class AssociationResult(
 )
 
 object StatisticalAnalysis {
-    /** Minimum matched calendar days for an explicitly preliminary descriptive association. */
-    /** Numeric associations are withheld below eight matched calendar days. */
+    /** Minimum matched calendar days required before numeric association coefficients are returned. */
     const val MINIMUM_ASSOCIATION_DAYS = 8
 
     fun assess(points: List<Pair<Double, Double>>): AssociationResult {
