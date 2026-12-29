@@ -12,8 +12,8 @@ data class AssociationResult(
 )
 
 object StatisticalAnalysis {
-    /** Minimum matched calendar days for an explicitly preliminary descriptive association. */
-    const val MINIMUM_ASSOCIATION_DAYS = 3
+    /** The original specification suppresses numeric associations below eight matched days. */
+    const val MINIMUM_ASSOCIATION_DAYS = 8
 
     fun assess(points: List<Pair<Double, Double>>): AssociationResult {
         val valid = points.filter { it.first.isFinite() && it.second.isFinite() }
