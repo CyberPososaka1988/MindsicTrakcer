@@ -949,11 +949,12 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
                             Text("Исключено из-за пересечения с API: ${checkedYandexArchive.excludedOverlapRows}; точные дубли архива: ${checkedYandexArchive.duplicateRows}.")
                             Text("Некорректных строк: ${checkedYandexArchive.malformedRows}; неподдерживаемых типов: ${checkedYandexArchive.unsupportedRows}.")
                             Text("Самая ранняя дата API: ${checkedYandexArchive.apiOldestDate ?: "не найдена"}.")
+                            Text("Импортировать можно только раньше: ${checkedYandexArchive.safeImportBeforeDate ?: "граница не определена"}.")
                             if (checkedYandexArchive.blockedWithoutApiBoundaryRows > 0) {
                                 Text("Импорт заблокирован: сначала нужна сохранённая API-история с корректной датой.")
                             }
                             Text("Выгрузка не содержит имени исполнителя в распознанном формате; оно останется пустым. Полнота архива не подтверждена.")
-                            Text("Существующая история и контракты дедупликации не меняются. Импортируются только события до границы API.")
+                            Text("Существующая история и контракт API-дедупликации не меняются. Один день дополнительно исключён как буфер часовых поясов.")
                         }
                     },
                     confirmButton = {
@@ -4644,7 +4645,7 @@ internal fun ToolScreen(
                         enabled = !busy,
                         modifier = Modifier.fillMaxWidth()
                     ) { Text("Проверить JSON из архива данных Яндекса") }
-                    Hint("Импортируются только события строго раньше самой ранней даты уже сохранённой API-истории. Пересекающиеся даты исключаются, чтобы не создавать дубли. Нужна распакованная JSON-выгрузка.")
+                    Hint("Импортируются только события раньше дня, предшествующего самой ранней сохранённой API-дате. Этот день-буфер и все более поздние даты исключаются из-за возможной разницы часовых поясов. Нужна распакованная JSON-выгрузка.")
                     if (hasSavedYandexToken || yandexState is YandexConnectionState.Ready) TextButton(
                         onClick = { confirmDisconnect = true }, enabled = !busy
                     ) { Text("Отключить и удалить токен", color = MaterialTheme.colorScheme.error) }

@@ -24,10 +24,11 @@ data class YandexArchivePreview(
     val blockedWithoutApiBoundaryRows: Int,
     val archiveFirstDate: String?,
     val archiveLastDate: String?,
-    val apiOldestDate: String?
+    val apiOldestDate: String?,
+    val safeImportBeforeDate: String?
 ) {
     val importableTracks: List<YandexTrackSummary> get() = page.tracks
-    val canImport: Boolean get() = apiOldestDate != null && importableTracks.isNotEmpty()
+    val canImport: Boolean get() = safeImportBeforeDate != null && importableTracks.isNotEmpty()
 }
 
 object YandexMusicArchiveImporter {
@@ -37,6 +38,9 @@ object YandexMusicArchiveImporter {
             .getOrElse { throw IllegalArgumentException("Файл не является JSON-массивом истории Яндекс Музыки.") }
         val apiBoundary = apiOldestDate
             ?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+        // API day tabs may use the account's local date while the archive timestamp is an instant.
+        // Exclude one extra UTC day so a timezone boundary cannot make the same play eligible twice.
+        val safeImportBeforeDate = apiBoundary?.minusDays(1)
         val seen = hashSetOf<String>()
         val datedRows = mutableListOf<LocalDate>()
         val importable = mutableListOf<YandexTrackSummary>()
@@ -78,11 +82,11 @@ object YandexMusicArchiveImporter {
                 duplicateRows++
                 continue
             }
-            if (apiBoundary == null) {
+            if (safeImportBeforeDate == null) {
                 blockedWithoutApiBoundaryRows++
                 continue
             }
-            if (!date.isBefore(apiBoundary)) {
+            if (!date.isBefore(safeImportBeforeDate)) {
                 excludedOverlapRows++
                 continue
             }
@@ -115,10 +119,12 @@ object YandexMusicArchiveImporter {
             if (firstDate != null && lastDate != null) {
                 append("; диапазон архива UTC: ").append(firstDate).append("..").append(lastDate)
             }
-            if (apiBoundary == null) {
+            if (safeImportBeforeDate == null) {
                 append("; импорт заблокирован: нет корректной самой ранней даты API в локальной истории")
             } else {
-                append("; граница API: события начиная с ").append(apiBoundary).append(" исключены")
+                append("; безопасная граница импорта: события начиная с ").append(safeImportBeforeDate)
+                    .append(" исключены (однодневный буфер часовых поясов относительно API-даты ")
+                    .append(apiBoundary).append(")")
             }
             append("; полнота персонального архива не подтверждена")
         }
@@ -139,7 +145,8 @@ object YandexMusicArchiveImporter {
             blockedWithoutApiBoundaryRows = blockedWithoutApiBoundaryRows,
             archiveFirstDate = firstDate,
             archiveLastDate = lastDate,
-            apiOldestDate = apiBoundary?.toString()
+            apiOldestDate = apiBoundary?.toString(),
+            safeImportBeforeDate = safeImportBeforeDate?.toString()
         )
     }
 

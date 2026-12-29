@@ -14,8 +14,8 @@ class YandexMusicArchiveImporterTest {
     @Test
     fun importsOnlyEventsBeforeEarliestPersistedApiDateAndPreservesExactTime() {
         val bytes = JSONArray()
-            .put(ownTrack("107883756", "Legendary", "2026-02-17T09:08:41.890Z"))
-            .put(ownTrack("107883757", "Overlap", "2026-02-18T10:00:00.000Z"))
+            .put(ownTrack("107883756", "Legendary", "2026-02-16T09:08:41.890Z"))
+            .put(ownTrack("107883757", "Overlap", "2026-02-17T10:00:00.000Z"))
             .put(JSONObject().put("type", "album").put("id", "42"))
             .put(JSONObject().put("type", "own-track").put("id", "broken").put("title", "No timestamp"))
             .toString().toByteArray(Charsets.UTF_8)
@@ -28,13 +28,14 @@ class YandexMusicArchiveImporterTest {
         assertEquals(1, preview.malformedRows)
         assertEquals(1, preview.unsupportedRows)
         assertEquals(1, preview.excludedOverlapRows)
+        assertEquals("2026-02-17", preview.safeImportBeforeDate)
         assertEquals(1, preview.importableTracks.size)
         val event = preview.importableTracks.single()
         assertEquals("107883756", event.trackId)
         assertEquals("Legendary", event.title)
         assertEquals(emptyList<String>(), event.artists)
-        assertEquals("2026-02-17", event.historyDate)
-        assertEquals(Instant.parse("2026-02-17T09:08:41.890Z").toEpochMilli(), event.exactPlayedAtEpochMs)
+        assertEquals("2026-02-16", event.historyDate)
+        assertEquals(Instant.parse("2026-02-16T09:08:41.890Z").toEpochMilli(), event.exactPlayedAtEpochMs)
         assertEquals(TimePrecision.EXACT_EVENT_TIME, event.timePrecision)
         assertNotNull(event.eventId)
         assertTrue(event.eventId!!.startsWith("yandex-archive:"))
@@ -44,7 +45,7 @@ class YandexMusicArchiveImporterTest {
 
     @Test
     fun exactRepeatedArchiveRowsAreCollapsedDeterministically() {
-        val row = ownTrack("107883756", "Legendary", "2026-02-17T09:08:41.890Z")
+        val row = ownTrack("107883756", "Legendary", "2026-02-16T09:08:41.890Z")
         val bytes = JSONArray().put(row).put(JSONObject(row.toString())).toString().toByteArray(Charsets.UTF_8)
 
         val first = YandexMusicArchiveImporter.parse(bytes, apiOldestDate = "2026-02-18")
