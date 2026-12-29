@@ -1,5 +1,14 @@
 # Build and artifact runbook
 
+
+## Unverified source increment — finite-value analytics guard (2026-12-29)
+
+- Application/source SHA: `613c2666fb422e66a70d0ca86f98c32feee0500d`.
+- Changes: descriptive mood/energy/stress summaries now exclude non-finite values; regression coverage added.
+- Exact-SHA CI: **not available in this session**. No push or pull-request workflow run was returned for this SHA. The available GitHub integration cannot dispatch the configured workflow, and no local Gradle/Android SDK environment is present.
+- The previous successful runs #1024/#1026 validate the earlier source/repository revisions only. No APK is associated with SHA `613c2666...`; do not install or publish an older APK as if it contained this fix.
+- Required next validation: trigger the existing `.github/workflows/android.yml` workflow on `feature/yandex-music-history`, verify unit tests and all instrumentation/build steps against this exact SHA, then update this section with terminal run and artifact evidence.
+
 ## Latest verified incremental build — SAF folder CSV auto-detection (2026-12-29)
 
 - Branch: `feature/yandex-music-history`
