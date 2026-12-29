@@ -39,10 +39,11 @@ object DescriptiveAnalytics {
     )
 
     private fun summarizeMetric(label: String, all: List<Double?>): MetricSummary {
-        val valid = all.filterNotNull()
+        // Imported or restored data may contain NaN/Infinity; they are not observations.
+        val valid = all.filterNotNull().filter(Double::isFinite)
         val ordered = valid.sorted()
-        val recent = all.take(7).filterNotNull()
-        val previous = all.drop(7).take(7).filterNotNull()
+        val recent = all.take(7).filterNotNull().filter(Double::isFinite)
+        val previous = all.drop(7).take(7).filterNotNull().filter(Double::isFinite)
         val recentAverage = recent.averageOrNull()
         val previousAverage = previous.averageOrNull()
         return MetricSummary(
@@ -52,7 +53,7 @@ object DescriptiveAnalytics {
             median = ordered.medianOrNull(),
             minimum = ordered.minOrNull(),
             maximum = ordered.maxOrNull(),
-            latest = all.firstNotNullOfOrNull { it },
+            latest = all.firstOrNull { it != null && it.isFinite() },
             changeFromPreviousSeven = if (recentAverage != null && previousAverage != null) recentAverage - previousAverage else null
         )
     }
