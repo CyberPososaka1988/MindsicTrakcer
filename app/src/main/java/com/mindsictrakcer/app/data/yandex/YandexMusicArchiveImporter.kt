@@ -150,6 +150,40 @@ object YandexMusicArchiveImporter {
         )
     }
 
+    /**
+     * Re-check the previewed archive rows against the API boundary immediately before insertion.
+     * The caller must invoke this inside the same Room transaction as the insert so a concurrent
+     * API sync cannot move the overlap boundary between validation and persistence.
+     */
+    internal fun revalidateForCurrentApiBoundary(
+        page: YandexHistoryPage,
+        apiOldestDate: String?
+    ): YandexHistoryPage {
+        val safeImportBeforeDate = apiOldestDate
+            ?.let { runCatching { LocalDate.parse(it).minusDays(1) }.getOrNull() }
+        val safeTracks = if (safeImportBeforeDate == null) {
+            emptyList()
+        } else {
+            page.tracks.filter { track ->
+                track.historyDate
+                    ?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+                    ?.isBefore(safeImportBeforeDate) == true
+            }
+        }
+        val newlyExcluded = page.tracks.size - safeTracks.size
+        val note = if (safeImportBeforeDate == null) {
+            "Повторная проверка перед записью: импорт заблокирован, актуальная граница API отсутствует или некорректна."
+        } else {
+            "Повторная проверка перед записью: актуальная граница API $apiOldestDate; " +
+                "безопасно импортировать только до $safeImportBeforeDate; " +
+                "дополнительно исключено строк: $newlyExcluded."
+        }
+        return page.copy(
+            tracks = safeTracks,
+            sourceDescription = page.sourceDescription + "; " + note
+        )
+    }
+
     private fun archiveEventId(trackId: String, instant: Instant): String {
         val raw = "yandex-id-archive|$trackId|$instant"
         val digest = MessageDigest.getInstance("SHA-256")
