@@ -1,13 +1,21 @@
 # Build and artifact runbook
 
 
-## Unverified source increment — finite-value analytics guard (2026-12-29)
+## Verified source increment — finite-value analytics guard (2026-12-29)
 
 - Application/source SHA: `613c2666fb422e66a70d0ca86f98c32feee0500d`.
-- Changes: descriptive mood/energy/stress summaries now exclude non-finite values; regression coverage added.
-- Exact-SHA CI: **not available in this session**. No push or pull-request workflow run was returned for this SHA. The available GitHub integration cannot dispatch the configured workflow, and no local Gradle/Android SDK environment is present.
-- The previous successful runs #1024/#1026 validate the earlier source/repository revisions only. No APK is associated with SHA `613c2666...`; do not install or publish an older APK as if it contained this fix.
-- Required next validation: trigger the existing `.github/workflows/android.yml` workflow on `feature/yandex-music-history`, verify unit tests and all instrumentation/build steps against this exact SHA, then update this section with terminal run and artifact evidence.
+- Workflow: [Push Run #1032](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52593784066), run ID `52593784066`, terminal result `success`.
+- Verified steps: AAR metadata, AndroidX/Compose dependency audit, JVM unit tests, API 36 Room migration instrumentation, API 28 and API 26 backup/restore instrumentation, Debug APK assembly, diagnostics/APK artifact upload and push-only beta publication.
+- JVM tests: 164; failures: 0; ignored: 0. Android instrumentation: 16; failures: 0; errors: 0; skipped: 0.
+- Diagnostics artifact: ID `18177085421`, ZIP size 122,931 bytes, SHA-256 `5af5eeb3996e76dd21288178abccdd773cc771c60c97e23de5ac260401ac33f3`.
+- Debug APK artifact: ID `18175767820`, ZIP size 20,391,957 bytes, SHA-256 `3e3c34f7a12b12d892c874c57cef29a6200c5f8e074b9db4a632bd28b13edd9b`.
+- Extracted `app-debug.apk`: 21,196,276 bytes, SHA-256 `de3ff35d220c8c6ae65434048fa40954f1a7cbe47335bfe759ffee0ed4f1f7d9`. This is a Debug APK, not a production-signed Release.
+
+## Current candidate — artist-analysis sample count (pending exact-SHA CI)
+
+- Application/source SHA: `c169fda5a3d5ce11f132ded1b8e0b6d6b113b2c5`.
+- The card-level matched-day count now uses the union of days with any finite emotional metric; each metric retains its own association sample size.
+- Push Run #1040 (`52599726945`) and PR Run #1041 (`52599734286`) were queued/in progress when this section was updated. Do not treat this candidate as validated until both relevant run statuses/jobs are inspected. No APK is associated with this candidate yet.
 
 ## Latest verified incremental build — SAF folder CSV auto-detection (2026-12-29)
 
