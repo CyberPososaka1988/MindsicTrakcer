@@ -65,14 +65,14 @@ class CrossDomainInsightsEngineTest {
     }
 
     @Test
-    fun suppressesCoefficientsWhenFewerThanThreeMatchedDatesExist() {
-        val events = (0L..1L).map { day -> event("event-$day", start.plusDays(day).toString()) }
-        val moods = (0L..1L).map { day -> mood("mood-$day", start.plusDays(day), day.toDouble()) }
+    fun suppressesCoefficientsWhenFewerThanEightMatchedDatesExist() {
+        val events = (0L..6L).map { day -> event("event-$day", start.plusDays(day).toString()) }
+        val moods = (0L..6L).map { day -> mood("mood-$day", start.plusDays(day), day.toDouble()) }
 
         val association = CrossDomainInsightsEngine.analyze(moods, events, start, end, listOf(0))
             .associations.single { it.metric == "Настроение" }
 
-        assertEquals(2, association.sampleSize)
+        assertEquals(7, association.sampleSize)
         assertEquals(EvidenceLevel.INSUFFICIENT, association.evidenceLevel)
         assertNull(association.pearson)
         assertNull(association.spearman)
