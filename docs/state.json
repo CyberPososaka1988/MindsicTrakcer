@@ -1,8 +1,8 @@
 {
   "schema_version": 2,
-  "updated_at": "2026-12-29T16:14:00Z",
+  "updated_at": "2026-12-29T16:32:00Z",
   "branch": "main",
-  "head_sha": "5eae59246b2253bfcd137833387cdfc58bc084db",
+  "head_sha": "8a678a8885964b24c0a0e4837cb930969930ea70",
   "head_sha_semantics": "Application source SHA immediately before this documentation-only state/report handoff; code and exact-SHA CI evidence are recorded at application_source_sha.",
   "pull_request": {
     "number": 15,
@@ -19,6 +19,16 @@
     "workflow": "MindsicTrakcer Android Build",
     "workflow_file": ".github/workflows/android.yml",
     "latest_verified_runs": [
+      {
+        "run_number": 976,
+        "run_id": 52562019484,
+        "event": "push",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "8a678a8885964b24c0a0e4837cb930969930ea70",
+        "build_job_id": 16262134718,
+        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52562019484"
+      },
       {
         "run_number": 975,
         "run_id": 52558585756,
@@ -112,6 +122,16 @@
     ],
     "latest_attempts": [
       {
+        "run_number": 976,
+        "run_id": 52562019484,
+        "event": "push",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "8a678a8885964b24c0a0e4837cb930969930ea70",
+        "build_job_id": 16262134718,
+        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52562019484"
+      },
+      {
         "run_number": 975,
         "run_id": 52558585756,
         "event": "push",
@@ -194,18 +214,18 @@
   },
   "last_verified_build": {
     "variant": "debug",
-    "repository_sha": "5eae59246b2253bfcd137833387cdfc58bc084db",
-    "application_source_sha": "5eae59246b2253bfcd137833387cdfc58bc084db",
-    "workflow_run_id": 52558585756,
-    "workflow_run_number": 975,
+    "repository_sha": "8a678a8885964b24c0a0e4837cb930969930ea70",
+    "application_source_sha": "8a678a8885964b24c0a0e4837cb930969930ea70",
+    "workflow_run_id": 52562019484,
+    "workflow_run_number": 976,
     "event": "push",
-    "artifact_id": 18162326369,
+    "artifact_id": 18161423628,
     "artifact_name": "MindsicTrakcer-debug",
-    "artifact_archive_size_bytes": 20372343,
+    "artifact_archive_size_bytes": 20383592,
     "apk_file": "app-debug.apk",
     "apk_size_bytes": null,
     "apk_sha256": null,
-    "artifact_url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52558585756/artifacts/18162326369",
+    "artifact_url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52562019484/artifacts/18161423628",
     "raw_release_published": false,
     "production_signed_release": false
   },
@@ -222,7 +242,7 @@
     "android_build_tools": "36.0.0",
     "gradle_wrapper_present": false
   },
-  "next_step": "Continue with the next product-facing requirement that does not alter persistent data contracts without approval; first inspect available Yandex event identity evidence and retain the current deduplication behavior until a safe migration strategy is authorized.",
+  "next_step": "Implement optional user-selected SAF folder detection for new Mind Tracker exports and safe automatic import only when the existing mapping is known; preserve the current share/open import path. Then reassess Yandex event identity without changing persistent deduplication contracts or Room schema without approval.",
   "blockers": [
     "No Gradle Wrapper; local builds require installed Gradle 8.13, JDK 17 and Android SDK 36.",
     "Physical device validation on TECNO CAMON 30 / TECNO CL6 with Android 16 is not verified.",
@@ -233,23 +253,23 @@
   "scope_note": "Completed two incremental product improvements on main: privacy-safe diagnostic report copy/TXT export with latest sync/import status, and selectable 7/30/90-day or all-history descriptive analytics overview. No Room schema, database migration, CSV identity, backup format, dependency, or CI policy changes.",
   "latest_ci_build": {
     "variant": "debug",
-    "repository_sha": "5eae59246b2253bfcd137833387cdfc58bc084db",
-    "application_source_sha": "5eae59246b2253bfcd137833387cdfc58bc084db",
-    "workflow_run_id": 52558585756,
-    "workflow_run_number": 975,
+    "repository_sha": "8a678a8885964b24c0a0e4837cb930969930ea70",
+    "application_source_sha": "8a678a8885964b24c0a0e4837cb930969930ea70",
+    "workflow_run_id": 52562019484,
+    "workflow_run_number": 976,
     "event": "push",
-    "artifact_id": 18162326369,
+    "artifact_id": 18161423628,
     "artifact_name": "MindsicTrakcer-debug",
-    "artifact_archive_size_bytes": 20372343,
+    "artifact_archive_size_bytes": 20383592,
     "apk_file": "app-debug.apk",
     "apk_size_bytes": null,
     "apk_sha256": null,
-    "artifact_url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52558585756/artifacts/18162326369",
+    "artifact_url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52562019484/artifacts/18161423628",
     "raw_release_published": false,
     "production_signed_release": false
   },
-  "application_source_sha": "5eae59246b2253bfcd137833387cdfc58bc084db",
-  "candidate_application_source_sha": "5eae59246b2253bfcd137833387cdfc58bc084db",
+  "application_source_sha": "8a678a8885964b24c0a0e4837cb930969930ea70",
+  "candidate_application_source_sha": "8a678a8885964b24c0a0e4837cb930969930ea70",
   "pending_ci_runs": [],
   "ui_integration": {
     "branch": "feature/full-ui-ux-redesign",
@@ -360,7 +380,7 @@
   "execution_handoff": {
     "protocol_version": "1.4.0",
     "task_status": "completed",
-    "current_stage": "yandex_sync_status_surface_exact_sha_ci_verified",
+    "current_stage": "configurable_csv_export_reminders_exact_sha_ci_verified",
     "completed_criteria": [
       "Added diagnostic report copy and Android TXT export while retaining preview/share; included latest available sync/import operational status and redacted common secrets/contact details.",
       "Explicitly disclosed that crash stack traces are unavailable because the app has no local exception log; did not add persistent exception collection.",
@@ -370,15 +390,21 @@
       "Exact-SHA PR and main push CI passed for both increments; final main push #971 built and signature-verified the Debug APK.",
       "Added latest Yandex sync outcome, local completion time and inserted/duplicate counts to the Account screen; failed attempts are clearly indicated without rendering raw exception text.",
       "Added YandexSyncStatusSummaryTest for missing history, successful sync formatting and failure/secret-redaction behavior.",
-      "Exact-SHA main push CI Run #975 passed unit tests, API 36 Room migration instrumentation, API 28 and API 26 backup/restore instrumentation, Debug APK build and signature verification."
+      "Exact-SHA main push CI Run #975 passed unit tests, API 36 Room migration instrumentation, API 28 and API 26 backup/restore instrumentation, Debug APK build and signature verification.",
+      "Added latest Yandex sync outcome, local completion time and inserted/duplicate counts to the Account screen; failed attempts are indicated without rendering raw exception text.",
+      "Added focused Yandex sync status summary tests for missing history, successful formatting and failure/secret redaction.",
+      "Added configurable Mind Tracker CSV reminder times with default 09:00, 15:00 and 22:00; blank schedule disables reminders.",
+      "Added strict reminder time parsing, next-occurrence calculation and unit tests for ordering, disablement, day rollover, invalid and duplicate values.",
+      "Added a persistent one-time WorkManager reminder chain that checks for a successful CSV import today and writes reminder entries to the existing notification history.",
+      "Exact-SHA main push CI Run #976 passed unit tests, API 36 Room migration instrumentation, API 28/API 26 backup-restore instrumentation, Debug APK build and APK signature verification."
     ],
-    "pending_action": "Continue with the next safe product increment; inspect Yandex source event identity and deduplication limits read-only before any persistent identity/schema change.",
+    "pending_action": "Implement optional SAF folder detection and automatic import only when a reliable existing CSV mapping is available; otherwise preserve the current explicit share/open flow and explain the limitation.",
     "pending_ci_runs": [],
     "approval_required": [
       "Changes to Room schema/migrations, persistent data contracts, backup/restore semantics or CSV source identity.",
       "New persistent logging, telemetry or data collection."
     ],
-    "stop_reason": "TASK_COMPLETE"
+    "stop_reason": "SESSION_LIMIT"
   },
   "pull_requests": [
     {
@@ -510,7 +536,7 @@
     }
   ],
   "snapshot_parent_sha": "c011ada00a2196b8a605378317452410c8a9810b",
-  "last_report": "docs/agent_runs/stop_2026-12-29T16-14-00Z.json",
+  "last_report": "docs/agent_runs/stop_2026-12-29T16-32-00Z.json",
   "branches": {
     "default_branch": "main",
     "refs": [
