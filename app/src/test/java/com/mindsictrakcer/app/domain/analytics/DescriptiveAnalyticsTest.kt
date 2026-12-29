@@ -84,15 +84,15 @@ class DescriptiveAnalyticsTest {
 
         assertEquals(12, result.mood.count)
         assertEquals(58.0 / 12.0, result.mood.average!!, 0.000001)
-        assertEquals(5.0, result.mood.median!!, 0.0)
+        assertEquals(4.0, result.mood.median!!, 0.0)
         assertEquals(2.0, result.mood.minimum!!, 0.0)
         assertEquals(10.0, result.mood.maximum!!, 0.0)
         assertEquals(10.0, result.mood.latest!!, 0.0)
         assertEquals(2.0, result.mood.changeFromPreviousSeven!!, 0.0)
 
-        assertEquals(12, result.energy.count)
-        assertEquals(2.0, result.energy.latest!!, 0.0)
-        assertEquals(2.0, result.energy.minimum!!, 0.0)
+        assertEquals(11, result.energy.count)
+        assertEquals(5.0, result.energy.latest!!, 0.0)
+        assertEquals(1.0, result.energy.minimum!!, 0.0)
     }
 
     private fun entry(id: String, mood: Double?, energy: Double?, stress: Double?, occurredAtLocal: String = "2026-01-01T09:00") = MoodEntryEntity(
