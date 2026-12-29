@@ -4263,18 +4263,27 @@ internal fun ToolScreen(
         }
         }
         Page.AUTOMATION -> Feed {
-        item {
-            RedesignedRuleAutomationSettingsCard(
-                automaticEnabled = automaticRuleChecksEnabled,
-                interval = ruleCheckInterval,
-                quietHoursEnabled = notificationQuietHoursEnabled,
-                quietStart = notificationQuietHoursStart,
-                quietEnd = notificationQuietHoursEnd,
-                systemNotificationsAllowed = systemNotificationsAllowed,
-                onSave = onSaveRuleAutomationSettings,
-                onRequestPermission = onRequestNotificationPermission
-            )
-        }
+            item {
+                RedesignedRuleAutomationSettingsCard(
+                    automaticEnabled = automaticRuleChecksEnabled,
+                    interval = ruleCheckInterval,
+                    quietHoursEnabled = notificationQuietHoursEnabled,
+                    quietStart = notificationQuietHoursStart,
+                    quietEnd = notificationQuietHoursEnd,
+                    systemNotificationsAllowed = systemNotificationsAllowed,
+                    onSave = onSaveRuleAutomationSettings,
+                    onRequestPermission = onRequestNotificationPermission
+                )
+            }
+            item {
+                Panel {
+                    Subhead("Управление автоматизацией")
+                    Hint("Правила определяют условия для локальных уведомлений, а эксперименты помогают сравнивать периоды и проверять гипотезы.")
+                    Jump(Page.RULES, "Создание, настройка и запуск пользовательских правил")
+                    HorizontalDivider()
+                    Jump(Page.EXPERIMENTS, "Создание и выполнение экспериментов")
+                }
+            }
         }
         Page.RULES ->
             RulesManagerCard(
