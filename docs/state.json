@@ -1,17 +1,17 @@
 {
   "schema_version": 2,
-  "updated_at": "2026-12-29T19:04:47Z",
+  "updated_at": "2026-12-29T19:13:55Z",
   "branch": "feature/yandex-music-history",
-  "head_sha": "aa00578b9877a85246e80533e536e4671666515d",
-  "head_sha_semantics": "Repository/PR head before this final state/report commit; the latest application/source SHA is 3168838acc194c9f708ff92e1ffc0bf0c9224ee1. This HEAD is a documentation-only successor.",
+  "head_sha": "4670df4f91835052b9a5b445970a34993fb8e1db",
+  "head_sha_semantics": "Repository HEAD before this final state update; latest application/source and regression-test SHA is 613c2666fb422e66a70d0ca86f98c32feee0500d. The subsequent commits are documentation-only.",
   "pull_request": {
     "number": 2,
     "state": "open",
     "draft": true,
     "merged": false,
     "head": "feature/yandex-music-history",
-    "head_sha": "aa00578b9877a85246e80533e536e4671666515d",
-    "head_sha_semantics": "Verified application/source head before the final documentation-only state update.",
+    "head_sha": "4670df4f91835052b9a5b445970a34993fb8e1db",
+    "head_sha_semantics": "Current PR head includes the finite-value analytics source/test increment and documentation handoff; remains Open + Draft.",
     "base": "fix/androidx-api36-aar-metadata",
     "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/pull/2"
   },
@@ -427,7 +427,17 @@
         "raw_release_published": true
       }
     ],
-    "pending_ci_runs": []
+    "pending_ci_runs": [],
+    "unverified_current_increment": {
+      "application_source_sha": "613c2666fb422e66a70d0ca86f98c32feee0500d",
+      "status": "not_triggered",
+      "reason": "No workflow-dispatch action is exposed by the available GitHub integration; GitHub contents-API commits did not trigger Actions, and no local Gradle/Android SDK runtime is available.",
+      "prior_verified_runs_do_not_cover_this_sha": [
+        1024,
+        1026
+      ],
+      "apk_published": false
+    }
   },
   "last_verified_build": {
     "variant": "debug",
@@ -466,7 +476,7 @@
     "android_build_tools": "36.0.0",
     "gradle_wrapper_present": false
   },
-  "next_step": "The next safe archive-validation step requires a real anonymized Yandex ID archive fixture. Until one is available, do not expand the parser schema, infer artist metadata, alter archive/API event identity, or invent API pagination. Keep the current strict parser and report history completeness as unknown.",
+  "next_step": "Trigger .github/workflows/android.yml on application/source SHA 613c2666fb422e66a70d0ca86f98c32feee0500d using a push- or workflow-dispatch-capable path, then inspect terminal jobs/steps and artifacts. Do not treat Runs #1024/#1026 or their APKs as validation of this increment.",
   "blockers": [
     "Physical device validation on TECNO CAMON 30 / TECNO CL6 with Android 16 is not verified.",
     "The independent app-data sandbox test runs on one Android runtime; physical two-device restore is not verified.",
@@ -477,7 +487,8 @@
     "The PR workflow produced a Debug APK artifact but did not publish a raw beta release; production signing is not verified.",
     "Official Mind Tracker export documentation does not publish CSV scale metadata or numeric endpoints; actual export schema must be verified before scale normalization.",
     "No real anonymized Yandex ID archive fixture is present; the archive parser is based on a community example, so schema expansion and field-coverage claims are blocked until a real fixture is available.",
-    "No verified pagination/cursor contract or stable upstream play-event ID for Yandex Music history; do not invent page parameters or claim complete lifetime history."
+    "No verified pagination/cursor contract or stable upstream play-event ID for Yandex Music history; do not invent page parameters or claim complete lifetime history.",
+    "Finite-value analytics source/test SHA 613c2666fb422e66a70d0ca86f98c32feee0500d is not CI-verified: available GitHub tools cannot dispatch the workflow, API-created commits did not trigger Actions, and no local Gradle/Android SDK runtime is available."
   ],
   "scope_note": "Active work remains on feature/yandex-music-history. Live main is b694ccce7ba8a94211f5179dade219cd58379a68. Branch HEAD before this final state/report commit is aa00578b9877a85246e80533e536e4671666515d; application/source SHA is 3168838acc194c9f708ff92e1ffc0bf0c9224ee1. The branch is 42 commits ahead and 45 behind main; merge base 0c80228dab699d64f0b549c7adf37e6f92f1de31. PR #2 remains Open + Draft against fix/androidx-api36-aar-metadata. No main changes or merges were made.",
   "latest_ci_build": {
@@ -504,8 +515,8 @@
     "raw_release_published": true,
     "production_signed_release": false
   },
-  "application_source_sha": "3168838acc194c9f708ff92e1ffc0bf0c9224ee1",
-  "candidate_application_source_sha": "3168838acc194c9f708ff92e1ffc0bf0c9224ee1",
+  "application_source_sha": "613c2666fb422e66a70d0ca86f98c32feee0500d",
+  "candidate_application_source_sha": "613c2666fb422e66a70d0ca86f98c32feee0500d",
   "pending_ci_runs": [],
   "ui_integration": {
     "branch": "feature/full-ui-ux-redesign",
@@ -622,8 +633,8 @@
   },
   "execution_handoff": {
     "protocol_version": "1.4.0",
-    "task_status": "increment_completed",
-    "current_stage": "yandex_archive_overlap_revalidation_ci_verified",
+    "task_status": "increment_implemented_validation_blocked",
+    "current_stage": "finite_value_guard_added_ci_not_triggered",
     "completed_criteria": [
       "Added SAF directory picker in the existing Mind Tracker import screen.",
       "Persisted the user-granted read URI and tracked successfully processed file fingerprints in DataStore.",
@@ -647,17 +658,20 @@
       "Push Run #1024 on application/source SHA 3168838acc194c9f708ff92e1ffc0bf0c9224ee1 succeeded: 163 JVM tests, 16 instrumentation tests, API 36/28/26 checks, Debug APK build and beta publication.",
       "PR Run #1026 on documentation-only PR head aa00578b9877a85246e80533e536e4671666515d succeeded with the same test and instrumentation results.",
       "Updated implementation status, Yandex integration notes, build evidence, state snapshot and stop report.",
-      "Confirmed the public references do not document Yandex Music history pagination parameters; full_models_count is model hydration count, not page count."
+      "Confirmed the public references do not document Yandex Music history pagination parameters; full_models_count is model hydration count, not page count.",
+      "DescriptiveAnalytics now excludes NaN and positive/negative infinity from count, mean, median, observed bounds, latest value and recent/previous-seven comparisons.",
+      "Added JVM regression coverage for non-finite mood and energy values; final application/source SHA is 613c2666fb422e66a70d0ca86f98c32feee0500d.",
+      "Updated IMPLEMENTATION_STATUS.md, BUILD.md, state.json and created the required stop report; explicitly marked exact-SHA CI as not triggered."
     ],
-    "pending_action": "Next archive-schema validation requires a real anonymized Yandex ID archive fixture. Do not infer fields, artist metadata, pagination, or cross-source event identity without evidence. PR #2 remains Open + Draft; no main merge is authorized.",
+    "pending_action": "Trigger .github/workflows/android.yml on application/source SHA 613c2666fb422e66a70d0ca86f98c32feee0500d using a push- or workflow-dispatch-capable path, then inspect terminal jobs/steps and artifacts. Do not treat Runs #1024/#1026 or their APKs as validation of this increment.",
     "pending_ci_runs": [],
     "approval_required": [
       "Any merge/close/reopen action on PR #2 or PR #10",
       "Changes to Room schema/migrations, backup format, CSV identity or other persistent data contracts",
       "Changes to main or rollback of already-pushed main commits"
     ],
-    "stop_reason": "REAL_BLOCKER_EXTERNAL_ARCHIVE_FIXTURE_REQUIRED",
-    "last_report": "docs/agent_runs/stop_2026-12-29T19-04-47Z.json"
+    "stop_reason": "REAL_BLOCKER_CI_TRIGGER_UNAVAILABLE_IN_CURRENT_TOOLSET",
+    "last_report": "docs/agent_runs/stop_2026-12-29T19-13-55Z.json"
   },
   "pull_requests": [
     {
@@ -667,7 +681,7 @@
       "merged": false,
       "head": "feature/yandex-music-history",
       "base": "fix/androidx-api36-aar-metadata",
-      "head_sha": "afe78283fbf5a3bfb71bf7fcc3d158ed4bff1d62",
+      "head_sha": "4670df4f91835052b9a5b445970a34993fb8e1db",
       "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/pull/2"
     },
     {
@@ -733,8 +747,8 @@
       "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/pull/10"
     }
   ],
-  "snapshot_parent_sha": "aa00578b9877a85246e80533e536e4671666515d",
-  "last_report": "docs/agent_runs/stop_2026-12-29T19-04-47Z.json",
+  "snapshot_parent_sha": "4670df4f91835052b9a5b445970a34993fb8e1db",
+  "last_report": "docs/agent_runs/stop_2026-12-29T19-13-55Z.json",
   "branches": {
     "default_branch": "main",
     "refs": [
@@ -744,7 +758,7 @@
       },
       {
         "name": "feature/yandex-music-history",
-        "head_sha": "aa00578b9877a85246e80533e536e4671666515d"
+        "head_sha": "4670df4f91835052b9a5b445970a34993fb8e1db"
       },
       {
         "name": "feature/full-ui-ux-redesign",
@@ -764,9 +778,9 @@
     "base": "main",
     "base_head": "b694ccce7ba8a94211f5179dade219cd58379a68",
     "working_branch": "feature/yandex-music-history",
-    "working_head": "aa00578b9877a85246e80533e536e4671666515d",
+    "working_head": "4670df4f91835052b9a5b445970a34993fb8e1db",
     "merge_base": "0c80228dab699d64f0b549c7adf37e6f92f1de31",
-    "working_ahead_by": 42,
+    "working_ahead_by": 49,
     "working_behind_by": 45,
     "decision": "Keep PR #2 Open + Draft; continue on the active feature branch. No merge or main change authorized."
   },
