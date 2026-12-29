@@ -5,7 +5,7 @@ import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.mindsictrakcer.app.data.db.MindsicDatabase
 import com.mindsictrakcer.app.security.TokenVault
-import java.io.IOException
+import kotlinx.coroutines.CancellationException
 
 /**
  * Local periodic sync. WorkManager execution is inexact and may be deferred by Doze/OEM
@@ -25,6 +25,8 @@ class YandexMusicSyncWorker(
             val database = MindsicDatabase.get(applicationContext)
             YandexSyncRepository(database).sync(HttpYandexMusicDataSource(token))
             Result.success()
+        } catch (error: CancellationException) {
+            throw error
         } catch (error: Exception) {
             if (YandexSyncRetryPolicy.shouldRetry(error, runAttemptCount)) {
                 Result.retry()
