@@ -107,6 +107,7 @@ import com.mindsictrakcer.app.data.settings.DashboardWidgetConfig
 import com.mindsictrakcer.app.domain.calendar.RecordsCalendarEngine
 import com.mindsictrakcer.app.domain.calendar.InsightCalendarOverlayEngine
 import com.mindsictrakcer.app.domain.analytics.DashboardTimelineEngine
+import com.mindsictrakcer.app.domain.analytics.TimelineGapPolicy
 import com.mindsictrakcer.app.domain.analytics.ArtistMoodAnalysisEngine
 import com.mindsictrakcer.app.domain.music.MusicEraAnalysis
 import com.mindsictrakcer.app.domain.music.MusicEraEngine
@@ -4133,20 +4134,24 @@ private fun MarkerOverlayTimelineChart(
 
 @Composable
 private fun Sparkline(values: List<Double?>) {
-    val points = values.mapIndexedNotNull { index, value -> value?.let { index to it } }
+    val segments = TimelineGapPolicy.contiguousSegments(values)
+    val points = segments.flatten()
     val lineColor = MaterialTheme.colorScheme.primary
     Canvas(Modifier.fillMaxWidth().height(48.dp)) {
         if (points.size < 2) return@Canvas
         val min = points.minOf { it.second }
         val max = points.maxOf { it.second }
         val span = (max - min).takeIf { it > 0.0 } ?: 1.0
-        val path = Path()
-        points.forEachIndexed { index, point ->
-            val x = if (values.size <= 1) 0f else size.width * point.first / (values.size - 1).toFloat()
-            val y = size.height - (((point.second - min) / span).toFloat() * (size.height - 8.dp.toPx())) - 4.dp.toPx()
-            if (index == 0) path.moveTo(x, y) else path.lineTo(x, y)
+        segments.forEach { segment ->
+            if (segment.size < 2) return@forEach
+            val path = Path()
+            segment.forEachIndexed { index, point ->
+                val x = if (values.size <= 1) 0f else size.width * point.first / (values.size - 1).toFloat()
+                val y = size.height - (((point.second - min) / span).toFloat() * (size.height - 8.dp.toPx())) - 4.dp.toPx()
+                if (index == 0) path.moveTo(x, y) else path.lineTo(x, y)
+            }
+            drawPath(path, lineColor, style = Stroke(width = 2.dp.toPx()))
         }
-        drawPath(path, lineColor, style = Stroke(width = 2.dp.toPx()))
     }
 }
 
