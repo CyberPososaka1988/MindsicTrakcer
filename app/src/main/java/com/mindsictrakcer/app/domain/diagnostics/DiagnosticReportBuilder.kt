@@ -40,8 +40,8 @@ object DiagnosticReportBuilder {
         var safe = value
         secretPatterns.forEachIndexed { index, pattern ->
             val replacement = when (index) {
-                0, 1 -> "$1[СКРЫТО]"
-                2 -> "$1$2[СКРЫТО]"
+                0, 1 -> "\$1[СКРЫТО]"
+                2 -> "\$1\$2[СКРЫТО]"
                 else -> "[СКРЫТО]"
             }
             safe = safe.replace(pattern, replacement)
