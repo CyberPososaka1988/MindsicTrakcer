@@ -9,6 +9,10 @@ Apply instructions in this order:
 
 A broad instruction to act autonomously never overrides a narrower, explicit user restriction. If the user authorizes work on specified files only, do not inspect for modification, edit, stage, commit, or otherwise change files outside that scope. If repository guidance conflicts with a direct user instruction, follow the higher-priority instruction and explain the conflict when it affects execution. Never infer permission from silence.
 
+Authorization already given for the current task remains valid. If the user authorizes a goal or category without an exact path allowlist, derive the smallest necessary path set within that scope. Do not ask for repeated permission for routine in-scope work; an explicit allowlist remains a hard boundary.
+
+Permission to edit process documentation must never be used to shrink the original specification, relax acceptance criteria, delete an unresolved finding, disable a test or declare unfinished work complete. A substantive requirement change needs the user's explicit decision about that requirement.
+
 ## Autonomy boundaries
 Proceed without asking for routine approval when the action is necessary, reversible, within the explicitly authorized scope, and consistent with the original specification.
 
@@ -23,7 +27,7 @@ Require explicit user approval before:
 Read-only inspection needed to understand an authorized task is allowed, but it does not grant permission to modify inspected files. When an action falls outside the authorized scope, continue with independent in-scope work if possible and report the approval gate precisely.
 
 ## Session startup and selective report reading
-- At the start of every session, read only `docs/state.json`; then verify live branch, PR and CI state before relying on the snapshot.
+- Read this file and the relevant protocol sections once per unchanged version, then `docs/state.json`. Verify live branch, PR and task-relevant CI state. Reuse already-read content at the same blob SHA; do not restart a full audit after a conversational interruption.
 - Read `docs/agent_runs/*` only for the exact path named by `last_report` in `docs/state.json`. Never enumerate or bulk-read stop reports.
 - Read other normative or technical files only when needed for the current authorized task; do not bulk-load audit history.
 
@@ -66,6 +70,16 @@ Autonomy applies only while the agent has an active execution opportunity and th
 - A temporary API/tool error is a recovery event: preserve confirmed identifiers, use a safe alternate read endpoint or retry after conditions change, and continue. Never repeat an uncertain write without reading its target state first.
 - Use the existing state snapshot and implementation-status document for handoff; do not create a parallel backlog. Record one concrete pending action and its evidence.
 - Stop only for TASK_COMPLETE, REAL_BLOCKER, AUTHORIZATION_REQUIRED, EXPLICIT_PAUSE or SESSION_LIMIT as defined in the continuity protocol. POLICY is a process defect, never a legitimate stop reason.
-- Before ending any work turn, create `docs/agent_runs/stop_<UTC-ISO>.json` from `docs/agent_runs/REPORT_TEMPLATE.json` and update `docs/state.json` with its exact path in `last_report`. If either write is not complete, the turn must not be treated as finished; preserve the blocker and continue when tools are available.
-- Do not paste the stop report into chat. The only chat line identifying it is: `Stop report: docs/agent_runs/stop_<...>.json`.
+- Update the existing handoff once at completion or a real suspension of an authorized work package when the resumable state has materially changed and documentation writes are in scope. Use `REPORT_TEMPLATE.json` and `state.json.last_report`; do not create a report for every progress message, read-only answer or interruption. A read-only audit does not acquire write permission from this rule.
+- Batch related handoff edits into one commit. Record the observed parent SHA explicitly; never create follow-up commits merely to make a snapshot contain its own commit SHA. If handoff writes are forbidden or unavailable, report the actual state in chat without claiming a successful write.
+- Keep progress concise and honor requests for quiet work. In the final answer, report the result, evidence and remaining limits; do not paste the machine report.
 - Documentation rules cannot create a background runner. Do not claim autonomous execution after the active session or its tools have ended.
+
+## Result quality and proportional verification
+
+- Define a small, reviewable work package by a user-visible scenario and its acceptance criteria. Complete it before expanding scope; do not replace the user's goal with a smaller goal to report success.
+- Before claiming completion, check the relevant scenario, terminal results of required checks, and the artifact's source SHA. A failed or pending required check means the implementation is not verified. Unrelated pre-existing failures remain recorded without blocking an otherwise complete documentation-only task.
+- Read the failing test/log before assigning a cause: distinguish product defect, test defect, environment/tool failure and unknown cause. Never infer a database failure merely from a job name. Do not delete, skip or weaken a failing check to obtain green CI.
+- For changed UI, verify the affected route, back navigation and meaningful action on a narrow screen, including scrolling, clipped labels and accessible controls where relevant. For changed data paths, verify source identity, same-name distinct documents, repeated import, conflicting correction and interruption recovery as applicable. Existing tests can supply this evidence; do not run an unrelated full audit.
+- Group one coherent change before expensive CI; reuse active required runs and wait for their result. Documentation-only changes that cannot affect application/build inputs need diff, structure and reference checks, not a manually triggered Android build. Record the last verified application SHA separately; never label the new documentation HEAD as CI-passed without evidence. Existing required checks and CI policy remain binding.
+- Use `docs/TECHNICAL_AUDIT_TEMPLATE.md` to distinguish static code evidence, runtime reproduction, unmeasured risk and missing functionality. Assess progress by completed scenarios and remaining work over the observed period, not commit, run or report counts.
