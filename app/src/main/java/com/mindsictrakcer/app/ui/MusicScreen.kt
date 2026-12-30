@@ -226,21 +226,24 @@ internal fun MusicScreen(
             Panel(tint = MaterialTheme.colorScheme.secondaryContainer) {
                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     correlations.forEach { (metric, result) ->
-                        if (result.evidenceLevel == com.mindsictrakcer.app.domain.analytics.EvidenceLevel.INSUFFICIENT) {
-                            Text("$metric: недостаточно данных (n=${result.sampleSize}; минимум 8).", fontSize = 12.sp)
-                        } else if (result.pearson == null || result.spearman == null) {
-                            Text("$metric: коэффициент не рассчитывается из-за отсутствия вариации.", fontSize = 12.sp)
-                        } else {
+                        if (result.pearson != null && result.spearman != null) {
                             val label = when (result.evidenceLevel) {
+                                com.mindsictrakcer.app.domain.analytics.EvidenceLevel.INSUFFICIENT -> "предварительно · нестабильно"
                                 com.mindsictrakcer.app.domain.analytics.EvidenceLevel.PRELIMINARY -> "предварительно"
                                 com.mindsictrakcer.app.domain.analytics.EvidenceLevel.EXPLORATORY -> "исследовательский анализ"
                                 com.mindsictrakcer.app.domain.analytics.EvidenceLevel.STABILITY_REVIEW -> "можно оценивать устойчивость"
-                                else -> "недостаточно данных"
                             }
                             Text("$metric · Pearson ${String.format(Locale.US, "%.2f", result.pearson)} · Spearman ${String.format(Locale.US, "%.2f", result.spearman)} · n=${result.sampleSize} · $label", fontWeight = FontWeight.Medium, fontSize = 12.sp)
+                            if (result.evidenceLevel == com.mindsictrakcer.app.domain.analytics.EvidenceLevel.INSUFFICIENT) {
+                                Text("Недостаточно наблюдений для обычной интерпретации (n=${result.sampleSize}; требуется ≥8). Коэффициент предварительный и может быть крайне нестабильным.", fontSize = 11.sp, color = MaterialTheme.colorScheme.tertiary)
+                            }
+                        } else if (result.evidenceLevel == com.mindsictrakcer.app.domain.analytics.EvidenceLevel.INSUFFICIENT) {
+                            Text("$metric: коэффициент пока не рассчитывается (n=${result.sampleSize}; для расчёта нужно ≥2, для обычной интерпретации — ≥8).", fontSize = 12.sp)
+                        } else {
+                            Text("$metric: коэффициент не рассчитывается из-за отсутствия вариации.", fontSize = 12.sp)
                         }
                     }
-                    Text("Сопоставлены число музыкальных событий за календарный день и средняя оценка показателя за тот же день. Для численных коэффициентов требуется минимум 8 совпадающих дат. При 8–19 наблюдениях вывод предварительный, от 20 — исследовательский анализ, от 30 можно дополнительно оценивать устойчивость. Это описательные ассоциации, не причинно-следственные связи.", fontSize = 12.sp)
+                    Text("Сопоставлены число музыкальных событий за календарный день и средняя оценка показателя за тот же день. Коэффициенты показываются при n≥2; при 2–7 совпавших датах они предварительные и сопровождаются предупреждением о недостаточной выборке. При 8–19 наблюдениях вывод предварительный, от 20 — исследовательский анализ, от 30 можно дополнительно оценивать устойчивость. Это описательные ассоциации, не причинно-следственные связи.", fontSize = 12.sp)
                 }
             }
             moodMusicDays.take(10).forEach { day ->
@@ -396,7 +399,7 @@ private fun ArtistMetricLine(label: String, metric: com.mindsictrakcer.app.domai
         else -> "Средние значения в двух группах совпадают."
     }
     val evidence = when (result.evidenceLevel) {
-        com.mindsictrakcer.app.domain.analytics.EvidenceLevel.INSUFFICIENT -> "Недостаточно совпавших дней для коэффициентов"
+        com.mindsictrakcer.app.domain.analytics.EvidenceLevel.INSUFFICIENT -> "Недостаточно наблюдений для обычной интерпретации (n=${result.sampleSize}; требуется ≥8); коэффициент предварительный и нестабильный"
         com.mindsictrakcer.app.domain.analytics.EvidenceLevel.PRELIMINARY -> "Предварительное наблюдение"
         com.mindsictrakcer.app.domain.analytics.EvidenceLevel.EXPLORATORY -> "Исследовательское наблюдение"
         com.mindsictrakcer.app.domain.analytics.EvidenceLevel.STABILITY_REVIEW -> "Выборка допускает проверку устойчивости"

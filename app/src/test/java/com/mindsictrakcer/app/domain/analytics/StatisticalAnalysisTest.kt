@@ -8,19 +8,59 @@ import java.time.LocalDate
 
 class StatisticalAnalysisTest {
     @Test
-    fun suppressesQuantitativeResultsBelowEightObservations() {
-        val result = StatisticalAnalysis.assess((1..7).map { it.toDouble() to (it * 2.0) })
-        assertEquals(EvidenceLevel.INSUFFICIENT, result.evidenceLevel)
-        assertNull(result.pearson)
-        assertNull(result.spearman)
+    fun zeroAndOneObservationDoNotProduceCoefficients() {
+        val zero = StatisticalAnalysis.assess(emptyList())
+        val one = StatisticalAnalysis.assess(listOf(1.0 to 2.0))
+
+        assertEquals(EvidenceLevel.INSUFFICIENT, zero.evidenceLevel)
+        assertEquals(0, zero.sampleSize)
+        assertNull(zero.pearson)
+        assertNull(zero.spearman)
+        assertEquals(1, one.sampleSize)
+        assertNull(one.pearson)
+        assertNull(one.spearman)
     }
 
     @Test
-    fun threeToSevenObservationsRemainInsufficient() {
+    fun twoObservationsProduceOnlyPreliminaryCoefficients() {
+        val result = StatisticalAnalysis.assess(listOf(1.0 to 2.0, 2.0 to 4.0))
+
+        assertEquals(EvidenceLevel.INSUFFICIENT, result.evidenceLevel)
+        assertEquals(2, result.sampleSize)
+        assertEquals(1.0, result.pearson!!, 1e-9)
+        assertEquals(1.0, result.spearman!!, 1e-9)
+    }
+
+    @Test
+    fun sixAndSevenObservationsProduceCoefficientsButRemainInsufficient() {
+        listOf(6, 7).forEach { n ->
+            val result = StatisticalAnalysis.assess((1..n).map { it.toDouble() to (it * 2.0) })
+            assertEquals(EvidenceLevel.INSUFFICIENT, result.evidenceLevel)
+            assertEquals(n, result.sampleSize)
+            assertEquals(1.0, result.pearson!!, 1e-9)
+            assertEquals(1.0, result.spearman!!, 1e-9)
+        }
+    }
+
+    @Test
+    fun threeToSevenObservationsRemainInsufficientEvidence() {
         val result = StatisticalAnalysis.assess((1..3).map { it.toDouble() to (it * 3.0) })
         assertEquals(EvidenceLevel.INSUFFICIENT, result.evidenceLevel)
-        assertNull(result.pearson)
-        assertNull(result.spearman)
+        assertEquals(3, result.sampleSize)
+        assertEquals(1.0, result.pearson!!, 1e-9)
+        assertEquals(1.0, result.spearman!!, 1e-9)
+    }
+
+    @Test
+    fun coefficientsRemainUndefinedWhenEitherSeriesHasNoVariation() {
+        val constantPredictor = StatisticalAnalysis.assess(listOf(1.0 to 1.0, 1.0 to 2.0))
+        val constantOutcome = StatisticalAnalysis.assess(listOf(1.0 to 2.0, 2.0 to 2.0))
+
+        assertEquals(EvidenceLevel.INSUFFICIENT, constantPredictor.evidenceLevel)
+        assertNull(constantPredictor.pearson)
+        assertNull(constantPredictor.spearman)
+        assertNull(constantOutcome.pearson)
+        assertNull(constantOutcome.spearman)
     }
 
     @Test
