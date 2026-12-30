@@ -9,7 +9,6 @@ data class DiagnosticReportInput(
     val musicEventCount: Int,
     val latestSyncStatus: String?,
     val latestSyncSource: String?,
-    val latestSyncMessage: String?,
     val latestImportStatus: String?,
     val latestImportInserted: Int?,
     val latestImportDuplicates: Int?,
@@ -61,9 +60,7 @@ object DiagnosticReportBuilder {
         appendLine("Количество импортированных музыкальных событий: ${input.musicEventCount}")
         appendLine("Последняя синхронизация: ${input.latestSyncStatus ?: "нет данных"}")
         appendLine("Источник последней синхронизации: ${input.latestSyncSource ?: "—"}")
-        input.latestSyncMessage?.takeIf(String::isNotBlank)?.let {
-            appendLine("Сообщение синхронизации: ${redactSensitiveText(it)}")
-        }
+        appendLine("Подробности ответа синхронизации не включены: сообщение источника может содержать пользовательские данные.")
         appendLine(
             "Последний импорт CSV: " + (input.latestImportStatus ?: "нет данных") +
                 (input.latestImportInserted?.let { " · добавлено $it" } ?: "") +
