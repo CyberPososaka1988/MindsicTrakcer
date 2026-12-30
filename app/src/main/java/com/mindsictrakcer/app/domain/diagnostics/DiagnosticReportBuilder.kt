@@ -68,6 +68,18 @@ object DiagnosticReportBuilder {
                 (input.latestImportDuplicates?.let { " · дубликатов $it" } ?: "") +
                 (input.latestImportSkipped?.let { " · пропущено $it" } ?: "")
         )
+        val syncFailed = input.latestSyncStatus.equals("FAILED", ignoreCase = true)
+        val importFailed = input.latestImportStatus.equals("FAILED", ignoreCase = true)
+        val hasOperationalStatus = input.latestSyncStatus != null || input.latestImportStatus != null
+        appendLine(
+            when {
+                syncFailed && importFailed -> "В последних статусах синхронизации и импорта зафиксированы сбои."
+                syncFailed -> "В последнем статусе синхронизации зафиксирован сбой."
+                importFailed -> "В последнем статусе импорта зафиксирован сбой."
+                hasOperationalStatus -> "В последних доступных статусах синхронизации и импорта ошибка не обнаружена."
+                else -> "Статусы синхронизации и импорта отсутствуют."
+            }
+        )
         appendLine("История исключений и stack trace: локальный журнал не ведётся; данные недоступны.")
         appendLine("Ошибки фоновых задач: отдельный локальный журнал не ведётся.")
         appendLine("Код отчёта: MINDSIC-DIAGNOSTIC")
