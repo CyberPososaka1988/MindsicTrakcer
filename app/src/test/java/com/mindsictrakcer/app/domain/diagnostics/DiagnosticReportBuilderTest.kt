@@ -70,7 +70,6 @@ class DiagnosticReportBuilderTest {
                 musicEventCount = 0,
                 latestSyncStatus = null,
                 latestSyncSource = null,
-                latestSyncMessage = null,
                 latestImportStatus = null,
                 latestImportInserted = null,
                 latestImportDuplicates = null,
