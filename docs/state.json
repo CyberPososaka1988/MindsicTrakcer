@@ -1,9 +1,9 @@
 {
   "schema_version": 2,
-  "updated_at": "2026-12-30T12:48:00Z",
+  "updated_at": "2026-12-30T18:10:00Z",
   "branch": "feature/yandex-music-history",
   "head_sha": "d72370ba851258a537baee9615d36030532ed777",
-  "head_sha_semantics": "Observed PR #2 head before this documentation refresh; this refresh creates documentation-only commits on the same branch. Verify live branch HEAD after the final commit.",
+  "head_sha_semantics": "Latest application/source revision verified by inspection; documentation-only commits follow it on this branch. Current live PR head is recorded by GitHub and may advance with docs-only commits.",
   "pull_request": {
     "number": 2,
     "state": "open",
@@ -877,9 +877,16 @@
   },
   "last_documentation_update": {
     "protocol_version": "1.5.0",
-    "scope": "Reconciled project state, implementation status, CI failure register, audit history and handoff with live GitHub evidence. No application source or main branch changes.",
-    "observed_parent_sha": "d72370ba851258a537baee9615d36030532ed777",
-    "validation": "JSON parse, file content review, explicit feature branch writes; final commit SHA to be recorded after commit.",
-    "status": "in_progress"
+    "scope": "Reconciled state, implementation status, CI failure register, audit history and handoff with live GitHub evidence; application source and main unchanged.",
+    "application_source_sha": "d72370ba851258a537baee9615d36030532ed777",
+    "documentation_commits": [
+      "b199cf0cd5b4dac40b47d496c3fe2848116a0fd4",
+      "0f7a94dd45a9178b9f1b4bafc4753d82e3f630e9",
+      "8118fbf346fddda502e40b9610abc964a1ce3a32",
+      "78a9bb13869f5a23595d35c0ee3100aa488a035c",
+      "a5ca7b8d3100631030fa4c0dfc7b861714ca41e7"
+    ],
+    "validation": "GitHub contents re-read; state JSON parsed; PR #2 remains open draft; main state blob unchanged by this refresh.",
+    "status": "completed"
   }
-}\n
+}
