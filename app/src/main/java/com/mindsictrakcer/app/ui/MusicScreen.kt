@@ -387,17 +387,35 @@ internal fun ArtistMoodCorrelationCard(insights: List<ArtistMoodInsight>) {
 @Composable
 private fun ArtistMetricLine(label: String, metric: com.mindsictrakcer.app.domain.analytics.ArtistMoodMetric) {
     val result = metric.association
-    val pearson = result.pearson?.let { String.format(Locale.US, "%.2f", it) } ?: "—"
-    val spearman = result.spearman?.let { String.format(Locale.US, "%.2f", it) } ?: "—"
-    val present = metric.averageWhenRecorded?.let { String.format(Locale.US, "%.1f", it) } ?: "—"
-    val absent = metric.averageWhenNotRecorded?.let { String.format(Locale.US, "%.1f", it) } ?: "—"
-    val evidence = when (result.evidenceLevel) {
-        com.mindsictrakcer.app.domain.analytics.EvidenceLevel.INSUFFICIENT -> "мало данных"
-        com.mindsictrakcer.app.domain.analytics.EvidenceLevel.PRELIMINARY -> "предварительно"
-        com.mindsictrakcer.app.domain.analytics.EvidenceLevel.EXPLORATORY -> "исследовательски"
-        com.mindsictrakcer.app.domain.analytics.EvidenceLevel.STABILITY_REVIEW -> "можно оценивать устойчивость"
+    val present = metric.averageWhenRecorded
+    val absent = metric.averageWhenNotRecorded
+    val comparison = when {
+        present == null || absent == null -> "Недостаточно данных для сравнения средних значений."
+        present > absent -> "Среднее значение выше в дни с записью исполнителя."
+        present < absent -> "Среднее значение ниже в дни с записью исполнителя."
+        else -> "Средние значения в двух группах совпадают."
     }
-    Text("$label: r=$pearson · ρ=$spearman · n=${result.sampleSize} · с записью $present / без записи $absent · $evidence", fontSize = 11.sp)
+    val evidence = when (result.evidenceLevel) {
+        com.mindsictrakcer.app.domain.analytics.EvidenceLevel.INSUFFICIENT -> "Недостаточно совпавших дней для коэффициентов"
+        com.mindsictrakcer.app.domain.analytics.EvidenceLevel.PRELIMINARY -> "Предварительное наблюдение"
+        com.mindsictrakcer.app.domain.analytics.EvidenceLevel.EXPLORATORY -> "Исследовательское наблюдение"
+        com.mindsictrakcer.app.domain.analytics.EvidenceLevel.STABILITY_REVIEW -> "Выборка допускает проверку устойчивости"
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(label, fontWeight = FontWeight.Medium, fontSize = 12.sp)
+        Text(comparison, fontSize = 11.sp)
+        Text(
+            "Среднее: с записью ${present?.let { String.format(Locale.US, "%.1f", it) } ?: "—"} · без записи ${absent?.let { String.format(Locale.US, "%.1f", it) } ?: "—"}",
+            fontSize = 10.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Text(
+            "Pearson r = ${result.pearson?.let { String.format(Locale.US, "%.2f", it) } ?: "—"} · Spearman ρ = ${result.spearman?.let { String.format(Locale.US, "%.2f", it) } ?: "—"} · n = ${result.sampleSize}",
+            fontSize = 10.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Text(evidence, fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
 }
 @Composable
 private fun MusicErasCard(
