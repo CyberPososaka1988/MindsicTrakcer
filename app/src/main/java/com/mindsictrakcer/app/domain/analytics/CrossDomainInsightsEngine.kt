@@ -27,6 +27,7 @@ data class CrossDomainAnalysis(
     val periodStart: LocalDate,
     val periodEnd: LocalDate,
     val datedMusicDays: Int,
+    val datedMusicEventCount: Int,
     val associations: List<CrossDomainAssociation>
 )
 
@@ -95,6 +96,10 @@ object CrossDomainInsightsEngine {
             periodStart = periodStart,
             periodEnd = periodEnd,
             datedMusicDays = dailyMusicCounts.size,
+            datedMusicEventCount = musicEvents.count { event ->
+                event.occurredDate?.let { raw -> runCatching { LocalDate.parse(raw) }.getOrNull() }
+                    ?.let { it in periodStart..periodEnd } == true
+            },
             associations = associations
         )
     }
