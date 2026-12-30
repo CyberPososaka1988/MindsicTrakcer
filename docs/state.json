@@ -6,12 +6,7 @@
   "head_sha_semantics": "Latest application/test source revision inspected and validated by exact-SHA push and pull_request CI. The subsequent continuity commit contains documentation-only changes and is not separately Android-built.",
   "pull_request": {
     "number": 2,
-    "state": {
-      "0": "o",
-      "1": "p",
-      "2": "e",
-      "3": "n"
-    },
+    "state": "open",
     "draft": true,
     "merged": false,
     "head": "feature/yandex-music-history",
@@ -939,7 +934,7 @@
       "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/pull/10"
     }
   ],
-  "snapshot_parent_sha": "22bd95ba1248afd195432c8eb86c35c3c6ef0640",
+  "snapshot_parent_sha": "21bd550f9790fd2f142b14e8e0ac29d11d3b3193",
   "last_report": "docs/agent_runs/stop_2026-12-30T22-03-51Z.json",
   "branches": {
     "default_branch": "main",
