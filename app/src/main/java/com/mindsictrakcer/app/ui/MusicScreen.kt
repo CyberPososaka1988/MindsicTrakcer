@@ -398,11 +398,17 @@ private fun ArtistMetricLine(label: String, metric: com.mindsictrakcer.app.domai
         present < absent -> "Среднее значение ниже в дни с записью исполнителя."
         else -> "Средние значения в двух группах совпадают."
     }
-    val evidence = when (result.evidenceLevel) {
-        com.mindsictrakcer.app.domain.analytics.EvidenceLevel.INSUFFICIENT -> "Недостаточно наблюдений для обычной интерпретации (n=${result.sampleSize}; требуется ≥8); коэффициент предварительный и нестабильный"
-        com.mindsictrakcer.app.domain.analytics.EvidenceLevel.PRELIMINARY -> "Предварительное наблюдение"
-        com.mindsictrakcer.app.domain.analytics.EvidenceLevel.EXPLORATORY -> "Исследовательское наблюдение"
-        com.mindsictrakcer.app.domain.analytics.EvidenceLevel.STABILITY_REVIEW -> "Выборка допускает проверку устойчивости"
+    val evidence = when {
+        result.pearson == null || result.spearman == null -> if (result.sampleSize < 2) {
+            "Недостаточно совпавших дней (n=${result.sampleSize}); для расчёта коэффициента нужно ≥2."
+        } else {
+            "Коэффициент не рассчитывается: один из показателей не имеет вариации."
+        }
+        result.evidenceLevel == com.mindsictrakcer.app.domain.analytics.EvidenceLevel.INSUFFICIENT ->
+            "Недостаточно наблюдений для обычной интерпретации (n=${result.sampleSize}; требуется ≥8); коэффициент предварительный и нестабильный"
+        result.evidenceLevel == com.mindsictrakcer.app.domain.analytics.EvidenceLevel.PRELIMINARY -> "Предварительное наблюдение"
+        result.evidenceLevel == com.mindsictrakcer.app.domain.analytics.EvidenceLevel.EXPLORATORY -> "Исследовательское наблюдение"
+        else -> "Выборка допускает проверку устойчивости"
     }
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(label, fontWeight = FontWeight.Medium, fontSize = 12.sp)
