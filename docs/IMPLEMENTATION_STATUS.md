@@ -1,11 +1,11 @@
 # Implementation status — audited scope
 
-Last implementation follow-up: 2026-12-30. Latest CI-verified application/source revision remains `61b37b48ae136aa4945d425c381d24678a953564` until the current analytics UX increment completes exact-SHA CI. The current unverified candidate is `dde16fdb770c655942e60960ab4ed4548626176d`; do not treat it as validated until the workflow finishes.
+Last implementation follow-up: 2026-12-30. Latest CI-verified application/source revision remains `61b37b48ae136aa4945d425c381d24678a953564` until the current analytics UX increment completes exact-SHA CI. The current unverified candidate is `d22c938122250446738e3e0b6ffb94417f1c4a64`; do not treat it as validated until the workflow finishes.
 
 ### Analytics UX A-01/A-02 — implemented, CI pending (2026-12-30)
 
 - Cross-domain analytics now explains the comparison in ordinary language: daily music-event counts versus daily average mood/energy/stress, with lag 0 as same-day and positive lag as the number of complete calendar days by which music precedes the assessment.
-- Each lag row presents a neutral directional interpretation before the raw Pearson/Spearman coefficients. The wording describes direction only; it does not invent effect-size categories, p-values, confidence intervals, significance, or causality.
+- Each lag row presents a neutral directional interpretation before the raw Pearson/Spearman coefficients. Coefficients that round to 0.00 at the displayed two-decimal precision receive a neutral near-zero description; this is a display-precision rule, not a statistical-significance or effect-size threshold. The wording does not invent p-values, confidence intervals, significance, or causality.
 - The analysis summary separately reports dated music-event count and distinct dated music days. Each metric/lag row shows matched calendar days, music days, and observed assessment days. Missing/undated music days are not imputed as zero.
 - Artist comparison cards lead with the actual mean difference between days with an artist record and other observed mood days, then retain Pearson/Spearman and evidence depth. The means now disclose the number of days in each group separately. No-listening is not inferred from absence in an incomplete source history.
 - Added pure tests for positive, negative, zero and unavailable correlation interpretation; extended cross-domain tests for dated event versus distinct-day counts; extended artist analysis tests for group day counts.
