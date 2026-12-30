@@ -1,5 +1,7 @@
 package com.mindsictrakcer.app.ui
 
+import android.os.Handler
+import android.os.HandlerThread
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.test.core.app.ActivityScenario
@@ -10,6 +12,9 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 
 @RunWith(AndroidJUnit4::class)
 class UiNavigationSmokeTest {
@@ -115,10 +120,29 @@ class UiNavigationSmokeTest {
         return null
     }
 
+    private fun performScrollForward(node: AccessibilityNodeInfo): Boolean {
+        // API 26 requires a Looper for AccessibilityNodeInfo.performAction(ACTION_SCROLL_FORWARD).
+        // The instrumentation test thread has no Looper, so run this action on a short-lived
+        // HandlerThread rather than crashing before the navigation assertion can be evaluated.
+        val thread = HandlerThread("accessibility-scroll").apply { start() }
+        val result = AtomicBoolean(false)
+        val completed = CountDownLatch(1)
+        return try {
+            Handler(thread.looper).post {
+                try {
+                    result.set(node.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD))
+                } finally {
+                    completed.countDown()
+                }
+            }
+            completed.await(5, TimeUnit.SECONDS) && result.get()
+        } finally {
+            thread.quitSafely()
+        }
+    }
+
     private fun scrollForward(node: AccessibilityNodeInfo): Boolean {
-        if (node.isScrollable &&
-            node.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD)
-        ) return true
+        if (node.isScrollable && performScrollForward(node)) return true
 
         for (index in 0 until node.childCount) {
             val child = node.getChild(index) ?: continue
