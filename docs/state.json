@@ -1,24 +1,44 @@
 {
   "schema_version": 2,
-  "updated_at": "2026-12-30T12:30:26Z",
+  "updated_at": "2026-12-30T12:48:00Z",
   "branch": "feature/yandex-music-history",
-  "head_sha": "73abcf672af8e86e9b8a633354ba7a7b76e74162",
-  "head_sha_semantics": "Observed working-branch parent immediately before this documentation-only commit; verify live HEAD before further work.",
+  "head_sha": "d72370ba851258a537baee9615d36030532ed777",
+  "head_sha_semantics": "Observed PR #2 head before this documentation refresh; this refresh creates documentation-only commits on the same branch. Verify live branch HEAD after the final commit.",
   "pull_request": {
     "number": 2,
     "state": "open",
     "draft": true,
     "merged": false,
     "head": "feature/yandex-music-history",
-    "head_sha": "73abcf672af8e86e9b8a633354ba7a7b76e74162",
-    "head_sha_semantics": "Observed PR head before this documentation-only commit; PR remains open and draft.",
+    "head_sha": "d72370ba851258a537baee9615d36030532ed777",
     "base": "fix/androidx-api36-aar-metadata",
-    "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/pull/2"
+    "base_sha": "65c8cab523c4db25923a8fbc078281882f33b0ab",
+    "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/pull/2",
+    "verified_at": "2026-12-30T12:30:58Z"
   },
   "ci": {
     "workflow": "MindsicTrakcer Android Build",
     "workflow_file": ".github/workflows/android.yml",
     "latest_verified_runs": [
+      {
+        "run_number": 1132,
+        "run_id": 52750426055,
+        "event": "pull_request",
+        "branch": "feature/yandex-music-history",
+        "head_sha": "d72370ba851258a537baee9615d36030532ed777",
+        "status": "completed",
+        "conclusion": "failure",
+        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52750426055",
+        "failed_job": {
+          "id": 163265710334,
+          "name": "build",
+          "failed_step": "Run SQLite migration instrumentation tests (API 36)",
+          "test": "com.mindsictrakcer.app.ui.UiNavigationSmokeTest > launchesAndNavigatesPrimaryScreensAndAutomation",
+          "message": "Не найден доступный элемент: Версия и диагностика"
+        },
+        "preceding_checks": "AAR metadata, AndroidX/Compose audit and JVM unit tests passed; 16/17 instrumentation tests passed. API 28/26 instrumentation, Debug APK assembly and APK upload were skipped after the instrumentation failure.",
+        "apk_published": false
+      },
       {
         "run_number": 1066,
         "run_id": 52699701597,
@@ -383,7 +403,14 @@
     ],
     "pending_ci_runs": [],
     "verified_steps_run_id": 52699701597,
-    "current_candidate_status": "failure"
+    "current_candidate_status": "failure",
+    "latest_failed_run": {
+      "run_number": 1132,
+      "run_id": 52750426055,
+      "sha": "d72370ba851258a537baee9615d36030532ed777",
+      "job_id": 163265710334,
+      "reason": "UI navigation smoke test cannot locate the Settings list item 'Версия и диагностика'; source text exists in current Settings implementation. Likely accessibility/scroll/viewport interaction remains to diagnose; root cause not yet proven."
+    }
   },
   "last_verified_build": {
     "variant": "debug",
@@ -574,7 +601,7 @@
   "execution_handoff": {
     "protocol_version": "1.5.0",
     "task_status": "in_progress",
-    "current_stage": "analytics_ux_A01_A02_implemented_CI_failed",
+    "current_stage": "documentation_state_refresh_complete_pending",
     "completed_criteria": [
       "Added SAF directory picker in the existing Mind Tracker import screen.",
       "Persisted the user-granted read URI and tracked successfully processed file fingerprints in DataStore.",
@@ -614,17 +641,17 @@
       "A-01: separated music-event counts from distinct dated days and disclosed per-metric artist comparison group day counts.",
       "A-02: explained day-level comparison, lag 0 and positive-lag direction, matched-day/source-day counts, and missing/undated event handling.",
       "Added unit tests for positive/negative/zero/near-zero/unavailable/non-finite interpretation and event/day/group sample counts.",
-      "Aligned UI navigation smoke test with the current Settings label 'Версия и диагностика'.",
-      "Updated docs/IMPLEMENTATION_STATUS.md with implementation and p-value verification evidence."
+      "Updated docs/IMPLEMENTATION_STATUS.md with implementation and p-value verification evidence.",
+      "Reconciled state snapshot with live PR #2 head d72370ba851258a537baee9615d36030532ed777, live PR state and Run #1131/#1132 logs."
     ],
-    "pending_action": "For the next authorized application-development task: diagnose UiNavigationSmokeTest at 'Версия и диагностика', distinguish screen/scroll/accessibility behavior from test logic, then verify required CI for the corrected source. This documentation-only task does not authorize changing application code.",
+    "pending_action": "Diagnose UiNavigationSmokeTest on the current PR head: Settings uses a LazyColumn and the 'Версия и диагностика' item is in the lower 'Данные и помощь' section. Determine whether the item is outside the viewport and not brought into view by clickText/awaitText, or whether accessibility semantics differ. Make a minimal test/UI change only after reproducing the cause; rerun exact-SHA CI.",
     "pending_ci_runs": [],
     "approval_required": [
       "Any merge/close/reopen action on PR #2 or PR #10",
       "Changes to Room schema/migrations, backup format, CSV identity or other persistent data contracts",
       "Changes to main or rollback of already-pushed main commits"
     ],
-    "stop_reason": null,
+    "stop_reason": "Documentation refresh committed; application fix intentionally not started in this documentation-only work unit.",
     "last_report": "docs/agent_runs/stop_2026-12-30T12-30-26Z.json",
     "last_documentation_update": {
       "protocol_version": "1.5.0",
@@ -842,5 +869,17 @@
     }
   },
   "application_source_sha_semantics": "Latest application-change candidate. Compare to observed HEAD changes only documentation; this application candidate has failed CI.",
-  "verified_application_source_sha": "edbe4b8a3d805cd5412f3e97900867b18c96f4d0"
-}
+  "verified_application_source_sha": "edbe4b8a3d805cd5412f3e97900867b18c96f4d0",
+  "repository": {
+    "default_branch": "main",
+    "observed_main_head_sha": "07baeb50c4d02fd3046b55863b016ed5b7e222f1",
+    "main_modified_by_this_refresh": false
+  },
+  "last_documentation_update": {
+    "protocol_version": "1.5.0",
+    "scope": "Reconciled project state, implementation status, CI failure register, audit history and handoff with live GitHub evidence. No application source or main branch changes.",
+    "observed_parent_sha": "d72370ba851258a537baee9615d36030532ed777",
+    "validation": "JSON parse, file content review, explicit feature branch writes; final commit SHA to be recorded after commit.",
+    "status": "in_progress"
+  }
+}\n
