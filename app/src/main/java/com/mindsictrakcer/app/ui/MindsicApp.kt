@@ -2045,11 +2045,18 @@ private fun CrossDomainInsightsCard(analysis: CrossDomainAnalysis) {
                             1 -> "на следующий день"
                             else -> "через ${association.lagDays} дня"
                         }
-                        val evidence = when (association.evidenceLevel) {
-                            com.mindsictrakcer.app.domain.analytics.EvidenceLevel.INSUFFICIENT -> "Недостаточно наблюдений для обычной интерпретации (n=${association.sampleSize}; требуется не менее 8 совпавших дней). Коэффициенты предварительные и нестабильные."
-                            com.mindsictrakcer.app.domain.analytics.EvidenceLevel.PRELIMINARY -> "Предварительное наблюдение"
-                            com.mindsictrakcer.app.domain.analytics.EvidenceLevel.EXPLORATORY -> "Исследовательское наблюдение"
-                            com.mindsictrakcer.app.domain.analytics.EvidenceLevel.STABILITY_REVIEW -> "Выборка допускает отдельную проверку устойчивости"
+                        val evidence = when {
+                            association.pearson == null || association.spearman == null ->
+                                if (association.sampleSize < 2) {
+                                    "Коэффициенты не рассчитываются: нужно не менее 2 совпавших дней (n=${association.sampleSize})."
+                                } else {
+                                    "Коэффициенты не рассчитываются: один из показателей не имеет вариации."
+                                }
+                            association.evidenceLevel == com.mindsictrakcer.app.domain.analytics.EvidenceLevel.INSUFFICIENT ->
+                                "Недостаточно наблюдений для обычной интерпретации (n=${association.sampleSize}; требуется не менее 8 совпавших дней). Коэффициенты предварительные и нестабильные."
+                            association.evidenceLevel == com.mindsictrakcer.app.domain.analytics.EvidenceLevel.PRELIMINARY -> "Предварительное наблюдение"
+                            association.evidenceLevel == com.mindsictrakcer.app.domain.analytics.EvidenceLevel.EXPLORATORY -> "Исследовательское наблюдение"
+                            else -> "Выборка допускает отдельную проверку устойчивости"
                         }
                         Column(
                             Modifier.fillMaxWidth().padding(vertical = 3.dp),
