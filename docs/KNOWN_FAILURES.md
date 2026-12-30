@@ -151,3 +151,18 @@ Current source inspection at PR head `d72370ba851258a537baee9615d36030532ed777` 
 ## CI environment observation — emulator startup (Run #1131)
 
 Run #1131 logs contain transient `adb: device offline` messages during emulator startup, followed by successful test execution on the emulator. The terminal failure was the UI navigation assertion documented above, not an independently established emulator-startup failure. Do not classify the transient startup messages as the root cause.
+
+## Open analytics chart rendering integrity issue — P1, unresolved (2026-12-31)
+
+**Impact:** the Analysis area is a core user-facing feature. Distorted or misleading chart geometry can cause users to misread the direction, spacing or timing of mood/energy/stress observations. Track as a high-priority analytics correctness/UX defect; do not label it a confirmed crash or data-corruption issue.
+
+**Code-level findings on `feature/yandex-music-history`:**
+- `MindsicApp.kt / MarkerOverlayTimelineChart` computes horizontal positions from calendar-day offsets and a date span, while rendering observed values only. The visual continuity rule connects points only when dates are exactly one day apart. This needs explicit tests for sparse dates, single-day ranges and values at both date boundaries.
+- `MindsicApp.kt / Sparkline` maps the observed value range into a fixed 48 dp canvas. Constant-valued series use a fallback span of 1.0, placing all points at the lower edge rather than centering a flat series. The chart also needs bounds tests for one-point segments and narrow/tall layouts.
+- `MindsicApp.kt / DashboardMetricTimeline` uses list indices for the x-axis rather than the supplied dates. This is only correct if the input list is strictly chronological and contains one slot for every calendar day; that invariant is not enforced in the composable itself. Gaps and unsorted input can therefore misrepresent temporal spacing.
+- The three implementations duplicate coordinate normalization and have no shared tested plotting contract. The existing JVM tests for `TimelineGapPolicy` cover segmentation at gaps/non-finite values, but do not verify pixel-coordinate bounds or date-axis geometry.
+
+**Classification:** P1 (high priority), because visual distortion undermines interpretation of core analytics. The exact user-reported visual failure has not yet been reproduced on a physical device or isolated to one chart. The findings above are confirmed by source inspection; they are candidate contributing causes, not a proven single root cause.
+
+**Required resolution evidence:** add focused geometry/series tests for constant values, one point, null/non-finite gaps, sparse and unsorted dates, one-day ranges, and chart bounds; correct the affected rendering without changing the data model or storage architecture; then run the Android UI/instrumentation workflow and inspect screenshots at representative screen sizes. Do not mark resolved on JVM/CI success alone; retain physical/UI visual verification as a separate acceptance check.
+
