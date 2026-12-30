@@ -1,6 +1,6 @@
 # Implementation status — audited scope
 
-Last implementation follow-up: 2026-12-30. Latest CI-verified application/source revision remains `61b37b48ae136aa4945d425c381d24678a953564` until the current analytics UX increment completes exact-SHA CI. The current unverified candidate is `d22c938122250446738e3e0b6ffb94417f1c4a64`; do not treat it as validated until the workflow finishes.
+Last implementation follow-up: 2026-12-30. Latest CI-verified application/source revision remains `61b37b48ae136aa4945d425c381d24678a953564` until the current analytics UX increment completes exact-SHA CI. The current unverified candidate is `0bf36f6be2c290551829d70275d967f8a2c6f157`; do not treat it as validated until the workflow finishes.
 
 ### Analytics UX A-01/A-02 — implemented, CI pending (2026-12-30)
 
