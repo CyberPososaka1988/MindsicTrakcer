@@ -4286,6 +4286,7 @@ private fun buildDiagnosticReport(
             generatedAt = java.time.Instant.now().toString(),
             appVersion = version,
             device = "${Build.MANUFACTURER} ${Build.MODEL}",
+            androidVersion = Build.VERSION.RELEASE,
             androidApi = Build.VERSION.SDK_INT,
             moodEntryCount = moodEntryCount,
             musicEventCount = musicEventCount,
