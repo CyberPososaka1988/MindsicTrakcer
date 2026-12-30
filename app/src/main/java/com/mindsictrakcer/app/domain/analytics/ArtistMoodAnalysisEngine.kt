@@ -7,7 +7,9 @@ import java.time.LocalDate
 data class ArtistMoodMetric(
     val association: AssociationResult,
     val averageWhenRecorded: Double?,
-    val averageWhenNotRecorded: Double?
+    val averageWhenNotRecorded: Double?,
+    val daysWhenRecorded: Int,
+    val daysWhenNotRecorded: Int
 )
 
 data class ArtistMoodInsight(
@@ -61,7 +63,9 @@ object ArtistMoodAnalysisEngine {
     private fun metric(points: List<Pair<Double, Double>>) = ArtistMoodMetric(
         association = StatisticalAnalysis.assess(points),
         averageWhenRecorded = points.filter { it.first == 1.0 }.map { it.second }.averageOrNull(),
-        averageWhenNotRecorded = points.filter { it.first == 0.0 }.map { it.second }.averageOrNull()
+        averageWhenNotRecorded = points.filter { it.first == 0.0 }.map { it.second }.averageOrNull(),
+        daysWhenRecorded = points.count { it.first == 1.0 },
+        daysWhenNotRecorded = points.count { it.first == 0.0 }
     )
 
     private fun List<Double>.averageOrNull(): Double? = if (isEmpty()) null else average()
