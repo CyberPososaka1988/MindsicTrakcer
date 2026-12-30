@@ -1,25 +1,72 @@
 {
   "schema_version": 2,
-  "updated_at": "2026-12-30T18:10:00Z",
+  "updated_at": "2026-12-30T21:44:59Z",
   "branch": "feature/yandex-music-history",
-  "head_sha": "d72370ba851258a537baee9615d36030532ed777",
-  "head_sha_semantics": "Latest application/source revision verified by inspection; documentation-only commits follow it on this branch. Current live PR head is recorded by GitHub and may advance with docs-only commits.",
+  "head_sha": "ad19cfebbed617f0c797287c0b8711b117bc97e9",
+  "head_sha_semantics": "Latest application/source revision inspected and tested. Documentation-only commits follow this SHA; it is not the live branch HEAD after the continuity update.",
   "pull_request": {
     "number": 2,
     "state": "open",
     "draft": true,
     "merged": false,
     "head": "feature/yandex-music-history",
-    "head_sha": "d72370ba851258a537baee9615d36030532ed777",
+    "head_sha": "8b0463530afc8bf52ec83cbbb682968ab41251e0",
     "base": "fix/androidx-api36-aar-metadata",
     "base_sha": "65c8cab523c4db25923a8fbc078281882f33b0ab",
     "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/pull/2",
-    "verified_at": "2026-12-30T12:30:58Z"
+    "verified_at": "2026-12-30T21:44:59Z"
   },
   "ci": {
     "workflow": "MindsicTrakcer Android Build",
     "workflow_file": ".github/workflows/android.yml",
     "latest_verified_runs": [
+      {
+        "run_number": 1151,
+        "run_id": 52844600211,
+        "event": "push",
+        "branch": "feature/yandex-music-history",
+        "head_sha": "ad19cfebbed617f0c797287c0b8711b117bc97e9",
+        "status": "completed",
+        "conclusion": "failure",
+        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52844600211",
+        "failed_job": {
+          "id": 163586808319,
+          "name": "build",
+          "failed_step": "Run backup/restore instrumentation tests (API 26 legacy WAL snapshot)",
+          "test": "com.mindsictrakcer.app.ui.UiNavigationSmokeTest > launchesAndNavigatesPrimaryScreensAndAutomation",
+          "message": "Can't create handler inside thread that has not called Looper.prepare(); ClipboardManager constructed at UiNavigationSmokeTest.kt:54."
+        },
+        "preceding_checks": "AAR metadata, AndroidX/Compose audit, 189 JVM tests, API 36 instrumentation and API 28 instrumentation passed. API 26 had 1 failure among 17 tests. Debug APK assembly and upload were skipped.",
+        "diagnostics_artifact": {
+          "id": 18278254822,
+          "name": "MindsicTrakcer-build-diagnostics",
+          "size_bytes": 138834
+        },
+        "apk_published": false
+      },
+      {
+        "run_number": 1152,
+        "run_id": 52844606708,
+        "event": "pull_request",
+        "branch": "feature/yandex-music-history",
+        "head_sha": "ad19cfebbed617f0c797287c0b8711b117bc97e9",
+        "status": "completed",
+        "conclusion": "failure",
+        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52844606708",
+        "failed_job": {
+          "name": "build",
+          "failed_step": "Run backup/restore instrumentation tests (API 26 legacy WAL snapshot)",
+          "test": "com.mindsictrakcer.app.ui.UiNavigationSmokeTest > launchesAndNavigatesPrimaryScreensAndAutomation",
+          "message": "Same ClipboardManager/Looper failure at UiNavigationSmokeTest.kt:54."
+        },
+        "preceding_checks": "AAR metadata, AndroidX/Compose audit, 189 JVM tests, API 36 instrumentation and API 28 instrumentation passed. API 26 had 1 failure among 17 tests. Debug APK assembly and upload were skipped.",
+        "diagnostics_artifact": {
+          "id": 18280032287,
+          "name": "MindsicTrakcer-build-diagnostics",
+          "size_bytes": 138682
+        },
+        "apk_published": false
+      },
       {
         "run_number": 1132,
         "run_id": 52750426055,
@@ -405,11 +452,11 @@
     "verified_steps_run_id": 52699701597,
     "current_candidate_status": "failure",
     "latest_failed_run": {
-      "run_number": 1132,
-      "run_id": 52750426055,
-      "sha": "d72370ba851258a537baee9615d36030532ed777",
-      "job_id": 163265710334,
-      "reason": "UI navigation smoke test cannot locate the Settings list item 'Версия и диагностика'; source text exists in current Settings implementation. Likely accessibility/scroll/viewport interaction remains to diagnose; root cause not yet proven."
+      "run_number": 1151,
+      "run_id": 52844600211,
+      "sha": "ad19cfebbed617f0c797287c0b8711b117bc97e9",
+      "job_id": 163586808319,
+      "reason": "API 26 UiNavigationSmokeTest fails while retrieving ClipboardManager on the instrumentation thread without a Looper (UiNavigationSmokeTest.kt:54). This is outside the A-01/A-02/A-03 code scope; Debug APK step is skipped."
     }
   },
   "last_verified_build": {
@@ -449,7 +496,7 @@
     "android_build_tools": "36.0.0",
     "gradle_wrapper_present": false
   },
-  "next_step": "Verify exact-SHA push Run #1127 and PR Run #1130 through terminal status, inspect instrumentation tests and APK artifacts, then continue with the next safe data-integrity priority. Do not merge PR #2 or modify main.",
+  "next_step": "Request explicit approval to make one test-only compatibility correction in app/src/androidTest/java/com/mindsictrakcer/app/ui/UiNavigationSmokeTest.kt: access ClipboardManager inside instrumentation.runOnMainSync. After approval, change only that test, rerun exact-SHA push/PR CI, verify Debug APK artifact bytes/type/size/SHA-256, and provide the APK. Without approval, do not modify this out-of-scope file.",
   "blockers": [
     "Physical device validation on TECNO CAMON 30 / TECNO CL6 with Android 16 is not verified.",
     "The independent app-data sandbox test runs on one Android runtime; physical two-device restore is not verified.",
@@ -465,7 +512,7 @@
     "R-06: password-encrypted backup or any backup-format/security-boundary change requires explicit approval and compatibility design.",
     "Process note: main contains one accidental docs-only audit-plan update and its corrective revert; the file content is restored, but main history changed. Do not make further main changes without authorization."
   ],
-  "scope_note": "Active work remains on feature/yandex-music-history. Live main is 07baeb50c4d02fd3046b55863b016ed5b7e222f1; its audit-plan content has been restored byte-for-byte to the pre-update blob, but main history contains one accidental docs-only commit and its corrective revert. No application code, schema, release, merge or force-push touched main. Current application/source SHA is 61b37b48ae136aa4945d425c381d24678a953564; documentation-only commits bring the feature branch head to 3cc1f0c89fb4b74a0556b05354c94b650896e8c4. Branch comparison: 72 ahead / 47 behind main; merge base 0c80228dab699d64f0b549c7adf37e6f92f1de31. PR #2 remains Open + Draft against fix/androidx-api36-aar-metadata.",
+  "scope_note": "Active work limited to A-01/A-02/A-03. Application changes are on feature/yandex-music-history; PR #2 remains open draft and main is untouched. A-01/A-02/A-03 are implemented and 189 JVM tests pass, but APK delivery is blocked by a pre-existing API26 instrumentation test harness defect outside the authorized scope.",
   "latest_ci_build": {
     "variant": "debug",
     "repository_sha": "edbe4b8a3d805cd5412f3e97900867b18c96f4d0",
@@ -482,8 +529,8 @@
     "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52699701597",
     "note": "Artifact metadata and successful required steps verified; APK bytes were not downloaded in this documentation task. Earlier published beta links remain in ci.latest_verified_runs."
   },
-  "application_source_sha": "0bf36f6be2c290551829d70275d967f8a2c6f157",
-  "candidate_application_source_sha": "0bf36f6be2c290551829d70275d967f8a2c6f157",
+  "application_source_sha": "ad19cfebbed617f0c797287c0b8711b117bc97e9",
+  "candidate_application_source_sha": "ad19cfebbed617f0c797287c0b8711b117bc97e9",
   "pending_ci_runs": [],
   "ui_integration": {
     "branch": "feature/full-ui-ux-redesign",
@@ -600,8 +647,8 @@
   },
   "execution_handoff": {
     "protocol_version": "1.5.0",
-    "task_status": "in_progress",
-    "current_stage": "documentation_state_refresh_complete_pending",
+    "task_status": "authorization_required",
+    "current_stage": "A-01/A-02/A-03 implemented; exact-SHA JVM/API36/API28 checks pass; APK blocked by API26 UiNavigationSmokeTest ClipboardManager Looper failure.",
     "completed_criteria": [
       "Added SAF directory picker in the existing Mind Tracker import screen.",
       "Persisted the user-granted read URI and tracked successfully processed file fingerprints in DataStore.",
@@ -642,17 +689,22 @@
       "A-02: explained day-level comparison, lag 0 and positive-lag direction, matched-day/source-day counts, and missing/undated event handling.",
       "Added unit tests for positive/negative/zero/near-zero/unavailable/non-finite interpretation and event/day/group sample counts.",
       "Updated docs/IMPLEMENTATION_STATUS.md with implementation and p-value verification evidence.",
-      "Reconciled state snapshot with live PR #2 head d72370ba851258a537baee9615d36030532ed777, live PR state and Run #1131/#1132 logs."
+      "Reconciled state snapshot with live PR #2 head d72370ba851258a537baee9615d36030532ed777, live PR state and Run #1131/#1132 logs.",
+      "A-03 now exposes Pearson/Spearman at n>=2 while retaining INSUFFICIENT evidence warning through n=7; coefficients remain unavailable below n=2 and for zero-variance inputs.",
+      "Added cross-domain regression tests for n=2 and n=7 with available coefficients and insufficient-evidence status.",
+      "Added artist-mood regression test for n=2 with available preliminary coefficients.",
+      "Exact-SHA Run #1151 and Run #1152 on ad19cfebbed617f0c797287c0b8711b117bc97e9 passed 189 JVM tests, API36 instrumentation and API28 instrumentation."
     ],
-    "pending_action": "Diagnose UiNavigationSmokeTest on the current PR head: Settings uses a LazyColumn and the 'Версия и диагностика' item is in the lower 'Данные и помощь' section. Determine whether the item is outside the viewport and not brought into view by clickText/awaitText, or whether accessibility semantics differ. Make a minimal test/UI change only after reproducing the cause; rerun exact-SHA CI.",
+    "pending_action": "Obtain explicit user approval to modify only app/src/androidTest/java/com/mindsictrakcer/app/ui/UiNavigationSmokeTest.kt so ClipboardManager access is executed inside instrumentation.runOnMainSync. This file is outside the user-authorized A-01/A-02/A-03 scope. Then rerun exact-SHA CI and deliver the Debug APK.",
     "pending_ci_runs": [],
     "approval_required": [
       "Any merge/close/reopen action on PR #2 or PR #10",
       "Changes to Room schema/migrations, backup format, CSV identity or other persistent data contracts",
-      "Changes to main or rollback of already-pushed main commits"
+      "Changes to main or rollback of already-pushed main commits",
+      "Modify app/src/androidTest/java/com/mindsictrakcer/app/ui/UiNavigationSmokeTest.kt solely to initialize/read ClipboardManager on the main thread; this is outside A-01/A-02/A-03 scope."
     ],
-    "stop_reason": "Documentation refresh committed; application fix intentionally not started in this documentation-only work unit.",
-    "last_report": "docs/agent_runs/stop_2026-12-30T12-30-26Z.json",
+    "stop_reason": "AUTHORIZATION_REQUIRED: only remaining path to the requested APK requires a minimal edit to an unrelated existing instrumentation test file explicitly outside the authorized A-01/A-02/A-03 scope.",
+    "last_report": "docs/agent_runs/stop_2026-12-30T21-44-59Z.json",
     "last_documentation_update": {
       "protocol_version": "1.5.0",
       "scope": "Agent rules, continuity protocol and audit template; product requirements and application code unchanged.",
@@ -670,7 +722,7 @@
       "merged": false,
       "head": "feature/yandex-music-history",
       "base": "fix/androidx-api36-aar-metadata",
-      "head_sha": "73abcf672af8e86e9b8a633354ba7a7b76e74162",
+      "head_sha": "8b0463530afc8bf52ec83cbbb682968ab41251e0",
       "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/pull/2"
     },
     {
@@ -736,8 +788,8 @@
       "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/pull/10"
     }
   ],
-  "snapshot_parent_sha": "73abcf672af8e86e9b8a633354ba7a7b76e74162",
-  "last_report": "docs/agent_runs/stop_2026-12-30T12-30-26Z.json",
+  "snapshot_parent_sha": "8b0463530afc8bf52ec83cbbb682968ab41251e0",
+  "last_report": "docs/agent_runs/stop_2026-12-30T21-44-59Z.json",
   "branches": {
     "default_branch": "main",
     "refs": [
@@ -759,7 +811,7 @@
       },
       {
         "name": "feature/yandex-music-history",
-        "head_sha": "73abcf672af8e86e9b8a633354ba7a7b76e74162"
+        "head_sha": "8b0463530afc8bf52ec83cbbb682968ab41251e0"
       }
     ]
   },
@@ -868,7 +920,7 @@
       ]
     }
   },
-  "application_source_sha_semantics": "Latest application-change candidate. Compare to observed HEAD changes only documentation; this application candidate has failed CI.",
+  "application_source_sha_semantics": "Latest application-source candidate for A-01/A-02/A-03. Exact-SHA unit tests, API36 and API28 pass; API26 test harness failure blocks Debug APK.",
   "verified_application_source_sha": "edbe4b8a3d805cd5412f3e97900867b18c96f4d0",
   "repository": {
     "default_branch": "main",
@@ -877,16 +929,10 @@
   },
   "last_documentation_update": {
     "protocol_version": "1.5.0",
-    "scope": "Reconciled state, implementation status, CI failure register, audit history and handoff with live GitHub evidence; application source and main unchanged.",
-    "application_source_sha": "d72370ba851258a537baee9615d36030532ed777",
-    "documentation_commits": [
-      "b199cf0cd5b4dac40b47d496c3fe2848116a0fd4",
-      "0f7a94dd45a9178b9f1b4bafc4753d82e3f630e9",
-      "8118fbf346fddda502e40b9610abc964a1ce3a32",
-      "78a9bb13869f5a23595d35c0ee3100aa488a035c",
-      "a5ca7b8d3100631030fa4c0dfc7b861714ca41e7"
-    ],
-    "validation": "GitHub contents re-read; state JSON parsed; PR #2 remains open draft; main state blob unchanged by this refresh.",
-    "status": "completed"
+    "scope": "Recorded A-01/A-02/A-03 implementation and exact-SHA CI results; documented the API26 test harness blocker and authorization gate. No unrelated application/test file, main, PR state or merge changed.",
+    "observed_parent_sha": "8b0463530afc8bf52ec83cbbb682968ab41251e0",
+    "validation": "State JSON parsed after update; exact source SHA and both terminal CI runs recorded; stop report created.",
+    "status": "completed",
+    "stop_class": "AUTHORIZATION_REQUIRED"
   }
 }
