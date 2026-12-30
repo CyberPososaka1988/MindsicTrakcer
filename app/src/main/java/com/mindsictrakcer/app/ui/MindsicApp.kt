@@ -2046,7 +2046,7 @@ private fun CrossDomainInsightsCard(analysis: CrossDomainAnalysis) {
                             else -> "через ${association.lagDays} дня"
                         }
                         val evidence = when (association.evidenceLevel) {
-                            com.mindsictrakcer.app.domain.analytics.EvidenceLevel.INSUFFICIENT -> "Недостаточно наблюдений для коэффициентов (нужно не менее 8 совпавших дней)."
+                            com.mindsictrakcer.app.domain.analytics.EvidenceLevel.INSUFFICIENT -> "Недостаточно наблюдений для обычной интерпретации (n=${association.sampleSize}; требуется не менее 8 совпавших дней). Коэффициенты предварительные и нестабильные."
                             com.mindsictrakcer.app.domain.analytics.EvidenceLevel.PRELIMINARY -> "Предварительное наблюдение"
                             com.mindsictrakcer.app.domain.analytics.EvidenceLevel.EXPLORATORY -> "Исследовательское наблюдение"
                             com.mindsictrakcer.app.domain.analytics.EvidenceLevel.STABILITY_REVIEW -> "Выборка допускает отдельную проверку устойчивости"
