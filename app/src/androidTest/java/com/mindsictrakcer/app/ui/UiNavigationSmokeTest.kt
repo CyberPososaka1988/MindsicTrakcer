@@ -38,9 +38,9 @@ class UiNavigationSmokeTest {
             clickText("Настройки")
             assertTextVisible("Настройки")
 
-            clickText("Версия и диагностика")
+            clickText("О приложении")
             assertTextVisible("Версия")
-            clickText("Проверить и отправить технический отчёт")
+            clickText("Сообщить об ошибке")
             assertTextVisible("Предпросмотр отчёта")
             assertTextVisible("Скопировать")
             assertTextVisible("Сохранить TXT")
