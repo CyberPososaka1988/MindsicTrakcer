@@ -15,6 +15,8 @@ class ArtistMoodAnalysisEngineTest {
         assertEquals(3, artist.activeDays)
         assertEquals(3, artist.eventCount)
         assertEquals(8, artist.matchedMoodDays)
+        assertEquals(3, artist.mood.daysWhenRecorded)
+        assertEquals(5, artist.mood.daysWhenNotRecorded)
         assertEquals(2.0, artist.mood.averageWhenRecorded!!, 0.0)
         assertEquals(6.0, artist.mood.averageWhenNotRecorded!!, 0.0)
         assertNotNull(artist.mood.association.pearson)
@@ -49,6 +51,8 @@ class ArtistMoodAnalysisEngineTest {
         assertEquals(8, insight.mood.association.sampleSize)
         assertEquals(2, insight.energy.association.sampleSize)
         assertEquals(2, insight.stress.association.sampleSize)
+        assertEquals(1, insight.mood.daysWhenRecorded)
+        assertEquals(7, insight.mood.daysWhenNotRecorded)
     }
 
     @Test fun ignoresUndatedEvents() {
