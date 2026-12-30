@@ -7,7 +7,7 @@ class AssociationInterpretationTest {
     @Test
     fun describesPositiveDirectionWithoutClaimingCausalityOrStrength() {
         assertEquals(
-            "Большее число музыкальных событий наблюдается вместе с более высоким значением показателя.",
+            "Большее число музыкальных событий: положительное направление — более высоким значениям показателя.",
             describeAssociationDirection(0.42, "Большее число музыкальных событий")
         )
     }
@@ -15,7 +15,7 @@ class AssociationInterpretationTest {
     @Test
     fun describesNegativeDirectionNeutrally() {
         assertEquals(
-            "Дни с записью исполнителя наблюдается вместе с более низким значением показателя.",
+            "Дни с записью исполнителя: отрицательное направление — более низким значениям показателя.",
             describeAssociationDirection(-0.2, "Дни с записью исполнителя")
         )
     }
