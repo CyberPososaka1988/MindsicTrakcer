@@ -4,6 +4,7 @@ data class DiagnosticReportInput(
     val generatedAt: String,
     val appVersion: String,
     val device: String,
+    val androidVersion: String,
     val androidApi: Int,
     val moodEntryCount: Int,
     val musicEventCount: Int,
@@ -55,7 +56,7 @@ object DiagnosticReportBuilder {
         appendLine("Время: ${input.generatedAt}")
         appendLine("Версия приложения: ${input.appVersion}")
         appendLine("Устройство: ${input.device}")
-        appendLine("Android API: ${input.androidApi}")
+        appendLine("Версия Android: ${input.androidVersion} (API ${input.androidApi})")
         appendLine("Количество локальных эмоциональных записей: ${input.moodEntryCount}")
         appendLine("Количество импортированных музыкальных событий: ${input.musicEventCount}")
         appendLine("Последняя синхронизация: ${input.latestSyncStatus ?: "нет данных"}")
