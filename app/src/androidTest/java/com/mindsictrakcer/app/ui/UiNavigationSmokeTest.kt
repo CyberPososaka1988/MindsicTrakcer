@@ -38,6 +38,8 @@ class UiNavigationSmokeTest {
             clickText("Настройки")
             assertTextVisible("Настройки")
 
+            clickText("Версия и диагностика")
+            assertTextVisible("Версия")
             clickText("Проверить и отправить технический отчёт")
             assertTextVisible("Предпросмотр отчёта")
             assertTextVisible("Скопировать")
@@ -49,6 +51,8 @@ class UiNavigationSmokeTest {
                 "В буфере должен находиться полный технический отчёт",
                 clipboard.primaryClip?.getItemAt(0)?.text?.contains("MINDSIC-DIAGNOSTIC") == true
             )
+            clickText("Назад")
+            assertTextVisible("Версия")
             clickText("Назад")
             assertTextVisible("Настройки")
 
