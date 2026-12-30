@@ -405,7 +405,7 @@ private fun ArtistMetricLine(label: String, metric: com.mindsictrakcer.app.domai
         Text(label, fontWeight = FontWeight.Medium, fontSize = 12.sp)
         Text(comparison, fontSize = 11.sp)
         Text(
-            "Среднее: с записью ${present?.let { String.format(Locale.US, "%.1f", it) } ?: "—"} · без записи ${absent?.let { String.format(Locale.US, "%.1f", it) } ?: "—"}",
+            "Среднее: с записью ${present?.let { String.format(Locale.US, "%.1f", it) } ?: "—"} (${metric.daysWhenRecorded} дн.) · без записи ${absent?.let { String.format(Locale.US, "%.1f", it) } ?: "—"} (${metric.daysWhenNotRecorded} дн.)",
             fontSize = 10.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
