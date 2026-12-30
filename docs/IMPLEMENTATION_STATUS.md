@@ -33,7 +33,7 @@ Last implementation follow-up: 2026-12-29. Latest CI-verified application/source
 - Code/test commits: `3eab85ef900aa7ee42ed4a085ea36f620f2fd854`, `abc66843b3dd3d3fed7bf0d24176bda00541cc96`, `613c2666fb422e66a70d0ca86f98c32feee0500d` (final test expectation correction).
 - Exact-SHA validation: push Run #1032 (`52593784066`) succeeded on `613c2666fb422e66a70d0ca86f98c32feee0500d`: 164 JVM tests (0 failures/ignored), 16 Android instrumentation tests (0 failures/errors/skips), API 36 Room migration, API 28/26 backup/restore, Debug APK assembly/upload and beta publication all succeeded. The APK is 21,196,276 bytes, SHA-256 `de3ff35d220c8c6ae65434048fa40954f1a7cbe47335bfe759ffee0ed4f1f7d9`.
 
-### Analytics: показывать предварительную корреляцию с n≥2 — запланировано
+### A-03 — Предварительная корреляция при n≥2 с предупреждением — запланировано
 
 - Текущий UX скрывает Pearson/Spearman при количестве совпавших дней меньше 8. Поэтому при n=6 пользователь видит только «недостаточно наблюдений», без самого коэффициента.
 - Требование: разрешить расчёт и отображение предварительного коэффициента уже при **n≥2** для тестирования приложения. При n<2 коэффициент остаётся недоступным.
