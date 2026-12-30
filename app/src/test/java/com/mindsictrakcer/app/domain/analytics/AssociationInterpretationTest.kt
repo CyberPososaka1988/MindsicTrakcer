@@ -35,4 +35,19 @@ class AssociationInterpretationTest {
             describeAssociationDirection(null, "Музыка")
         )
     }
+    @Test
+    fun keepsNearZeroValidEstimatesVisibleWithoutStrengthLabels() {
+        assertEquals(
+            "Музыкальная активность: положительное направление — более высоким значениям показателя.",
+            describeAssociationDirection(0.001, "Музыкальная активность")
+        )
+    }
+
+    @Test
+    fun rejectsNonFiniteCoefficientsFromPlainLanguageInterpretation() {
+        val expected = "Направление не оценивается: коэффициент некорректен."
+        assertEquals(expected, describeAssociationDirection(Double.NaN, "Музыка"))
+        assertEquals(expected, describeAssociationDirection(Double.POSITIVE_INFINITY, "Музыка"))
+    }
+
 }
