@@ -1,5 +1,11 @@
 # Implementation status — audited scope
 
+**State refreshed 2026-12-30 against live PR #2.** Current PR head before this documentation-only refresh: `d72370ba851258a537baee9615d36030532ed777`. PR #2 remains Open + Draft against `fix/androidx-api36-aar-metadata`; it is not merged. Latest exact-head PR validation is Run [#1132](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52750426055), which failed in Android API 36 instrumentation: 16/17 tests passed; `UiNavigationSmokeTest.launchesAndNavigatesPrimaryScreensAndAutomation` could not locate the Settings item “Версия и диагностика”. A preceding run [#1131](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52717658415) failed the same test on SHA `73abcf672af8e86e9b8a633354ba7a7b76e74162`. The current source contains the expected Russian label, so this is not established as a stale-string mismatch; scroll/visibility/accessibility interaction remains to be diagnosed. JVM tests passed in both runs. API 28/26 instrumentation and Debug APK assembly/upload were skipped after the API 36 instrumentation failure. No APK is claimed for these runs.
+
+Latest previously successful full validation remains push Run #1057 / PR Run #1058 on application/source SHA `61b37b48ae136aa4945d425c381d24678a953564`: 175 JVM tests and 17 instrumentation tests passed, API 36/28/26 steps passed, Debug APK assembled and push beta asset published. This older success does not validate the current PR head.
+
+# Implementation status — audited scope
+
 Last implementation follow-up: 2026-12-30. Latest CI-verified application/source revision remains `61b37b48ae136aa4945d425c381d24678a953564` until the current analytics UX increment completes exact-SHA CI. The current unverified candidate is `0bf36f6be2c290551829d70275d967f8a2c6f157`; do not treat it as validated until the workflow finishes.
 
 ### Analytics UX A-01/A-02 — implemented, CI pending (2026-12-30)
