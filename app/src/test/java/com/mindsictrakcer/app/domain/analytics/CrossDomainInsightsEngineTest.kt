@@ -29,6 +29,8 @@ class CrossDomainInsightsEngineTest {
         val moodSameDay = result.associations.single { it.metric == "Настроение" && it.lagDays == 0 }
         val moodNextDay = result.associations.single { it.metric == "Настроение" && it.lagDays == 1 }
 
+        assertEquals(55, result.datedMusicEventCount)
+        assertEquals(10, result.datedMusicDays)
         assertEquals(10, moodSameDay.sampleSize)
         assertEquals(10, moodNextDay.sampleSize)
         assertEquals(1.0, moodSameDay.pearson!!, 1e-9)
@@ -58,6 +60,7 @@ class CrossDomainInsightsEngineTest {
             }
         )
 
+        assertEquals(36, result.datedMusicEventCount)
         assertEquals(8, result.datedMusicDays)
         assertEquals(8, association.sampleSize)
         assertEquals(8, association.moodObservedDays)
