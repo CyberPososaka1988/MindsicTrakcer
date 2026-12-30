@@ -103,10 +103,28 @@ class UiNavigationSmokeTest {
             if (root != null) {
                 root.refresh()
                 findTextNode(root, text)?.let { return it }
+                // LazyColumn only exposes currently composed items to the accessibility tree.
+                // Scroll visible scroll containers so off-screen Settings entries can be discovered.
+                if (scrollForward(root)) {
+                    waitForIdle()
+                    continue
+                }
             }
             SystemClock.sleep(200)
         } while (SystemClock.uptimeMillis() < deadline)
         return null
+    }
+
+    private fun scrollForward(node: AccessibilityNodeInfo): Boolean {
+        if (node.isScrollable &&
+            node.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD)
+        ) return true
+
+        for (index in 0 until node.childCount) {
+            val child = node.getChild(index) ?: continue
+            if (scrollForward(child)) return true
+        }
+        return false
     }
 
     private fun findTextNode(
