@@ -4751,7 +4751,7 @@ internal fun ToolScreen(
         Page.DIAGNOSTIC -> Feed {
             item { Panel {
                 Subhead("Что произошло?")
-                Hint("Не вставляйте токен и личные записи. Перед копированием, сохранением и отправкой секреты и контактные данные маскируются.")
+                Hint("Не вставляйте токены, личные записи, названия треков, исполнителей или содержимое CSV. Секреты и контактные данные маскируются.")
                 OutlinedTextField(errorDescription, { errorDescription = it }, Modifier.fillMaxWidth(),
                     minLines = 4, label = { Text("Описание проблемы") })
             } }
