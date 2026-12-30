@@ -17,7 +17,6 @@ class DiagnosticReportBuilderTest {
                 musicEventCount = 34,
                 latestSyncStatus = "FAILED",
                 latestSyncSource = "YANDEX",
-                latestSyncMessage = "Authorization: Bearer abcdefghijklmnop",
                 latestImportStatus = "COMPLETED",
                 latestImportInserted = 4,
                 latestImportDuplicates = 2,
@@ -30,8 +29,8 @@ class DiagnosticReportBuilderTest {
         assertTrue(report.contains("Источник последней синхронизации: YANDEX"))
         assertTrue(report.contains("Последний импорт CSV: COMPLETED · добавлено 4 · дубликатов 2 · пропущено 1"))
         assertTrue(report.contains("История исключений и stack trace: локальный журнал не ведётся"))
+        assertTrue(report.contains("Подробности ответа синхронизации не включены"))
         assertTrue(report.contains("Ошибки фоновых задач: отдельный локальный журнал не ведётся"))
-        assertFalse(report.contains("abcdefghijklmnop"))
         assertFalse(report.contains("super-secret-value"))
         assertFalse(report.contains("me@example.com"))
         assertFalse(report.contains("+1 212 555 0199"))
