@@ -12,6 +12,7 @@ class DiagnosticReportBuilderTest {
                 generatedAt = "2026-12-30T10:00:00Z",
                 appVersion = "0.1.0",
                 device = "Test Device",
+                androidVersion = "16",
                 androidApi = 36,
                 moodEntryCount = 12,
                 musicEventCount = 34,
@@ -25,6 +26,7 @@ class DiagnosticReportBuilderTest {
             )
         )
 
+        assertTrue(report.contains("Версия Android: 16 (API 36)"))
         assertTrue(report.contains("Последняя синхронизация: FAILED"))
         assertTrue(report.contains("Источник последней синхронизации: YANDEX"))
         assertTrue(report.contains("Последний импорт CSV: COMPLETED · добавлено 4 · дубликатов 2 · пропущено 1"))
@@ -61,6 +63,7 @@ class DiagnosticReportBuilderTest {
                 generatedAt = "now",
                 appVersion = "test",
                 device = "test",
+                androidVersion = "16",
                 androidApi = 36,
                 moodEntryCount = 0,
                 musicEventCount = 0,
