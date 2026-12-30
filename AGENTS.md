@@ -69,3 +69,45 @@ Autonomy applies only while the agent has an active execution opportunity and th
 - Before ending any work turn, create `docs/agent_runs/stop_<UTC-ISO>.json` from `docs/agent_runs/REPORT_TEMPLATE.json` and update `docs/state.json` with its exact path in `last_report`. If either write is not complete, the turn must not be treated as finished; preserve the blocker and continue when tools are available.
 - Do not paste the stop report into chat. The only chat line identifying it is: `Stop report: docs/agent_runs/stop_<...>.json`.
 - Documentation rules cannot create a background runner. Do not claim autonomous execution after the active session or its tools have ended.
+
+
+## Mandatory branch identity and integration evidence gate
+
+This section is mandatory for every agent status report, audit, merge plan, UI task, and branch-cleanup decision. It overrides any weaker inference elsewhere in this document.
+
+### Keep repository objects separate
+
+Never conflate:
+- the UI/prototype/reference branch (a source of UI work or a historical reference);
+- the branch or PR carrying functional application work (including PR #2);
+- `main`, which is the integration target and must be evaluated from its own current HEAD.
+
+An open PR, a divergent feature branch, or an old UI branch still existing on GitHub is not evidence that UI integration is incomplete. In particular, the state of PR #2 must never be used as a proxy for the state of UI integration.
+
+### Required evidence before making an integration claim
+
+Before saying that UI work is pending, incomplete, needs merging, or is blocking release, establish all of the following from live GitHub data:
+1. Identify the exact branch names and current HEAD SHAs for the UI/reference branch, the relevant functional branch, and `main`.
+2. Identify the exact PR (if any) that carried the UI integration, including its head, base, merged state, merge timestamp, and merge commit SHA.
+3. Verify that the merge commit is reachable from the current target branch, or provide equally direct commit/tree evidence that the intended UI changes are present in current `main`.
+4. If a UI test failed, identify the exact SHA and branch tested. A failure on a feature/reference branch is not a failure of current `main`; do not generalize it.
+5. If any required evidence is unavailable, report the UI integration state as **unverified**, not incomplete, and do not propose repeating the integration.
+
+### Completed integration versus branch cleanup
+
+Treat these as separate lifecycle states:
+- **Integration:** the intended changes are present in the target branch and the merge is verified.
+- **Cleanup:** an obsolete source branch may be deleted after confirming its exact name, merged ancestry, absence of unique unmerged work, and that it is not a protected or intentionally preserved reference.
+
+The continued existence of a merged UI branch is a cleanup item, not an unfinished integration. Never revive, re-merge, cherry-pick, or re-audit already integrated UI work merely because its source branch remains visible. Do not delete a branch until the exact branch and safety conditions are verified and the user has authorized the destructive operation.
+
+### Mandatory report format
+
+For any report that mentions UI or branch integration, state these separately:
+- UI integration: **verified complete / verified incomplete / unverified**, with the exact evidence and target SHA.
+- UI source branch: **active / preserved reference / merged and obsolete / unknown**.
+- Functional branch and PR: exact name/number and independent status.
+- `main`: exact HEAD SHA and whether the UI evidence applies to that SHA.
+- Branch cleanup: **not needed / pending safe deletion / blocked**, separately from integration.
+
+Do not use vague phrases such as "UI is still pending" without naming the exact missing change and showing evidence from current `main`. Do not make the user repeat a previously confirmed integration history; retrieve and verify it from GitHub.
