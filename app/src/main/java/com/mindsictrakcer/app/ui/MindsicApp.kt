@@ -4291,7 +4291,6 @@ private fun buildDiagnosticReport(
             musicEventCount = musicEventCount,
             latestSyncStatus = latestSync?.status,
             latestSyncSource = latestSync?.source,
-            latestSyncMessage = latestSync?.message,
             latestImportStatus = latestImport?.status,
             latestImportInserted = latestImport?.insertedRows,
             latestImportDuplicates = latestImport?.duplicateRows,
