@@ -38,6 +38,20 @@ class UiNavigationSmokeTest {
             clickText("Настройки")
             assertTextVisible("Настройки")
 
+            clickText("Проверить и отправить технический отчёт")
+            assertTextVisible("Предпросмотр отчёта")
+            assertTextVisible("Скопировать")
+            assertTextVisible("Сохранить TXT")
+            clickText("Скопировать")
+            val clipboard = instrumentation.targetContext
+                .getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+            assertTrue(
+                "В буфере должен находиться полный технический отчёт",
+                clipboard.primaryClip?.getItemAt(0)?.text?.contains("MINDSIC-DIAGNOSTIC") == true
+            )
+            clickText("Назад")
+            assertTextVisible("Настройки")
+
             clickText("Проверки и уведомления")
             assertTextVisible("Расписание")
             assertTextVisible("Проверка правил")
