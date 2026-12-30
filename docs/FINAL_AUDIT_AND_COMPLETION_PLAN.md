@@ -352,3 +352,65 @@
 - Exact-SHA verification on application/source SHA 61b37b48ae136aa4945d425c381d24678a953564: Push Run #1057 and PR Run #1058 succeeded. Both passed 175 JVM tests, 17 Android instrumentation tests, API 36 migration and API 28/26 backup/restore. Push published the Debug beta APK.
 - No Room schema/migration, CSV source identity, archive identity, backup format, Yandex deduplication, security boundary or dependency changed.
 - Still approval-gated: R-05 Room/WorkManager restore maintenance barrier; R-01 stable CSV source-identity migration; R-06 backup encryption/format changes. Do not implement these by inference. Yandex archive field coverage still requires a real anonymized archive fixture.
+
+
+## 2026-12-30 — Analytics UX and statistical reliability follow-up
+
+**Scope:** improve user-facing interpretation and statistical reliability of correlation/cross-domain analysis, and make day-lag analysis understandable. This is a product/analytics task, not a claim that the current implementation is defective. Revalidate current code and tests before changing anything.
+
+### A-01 — Human-readable correlation insights and evidence display
+
+**User-facing goal:** replace raw-first coefficient rows with concise, neutral interpretations while retaining underlying statistics. Example presentation (only when supported by actual computed data):
+
+- Artist / predictor name.
+- Headline such as **«Возможная связь со снижением стресса»**.
+- Evidence note such as **«Предварительное наблюдение · 9 разных дней с прослушиванием»**.
+- Separate metric rows:
+  - Mood — **«Без заметной связи»**, then r = −0.02.
+  - Energy — **«Без заметной связи»**, then r = +0.01.
+  - Stress — **«Наблюдается обратная связь»**, then r = −0.29.
+- If a group comparison is genuinely computed, show its exact basis separately, e.g. mean stress on listening days versus non-listening days. Never infer or fabricate the illustrative values 1.1 and 3.2.
+- A persistent limitation note: **«Гипотеза, не доказанный эффект»** / association is not causation.
+
+**Required data and UX rules:**
+1. Show the plain-language interpretation first and the coefficient beneath it; do not make users decode r before understanding the result.
+2. Do not hide weak or near-zero correlations merely because their magnitude is small. Render a clear neutral result such as «Без заметной связи» when the estimate is valid to display. Keep insufficient-sample and invalid-data safeguards: a weak estimate is not the same as an adequately supported estimate.
+3. Distinguish **number of listening events** from **number of distinct calendar days**. Show matched days / eligible days and number of events separately. Never imply that 198 events are 198 independent daily observations.
+4. Explain the sample unit for every statistic. If correlation is calculated over daily aggregates, the effective observational unit is the matched day, not the individual event.
+5. Show uncertainty and evidence depth. Add confidence intervals where statistical assumptions and method are justified; label the method and confidence level. Avoid confident wording for small samples.
+6. Verify p-value calculation and display end-to-end. A p-value is a probability in [0, 1] and cannot be negative. Values such as p = −0.02 or p = −0.28 are invalid and must not be relabelled or cosmetically formatted. Trace the source field, formula, sign/rounding/formatting and UI binding. If no valid inferential p-value is implemented, omit it and state that inference is unavailable.
+7. Before adding p-values or confidence intervals, account for data structure: daily time series can be autocorrelated; Pearson/Spearman assumptions, ties, missing days, lag selection and multiple comparisons matter. Do not use a naive independent-observations test without justification. Assess a suitable approach (e.g. a justified block/permutation or bootstrap procedure) and document limitations. Existing Benjamini–Hochberg utility must be checked for correct family definition and actual use before claiming multiplicity control.
+8. Keep weak associations visible, but separate effect estimate, uncertainty, sample adequacy and evidence label. Do not turn a threshold into a claim of statistical significance or causality.
+
+**Acceptance evidence:** unit tests for positive/negative/zero/near-zero correlations, p-value bounds and invalid values, confidence-interval edge cases, low and sparse samples, missing days, repeated events within a day, distinct-day/event counters, lagged comparisons and multiple-testing correction; UI tests or equivalent evidence for interpretation labels and sample disclosure; exact-SHA CI. No numerical output is to be presented as inferentially valid until its calculation is verified.
+
+### A-02 — Make cross-domain day-lag analysis understandable
+
+**User-facing goal:** explain in ordinary language what is compared, how days are aligned, and what a lag result means.
+
+The screen should make clear:
+- which two domains/metrics are compared (for example, music activity and stress);
+- what one observation represents (calendar-day aggregate);
+- what lag 0, 1, 2, 3 means;
+- the direction convention (positive lag means music precedes the measured mood/stress day, if that remains the implementation's verified convention);
+- how many matched days and source days contribute at each lag;
+- what missing/undated days do (they are not silently treated as zero);
+- that day-level data cannot establish within-day event order or sub-day delay;
+- that an observed association is not proof that one domain caused the other.
+
+Replace unexplained technical labels with a short explanatory sentence, a simple timeline/example and a clearly labelled result. Preserve access to technical details (lag, r, sample size, coverage and method) in secondary text/details rather than removing them.
+
+**Acceptance evidence:** tests for lag direction and day alignment (including boundary/missing/undated cases); UI review showing that a user can correctly explain the two compared domains, lag direction and sample basis; exact-SHA CI. Do not claim a precise delay in hours/minutes when source data has day-only precision.
+
+### Implementation guidance for the agent
+
+1. Start read-only: inspect current Analytics UI, CrossDomainInsightsEngine, ArtistMoodAnalysisEngine, statistical utilities, callers, tests and current IMPLEMENTATION_STATUS.md. Identify exact calculation and rendering paths before proposing code changes.
+2. Produce a short evidence-based implementation design first: current behaviour, concrete gaps, affected files, data contract, statistical method, edge cases, tests and migration impact (if any).
+3. Do not invent statistical semantics from UI labels. Trace each displayed value to its source and formula. In particular, investigate the reported negative p-values as a defect candidate; do not assume the backend actually computes p-values until verified.
+4. Preserve existing raw data and daily aggregation semantics. Do not reinterpret missing days as zero, and do not count events as independent days.
+5. Avoid adding statistical inference merely to make the UI look more scientific. If sample/assumptions do not support inference, show descriptive association with explicit limitations.
+6. Keep the first implementation focused: readable interpretation + event/day sample disclosure + understandable lag explanation. Add inferential statistics only with a justified method and tests.
+7. Do not weaken existing sample guards or hide low/near-zero correlations. Do not use causal language.
+8. After a separately authorized implementation, require regression tests, UI verification, exact-SHA CI and updated evidence in IMPLEMENTATION_STATUS.md. This plan entry itself is not an implementation authorization.
+
+**Priority:** P1 for invalid statistical output or misleading interpretation if confirmed by code; otherwise P2 for UX and analytics improvement. Reclassify only after source-level audit. This addition does not assert that illustrative numbers in the user request match current app output.
