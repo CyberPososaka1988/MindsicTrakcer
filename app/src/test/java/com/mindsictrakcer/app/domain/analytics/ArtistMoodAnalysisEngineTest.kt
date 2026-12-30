@@ -22,6 +22,21 @@ class ArtistMoodAnalysisEngineTest {
         assertNotNull(artist.mood.association.pearson)
     }
 
+    @Test fun showsPreliminaryAssociationAtTwoMatchedMoodDays() {
+        val moods = listOf(
+            mood("m1", "2026-12-01", 1.0),
+            mood("m2", "2026-12-02", 2.0)
+        )
+        val events = listOf(event("e1", "2026-12-01", "Artist A"))
+
+        val artist = ArtistMoodAnalysisEngine.analyze(events, moods).single()
+
+        assertEquals(2, artist.mood.association.sampleSize)
+        assertEquals(EvidenceLevel.INSUFFICIENT, artist.mood.association.evidenceLevel)
+        assertEquals(-1.0, artist.mood.association.pearson!!, 1e-9)
+        assertEquals(-1.0, artist.mood.association.spearman!!, 1e-9)
+    }
+
     @Test fun doesNotInventAssociationWhenArtistAppearsEveryMoodDay() {
         val moods = (1..3).map { mood("m$it", "2026-12-%02d".format(it), it.toDouble()) }
         val events = (1..3).map { event("e$it", "2026-12-%02d".format(it), "Artist A") }
