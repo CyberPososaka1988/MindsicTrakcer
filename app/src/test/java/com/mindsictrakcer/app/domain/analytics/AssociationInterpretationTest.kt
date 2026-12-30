@@ -38,7 +38,7 @@ class AssociationInterpretationTest {
     @Test
     fun keepsNearZeroValidEstimatesVisibleWithoutStrengthLabels() {
         assertEquals(
-            "Музыкальная активность: положительное направление — более высоким значениям показателя.",
+            "Коэффициент близок к нулю: заметное линейное направление не выражено.",
             describeAssociationDirection(0.001, "Музыкальная активность")
         )
     }
