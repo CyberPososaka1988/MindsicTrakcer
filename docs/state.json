@@ -10,7 +10,7 @@
     "draft": true,
     "merged": false,
     "head": "feature/yandex-music-history",
-    "head_sha": "8b0463530afc8bf52ec83cbbb682968ab41251e0",
+    "head_sha": "22bd95ba1248afd195432c8eb86c35c3c6ef0640",
     "base": "fix/androidx-api36-aar-metadata",
     "base_sha": "65c8cab523c4db25923a8fbc078281882f33b0ab",
     "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/pull/2",
@@ -722,7 +722,7 @@
       "merged": false,
       "head": "feature/yandex-music-history",
       "base": "fix/androidx-api36-aar-metadata",
-      "head_sha": "8b0463530afc8bf52ec83cbbb682968ab41251e0",
+      "head_sha": "22bd95ba1248afd195432c8eb86c35c3c6ef0640",
       "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/pull/2"
     },
     {
@@ -788,7 +788,7 @@
       "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/pull/10"
     }
   ],
-  "snapshot_parent_sha": "8b0463530afc8bf52ec83cbbb682968ab41251e0",
+  "snapshot_parent_sha": "22bd95ba1248afd195432c8eb86c35c3c6ef0640",
   "last_report": "docs/agent_runs/stop_2026-12-30T21-44-59Z.json",
   "branches": {
     "default_branch": "main",
@@ -811,7 +811,7 @@
       },
       {
         "name": "feature/yandex-music-history",
-        "head_sha": "8b0463530afc8bf52ec83cbbb682968ab41251e0"
+        "head_sha": "22bd95ba1248afd195432c8eb86c35c3c6ef0640"
       }
     ]
   },
@@ -930,8 +930,8 @@
   "last_documentation_update": {
     "protocol_version": "1.5.0",
     "scope": "Recorded A-01/A-02/A-03 implementation and exact-SHA CI results; documented the API26 test harness blocker and authorization gate. No unrelated application/test file, main, PR state or merge changed.",
-    "observed_parent_sha": "8b0463530afc8bf52ec83cbbb682968ab41251e0",
-    "validation": "State JSON parsed after update; exact source SHA and both terminal CI runs recorded; stop report created.",
+    "observed_parent_sha": "22bd95ba1248afd195432c8eb86c35c3c6ef0640",
+    "validation": "Live GitHub branch and PR #2 reread after report commit; state JSON parses; application source SHA remains ad19cfebbed617f0c797287c0b8711b117bc97e9.",
     "status": "completed",
     "stop_class": "AUTHORIZATION_REQUIRED"
   }
