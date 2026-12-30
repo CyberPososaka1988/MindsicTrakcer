@@ -1,6 +1,6 @@
 # Known failures, cancellations and validation gaps
 
-Last reviewed: 2026-12-28
+Last reviewed: 2026-12-30
 
 This register separates confirmed build failures from cancelled runs, tool/API failures and work that has not yet been validated. It intentionally does not invent stderr excerpts.
 
@@ -122,3 +122,32 @@ PR Run #688 was recorded while source candidate `ab627dcad711c1417393cdc251f3e2a
 - The error was detected immediately. The file was restored byte-for-byte to its pre-update content (blob SHA 58873c6be3d5046f29d02fbb6b4e0e991343c36d) on main by revert commit 07baeb50c4d02fd3046b55863b016ed5b7e222f1. The updated audit follow-up was then committed to feature/yandex-music-history in commit 4e900670a6fe1e6803d4b807d483b6e6a43c0cb2.
 - No application code, Room schema, release artifact, PR merge or force-push touched main. Main history now contains the accidental docs-only commit and its corrective revert; its audit-plan content is restored. Do not describe main's commit history as unchanged, and do not rewrite it without explicit authorization.
 - Process correction: always pass an explicit branch argument to every GitHub contents-API create/update operation, then verify both main and feature refs and the target file blob before proceeding.
+
+
+## Current unresolved UI navigation instrumentation failure — 2026-12-30
+
+| Run | Source SHA | Job | Result |
+|---|---|---|---|
+| [#1131](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52717658415) | `73abcf672af8e86e9b8a633354ba7a7b76e74162` | `163153806646` (`build`) | failure |
+| [#1132](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52750426055) | `d72370ba851258a537baee9615d36030532ed777` | `163265710334` (`build`) | failure |
+
+Both runs failed in the workflow step **Run SQLite migration instrumentation tests (API 36)** while executing `UiNavigationSmokeTest.launchesAndNavigatesPrimaryScreensAndAutomation`. Exact assertion from Run #1132:
+
+```
+java.lang.AssertionError: Не найден доступный элемент: Версия и диагностика
+```
+
+The same assertion is present in Run #1131. The run logs show 16 of 17 instrumentation tests completed without failures before this single failure. AAR metadata verification, AndroidX/Compose dependency audit and JVM unit tests passed. The later API 28/26 instrumentation steps and Debug APK build/upload were skipped because the API 36 instrumentation step failed. Therefore these runs do not provide a new APK artifact or complete validation.
+
+Current source inspection at PR head `d72370ba851258a537baee9615d36030532ed777` confirms:
+- `MindsicApp.kt` Settings screen contains `Jump(Page.ABOUT, "Версия и диагностика")` inside the lower “Данные и помощь” section.
+- `Components.kt` implements `Feed` with a `LazyColumn`.
+- `UiNavigationSmokeTest.kt` searches the accessibility tree for the exact label and attempts to click it without an explicit scroll-to-item operation.
+
+**Classification:** confirmed failing UI instrumentation assertion; root cause not yet established. The text exists in source, so a simple obsolete-label mismatch is not supported by current evidence. A viewport/scroll/accessibility-tree issue is a plausible hypothesis, not yet proven. Do not mark resolved until a targeted test or UI adjustment passes on an exact SHA.
+
+**Next diagnostic:** inspect the actual accessibility hierarchy and scroll position after opening Settings, then determine whether the test must scroll the LazyColumn or whether the target item is not exposed/clickable. Preserve the existing Settings layout and navigation contract. No application-code change is included in this documentation refresh.
+
+## CI environment observation — emulator startup (Run #1131)
+
+Run #1131 logs contain transient `adb: device offline` messages during emulator startup, followed by successful test execution on the emulator. The terminal failure was the UI navigation assertion documented above, not an independently established emulator-startup failure. Do not classify the transient startup messages as the root cause.
