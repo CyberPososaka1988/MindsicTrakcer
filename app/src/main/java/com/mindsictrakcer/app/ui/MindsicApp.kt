@@ -2099,7 +2099,7 @@ private fun CrossDomainInsightsCard(analysis: CrossDomainAnalysis) {
         ) {
             Text("Как музыка соотносится с оценками", fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
             Text(
-                "\${analysis.datedMusicEventCount} музыкальных событий · \${analysis.datedMusicDays} разных дней с музыкой",
+                "${analysis.datedMusicEventCount} музыкальных событий · ${analysis.datedMusicDays} разных дней с музыкой",
                 fontWeight = FontWeight.Medium,
                 fontSize = 12.sp
             )
@@ -2123,12 +2123,12 @@ private fun CrossDomainInsightsCard(analysis: CrossDomainAnalysis) {
                         val lagDescription = when (association.lagDays) {
                             0 -> "Музыка и оценка относятся к одному календарному дню."
                             1 -> "Дата музыки предшествует дате оценки на один календарный день."
-                            else -> "Дата музыки предшествует дате оценки на \${association.lagDays} полных календарных дня."
+                            else -> "Дата музыки предшествует дате оценки на ${association.lagDays} полных календарных дня."
                         }
                         val lagLabel = when (association.lagDays) {
                             0 -> "тот же день"
                             1 -> "оценка на следующий день"
-                            else -> "оценка через \${association.lagDays} дня"
+                            else -> "оценка через ${association.lagDays} дня"
                         }
                         val presentation = presentDailyAssociation(
                             pearson = association.pearson,
@@ -2144,13 +2144,13 @@ private fun CrossDomainInsightsCard(analysis: CrossDomainAnalysis) {
                             Text(presentation.headline, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
                             Text(presentation.explanation, fontSize = 12.sp)
                             Text(
-                                "Совпавших календарных дней: \${association.sampleSize} · дней с музыкой: \${association.datedMusicDays} · дней с оценкой: \${association.moodObservedDays}",
+                                "Совпавших календарных дней: ${association.sampleSize} · дней с музыкой: ${association.datedMusicDays} · дней с оценкой: ${association.moodObservedDays}",
                                 fontSize = 10.sp,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             if (presentation.coefficientsVisible) {
                                 Text(
-                                    "Технические детали: Pearson r = \${association.pearson?.let(::formatNumber) ?: "—"} · Spearman ρ = \${association.spearman?.let(::formatNumber) ?: "—"}",
+                                    "Технические детали: Pearson r = ${association.pearson?.let(::formatNumber) ?: "—"} · Spearman ρ = ${association.spearman?.let(::formatNumber) ?: "—"}",
                                     fontSize = 11.sp,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -4316,13 +4316,13 @@ private fun AssociationRow(
         Text(presentation.headline, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
         Text(presentation.explanation, fontSize = 12.sp)
         Text(
-            "\${result.sampleSize} совпавших календарных дней",
+            "${result.sampleSize} совпавших календарных дней",
             fontSize = 10.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         if (presentation.coefficientsVisible) {
             Text(
-                "Pearson r = \${result.pearson?.let(::formatNumber) ?: "—"} · Spearman ρ = \${result.spearman?.let(::formatNumber) ?: "—"}",
+                "Pearson r = ${result.pearson?.let(::formatNumber) ?: "—"} · Spearman ρ = ${result.spearman?.let(::formatNumber) ?: "—"}",
                 fontSize = 11.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
