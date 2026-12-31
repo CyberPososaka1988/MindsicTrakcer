@@ -13,6 +13,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.Until
 import androidx.room.Room
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
@@ -103,20 +104,17 @@ class CsvFolderScanWorkerInstrumentedTest {
             assertNotNull("The test DocumentsProvider must be installed and exported", registeredProvider)
             clickWhenVisible(device, By.text(Pattern.compile("(?i)(выбрать|изменить) папку экспортов")))
 
-            val providerItem = device.wait(
-                Until.findObject(By.text(CsvFolderTestContentProvider.ROOT_TITLE)),
-                10_000
-            ) ?: run {
+            val providerSelector = By.text(CsvFolderTestContentProvider.ROOT_TITLE)
+            if (!device.wait(Until.hasObject(providerSelector), 2_000)) {
                 clickWhenVisible(device, By.desc("Show roots"))
-                device.wait(
-                    Until.findObject(By.text(CsvFolderTestContentProvider.ROOT_TITLE)),
-                    10_000
-                )
             }
-            assertNotNull("The test DocumentsProvider must appear in Android's system picker", providerItem)
-            providerItem!!.click()
+            assertTrue(
+                "The test DocumentsProvider must appear in Android's system picker",
+                device.wait(Until.hasObject(providerSelector), 10_000)
+            )
+            clickWhenVisible(device, providerSelector)
 
-            val useFolder = findFirstVisible(
+            val useFolderSelector = findFirstVisibleSelector(
                 device,
                 listOf(
                     By.text(Pattern.compile("(?i)use this folder")),
@@ -124,14 +122,13 @@ class CsvFolderScanWorkerInstrumentedTest {
                     By.res("com.android.documentsui", "action_menu_select")
                 )
             )
-            assertNotNull("The system picker must expose its folder-selection action", useFolder)
-            useFolder!!.click()
+            assertNotNull("The system picker must expose its folder-selection action", useFolderSelector)
+            clickWhenVisible(device, useFolderSelector!!)
 
-            val allow = device.wait(
-                Until.findObject(By.text(Pattern.compile("(?i)allow"))),
-                10_000
-            )
-            if (allow != null) allow.click()
+            val allowSelector = By.text(Pattern.compile("(?i)allow"))
+            if (device.wait(Until.hasObject(allowSelector), 10_000)) {
+                clickWhenVisible(device, allowSelector)
+            }
 
             val permissionDeadline = SystemClock.uptimeMillis() + 15_000
             while (SystemClock.uptimeMillis() < permissionDeadline && selectedTreeUri == null) {
@@ -211,16 +208,27 @@ class CsvFolderScanWorkerInstrumentedTest {
     }
 
     private fun clickWhenVisible(device: UiDevice, selector: BySelector) {
-        val target = device.wait(Until.findObject(selector), 15_000)
-        checkNotNull(target) { "UI element not found: $selector" }.click()
+        repeat(4) {
+            val target = device.wait(Until.findObject(selector), 15_000)
+                ?: error("UI element not found: $selector")
+            try {
+                target.click()
+                device.waitForIdle()
+                return
+            } catch (_: StaleObjectException) {
+                device.waitForIdle()
+            }
+        }
+        error("UI element kept becoming stale: $selector")
     }
 
-    private fun findFirstVisible(device: UiDevice, selectors: List<BySelector>): androidx.test.uiautomator.UiObject2? {
-        for (selector in selectors) {
-            val target = device.wait(Until.findObject(selector), 2_000)
-            if (target != null) return target
+    private fun findFirstVisibleSelector(
+        device: UiDevice,
+        selectors: List<BySelector>
+    ): BySelector? {
+        return selectors.firstOrNull { selector ->
+            device.wait(Until.hasObject(selector), 2_000)
         }
-        return null
     }
 
     private fun isolatedEnvironment(): TestEnvironment {
