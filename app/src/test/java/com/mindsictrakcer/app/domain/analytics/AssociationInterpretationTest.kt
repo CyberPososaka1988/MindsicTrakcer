@@ -157,4 +157,14 @@ class AssociationInterpretationTest {
         }
     }
 
+
+    @Test
+    fun usesMetricSpecificHumanLanguageForInverseAssociation() {
+        val presentation = presentDailyAssociation(-0.29, 20, "стресс")
+        assertEquals(
+            "В дни с более высокой музыкальной активностью средняя оценка стресса в этой выборке чаще была ниже.",
+            presentation.explanation
+        )
+    }
+
 }
