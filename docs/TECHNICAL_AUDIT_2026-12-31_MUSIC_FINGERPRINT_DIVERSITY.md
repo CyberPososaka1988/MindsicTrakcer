@@ -1,7 +1,7 @@
 # Music fingerprint and diversity — technical follow-up
 
 Date: 2026-12-31  
-Application/source SHA: `3bce64358f26cec6110757628050bc18271653aa`  
+Application/source SHA: `d41d0f92e4b71671008b6a27106cf152a0d8cf8c`  
 Branch: `feature/music-fingerprint-diversity-2026-12-31`  
 PR: [#18](https://github.com/CyberPososaka1988/MindsicTrakcer/pull/18), open and unmerged
 
@@ -12,7 +12,7 @@ This increment advances the music fingerprint and diversity requirements in the 
 ## Calculations
 
 - Only rows with a parseable `occurredDate` participate. Undated events are not assigned to a guessed date or period.
-- Genre groups are trimmed and grouped case-insensitively. The denominator is every dated event, not only events with known genre. Null/blank genre is counted and displayed separately; genre is never inferred from artist or track metadata.
+- Genre groups are trimmed and grouped case-insensitively. The denominator is every dated event, not only events with known genre. Null/blank genre is counted and displayed separately. The UI also lists the five most frequent tracks and artists whose events have unknown genre (with a remainder count); genre is never inferred from artist or track metadata.
 - The UI displays the eight most frequent known genres and aggregates any remaining known genres into a visible remainder.
 - Track identity uses a nonblank source track ID. If unavailable, the engine falls back to the exact trimmed title/artist pair; a completely blank pair falls back to the row ID so unrelated unknown rows are not collapsed.
 - Artist credits follow the existing comma-separated representation used by MusicEraEngine. Each distinct artist credit in one event contributes one count.
@@ -31,3 +31,8 @@ Exact-SHA Android CI has not run. The current workflow triggers pull-request bui
 ## Integrity boundaries
 
 No Room schema or migration, DAO query contract, source identity/deduplication semantics, CSV behavior, backup format, navigation architecture, dependency, CI workflow, or `main` branch was changed. Existing unknown and missing source values remain unknown.
+
+
+## Specification traceability correction
+
+The original specification §8.3 explicitly requires separately showing tracks and artists whose genre is unknown. The initial increment showed only the unknown count/share; the follow-up commit `d41d0f92e4b71671008b6a27106cf152a0d8cf8c` closes that gap by listing the five most frequent unknown-genre tracks and artists and reporting how many additional distinct items remain. Test coverage includes repeated unknown-genre tracks and multi-artist events. This clarification is included before requesting CI verification.

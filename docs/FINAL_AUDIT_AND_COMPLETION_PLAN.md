@@ -473,7 +473,7 @@ The current source of truth is `app/src/main/java/com/mindsictrakcer/app/ui/them
 ### Implemented
 
 - MusicFingerprintEngine derives a descriptive music profile from existing dated ListeningEventEntity rows and is integrated into the existing Music destination.
-- Genre counts are grouped case-insensitively after trimming. The denominator is every valid dated event in the selected period, including rows whose genre is null/blank. Unknown genre is shown separately and no genre is guessed from track or artist metadata.
+- Genre counts are grouped case-insensitively after trimming. The denominator is every valid dated event in the selected period, including rows whose genre is null/blank. Unknown genre is shown separately, with separate track and artist lists for events lacking genre metadata; no genre is guessed from track or artist metadata.
 - The UI displays the eight most frequent known genres and aggregates any remaining known genres into a visible remainder.
 - Diversity includes unique track identity, unique artists, active dates, repeated event rows beyond each track's first occurrence, top-five artist-credit share, and normalized Shannon evenness. Artist credits use the current comma-separated artist representation already used by MusicEraEngine.
 - For 7/30/90-day filters, the preceding comparison window is the immediately previous, equal-length calendar range. All-time mode has no previous window. Comparisons are descriptive and include both periods' event and active-day counts.
@@ -484,4 +484,4 @@ The current source of truth is `app/src/main/java/com/mindsictrakcer/app/ui/them
 - Added eight JVM tests covering genre denominator/unknown handling, case-insensitive grouping, repeated track identity, multiple artist credits, blank track fallback, undated rows, missing comparison data and all-time behavior.
 - Isolated MusicFingerprintEngine.kt passed a local Kotlin/JVM compiler check with a minimal data-entity stub. This does not prove Android/Compose compilation or JUnit execution.
 - Exact-SHA Android CI is not yet available for this branch: PR #18 targets feature/yandex-music-history, but .github/workflows/android.yml runs pull-request CI only for main and fix/androidx-api36-aar-metadata. The workflow supports manual dispatch, but the connected GitHub toolset exposes no dispatch action and no authenticated GitHub browser session is available. Changing workflow triggers requires explicit approval. No APK or populated-screen emulator review is claimed.
-- PR #18: https://github.com/CyberPososaka1988/MindsicTrakcer/pull/18 (open, unmerged). Application source SHA: 3bce64358f26cec6110757628050bc18271653aa. Main HEAD remains e296d10ce615dfbea46bfe2c445cc72b3f00cf5f.
+- PR #18: https://github.com/CyberPososaka1988/MindsicTrakcer/pull/18 (open, unmerged). Application source SHA: d41d0f92e4b71671008b6a27106cf152a0d8cf8c. Main HEAD remains e296d10ce615dfbea46bfe2c445cc72b3f00cf5f.
