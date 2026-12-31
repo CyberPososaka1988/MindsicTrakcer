@@ -1,6 +1,7 @@
 package com.mindsictrakcer.app.ui
 
 import android.content.Context
+import android.os.Debug
 import android.os.SystemClock
 import android.util.Log
 import android.view.accessibility.AccessibilityNodeInfo
@@ -71,10 +72,13 @@ class MoodHistoryUiScaleInstrumentedTest {
                     assertTextVisible("Журнал")
                     waitForIdle()
                     val journalReadyMillis = elapsedMillis(journalStarted)
+                    var appPssKb = -1
+                    it.onActivity { appPssKb = Debug.getPss() }
 
                     Log.i(
                         TAG,
-                        "rows=$rowCount home_ready_ms=$homeReadyMillis journal_ready_ms=$journalReadyMillis"
+                        "rows=$rowCount home_ready_ms=$homeReadyMillis " +
+                            "journal_ready_ms=$journalReadyMillis app_pss_kb=$appPssKb"
                     )
                 }
             } finally {
