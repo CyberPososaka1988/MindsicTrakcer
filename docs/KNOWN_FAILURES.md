@@ -93,7 +93,7 @@ The unofficial API response does not establish an immutable play-event identifie
 
 ### Large-dataset performance — P1 validation gap
 
-Mood entries, markers, insights, reports, rules, experiments and import batches include collection-wide observeAll() subscriptions in the app orchestration. Music history is page-based (50 rows), but no large-database benchmark or measured memory/latency regression is available. This is a scaling risk, not a reproduced crash. Any Paging/aggregate-query redesign should be separately scoped and preserve current analytics semantics.
+Mood entries, markers, insights, reports, rules, experiments and import batches include collection-wide `observeAll()` subscriptions in the app orchestration. Music history is page-based (50 rows). A new Android instrumentation scale smoke test now seeds 10,000 synthetic mood rows in an in-memory Room database and verifies both the full-history Flow result and a bounded single-day query. Push Run #1185 and PR Run #1186 passed; the API 26 diagnostic log measured insert 3,282 ms, full `observeAll().first()` query 145 ms, and a 28-row single-day query 2 ms. This is a DAO/in-memory baseline only: it does not measure file-backed I/O, Compose recomposition, process memory or cold-start behavior. It has no timing threshold and does not prove the UI remains responsive on real user datasets. This is a scaling risk, not a reproduced crash. Any Paging/aggregate-query redesign should be separately scoped and preserve current analytics semantics.
 
 ### UI integration scope
 
@@ -181,11 +181,16 @@ Run #1131 logs contain transient `adb: device offline` messages during emulator 
 
 **Latest PR-side CI state — 2026-12-31:** The API 28 emulator install failure from PR Run #1175 attempt 1 was retried, but attempt 2 was cancelled during unit-test startup by overlapping PR-run concurrency. A newer PR run #1179 on the current documentation head `bddbd271790994a74ace16845e8657979c133b60` is in progress; its Gradle setup step is marked cancelled while the AndroidX/Compose audit step is still running, and the remaining steps have not completed. Older PR runs #1176–#1178 were cancelled/superseded. The authoritative exact-application-source push Run #1174 remains fully successful, including API 28 and API 26 instrumentation. Do not change app code to address the emulator install error or concurrency cancellations; wait for a clean terminal PR run once the queue settles.
 
+## Resolved test-harness defect — MoodEntryDaoScaleInstrumentedTest return type (2026-12-31)
+
+- Commit `e54a6093dac256bd3ee90cb07ad3f472472eed4b` introduced an expression-bodied JUnit test using `= runBlocking { ... Log.i(...) }`. Because `Log.i` returns `Int`, Kotlin inferred an Int return type; JUnit 4 requires a void/Unit test method.
+- Push Run #1183 and PR Run #1184 failed at API 36 with `InvalidTestClassError`: `Method fullHistoryAndSingleDayQueriesReturnExpectedRowsAtTenThousandEntries() should be void`. The test body did not execute; this was not an app/Room defect.
+- Commit `8b9a8758f9f2b44d97ecbad3f5aa6c85f2d11303` changed the test to a block-bodied Unit method. Push Run #1185 and PR Run #1186 both passed; the 10,000-row test executed and logged timings. No application source, Room schema, CI workflow or persistent contract changed.
 
 ## Latest PR-side CI verification — 2026-12-31
 
-- PR Run [#1181](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52911737799), run ID `52911737799`, tested repository HEAD `d18861e29866c59fdf19e151d5de01f1843f729e` and completed with terminal conclusion `success`.
-- All build job steps passed: AAR metadata, AndroidX/Compose dependency audit, 194 JVM tests (0 failures/ignored), 17 API 36 instrumentation tests (0 failures/errors/skips), API 28 and API 26 backup/restore instrumentation, Debug APK assembly and artifact upload. The UI navigation smoke test passed.
-- Debug artifact ID `18307937776`, ZIP size 20,415,636 bytes. Extracted `app-debug.apk`: 21,212,660 bytes, SHA-256 `121a4218e85dd3c60a0a3f44ca5b9a216b45c001fe3222c971fc476eb8217f42`. PR publication was correctly skipped.
-- This supersedes the pending/cancelled PR-run notes above. Run #1175's emulator installation failure before tests started remains historical and was not reproduced in #1181.
-- The chart P1 visual acceptance remains open because no chart screenshots were generated or inspected. CI success does not establish pixel-level visual correctness.
+- Push [Run #1185](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52918598992) (`52918598992`) and PR [Run #1186](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52918604507) (`52918604507`) both completed successfully on repository/test HEAD `8b9a8758f9f2b44d97ecbad3f5aa6c85f2d11303`; application source SHA remains `64e0b23f41a2252f024af9c8bde4e5eb1b60b57c`.
+- Both build jobs passed AAR metadata, AndroidX/Compose audit, 194 JVM tests, 18 API 36 instrumentation tests, API 28 and API 26 backup/restore instrumentation, Debug APK assembly and artifact upload. Push beta publication succeeded; PR publication was skipped as expected.
+- The 10,000-row in-memory Room scale smoke test passed. API 26 diagnostic log: insert 3,282 ms; full-history query 145 ms; 28-row single-day query 2 ms. This is not a file-backed/UI performance benchmark; keep the large-dataset risk open.
+- Push APK: 21,212,660 bytes, SHA-256 `adb62de22afbb0a519049c0e867739dd8d89e00730b432f77e28788dd1923011`; beta asset `beta-8b9a8758f9f2`. PR APK SHA-256 `ccd1e4a5d7676001be40401ffee2316b6920b5ada37e000952bb02b59019dedf`.
+- Chart screenshot visual acceptance remains open because no screenshots were generated or inspected. CI success does not establish pixel-level visual correctness.

@@ -1,9 +1,9 @@
 {
   "schema_version": 2,
-  "updated_at": "2026-12-31T06:33:00Z",
+  "updated_at": "2026-12-31T07:01:00Z",
   "branch": "feature/yandex-music-history",
   "head_sha": "64e0b23f41a2252f024af9c8bde4e5eb1b60b57c",
-  "head_sha_semantics": "Latest application-source SHA verified by push Run #1174; repository HEAD d18861e29866c59fdf19e151d5de01f1843f729e passed PR Run #1181 and contains documentation-only commits after the application source SHA.",
+  "head_sha_semantics": "Latest production application source SHA remains 64e0b23f41a2252f024af9c8bde4e5eb1b60b57c. Repository/test HEAD 8b9a8758f9f2b44d97ecbad3f5aa6c85f2d11303 adds an Android instrumentation scale test and fixes its JUnit return type; no production app source changed.",
   "pull_request": {
     "number": 2,
     "state": "open",
@@ -11,7 +11,7 @@
     "merged": false,
     "head": "feature/yandex-music-history",
     "base": "fix/androidx-api36-aar-metadata",
-    "head_sha": "d18861e29866c59fdf19e151d5de01f1843f729e",
+    "head_sha": "8b9a8758f9f2b44d97ecbad3f5aa6c85f2d11303",
     "base_sha": "65c8cab523c4db25923a8fbc078281882f33b0ab",
     "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/pull/2"
   },
@@ -19,6 +19,45 @@
     "workflow": "MindsicTrakcer Android Build",
     "workflow_file": ".github/workflows/android.yml",
     "latest_verified_runs": [
+      {
+        "run_number": 1186,
+        "run_id": 52918604507,
+        "event": "pull_request",
+        "branch": "feature/yandex-music-history",
+        "repository_test_sha": "8b9a8758f9f2b44d97ecbad3f5aa6c85f2d11303",
+        "application_source_sha": "64e0b23f41a2252f024af9c8bde4e5eb1b60b57c",
+        "status": "completed",
+        "conclusion": "success",
+        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52918604507",
+        "checks": {
+          "jvm": "194 passed",
+          "api36": "18 passed",
+          "api28": "backup/restore passed",
+          "api26": "backup/restore passed",
+          "scale_test": "10k-row test passed",
+          "debug_apk": "built_and_uploaded"
+        }
+      },
+      {
+        "run_number": 1185,
+        "run_id": 52918598992,
+        "event": "push",
+        "branch": "feature/yandex-music-history",
+        "repository_test_sha": "8b9a8758f9f2b44d97ecbad3f5aa6c85f2d11303",
+        "application_source_sha": "64e0b23f41a2252f024af9c8bde4e5eb1b60b57c",
+        "status": "completed",
+        "conclusion": "success",
+        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52918598992",
+        "checks": {
+          "jvm": "194 passed",
+          "api36": "18 passed",
+          "api28": "backup/restore passed",
+          "api26": "backup/restore passed",
+          "scale_test": "10k-row test passed",
+          "debug_apk": "built_and_uploaded",
+          "beta_publication": "success"
+        }
+      },
       {
         "run_number": 1181,
         "run_id": 52911737799,
@@ -186,53 +225,18 @@
           "size_bytes": 138682
         },
         "apk_published": false
-      },
-      {
-        "run_number": 1132,
-        "run_id": 52750426055,
-        "event": "pull_request",
-        "branch": "feature/yandex-music-history",
-        "head_sha": "d72370ba851258a537baee9615d36030532ed777",
-        "status": "completed",
-        "conclusion": "failure",
-        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52750426055",
-        "failed_job": {
-          "id": 163265710334,
-          "name": "build",
-          "failed_step": "Run SQLite migration instrumentation tests (API 36)",
-          "test": "com.mindsictrakcer.app.ui.UiNavigationSmokeTest > launchesAndNavigatesPrimaryScreensAndAutomation",
-          "message": "Не найден доступный элемент: Версия и диагностика"
-        },
-        "preceding_checks": "AAR metadata, AndroidX/Compose audit and JVM unit tests passed; 16/17 instrumentation tests passed. API 28/26 instrumentation, Debug APK assembly and APK upload were skipped after the instrumentation failure.",
-        "apk_published": false
-      },
-      {
-        "run_number": 1066,
-        "run_id": 52699701597,
-        "event": "pull_request",
-        "branch": "feature/yandex-music-history",
-        "head_sha": "edbe4b8a3d805cd5412f3e97900867b18c96f4d0",
-        "status": "completed",
-        "conclusion": "success",
-        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52699701597",
-        "verification": "Required build job steps inspected: JVM tests, API 36/28/26 instrumentation, Debug APK build and upload succeeded. Test counts were not re-read in this documentation task.",
-        "apk_artifact": {
-          "id": 18219802514,
-          "name": "MindsicTrakcer-debug",
-          "archive_size_bytes": 20395583
-        },
-        "raw_release_published": false
       }
     ],
     "verified_steps": [
       "AAR metadata verification",
       "AndroidX/Compose resolved-version audit",
       "194 JVM unit tests (0 failures, 0 ignored)",
-      "17 API 36 instrumentation tests (0 failures, 0 errors, 0 skipped)",
-      "API 28 backup/restore instrumentation",
-      "API 26 backup/restore instrumentation",
-      "UiNavigationSmokeTest.launchesAndNavigatesPrimaryScreensAndAutomation passed",
-      "Debug APK assembly and artifact upload"
+      "18 API 36 instrumentation tests (0 failures, 0 errors, 0 skipped)",
+      "API 28 backup/restore instrumentation step",
+      "API 26 backup/restore instrumentation step",
+      "MoodEntryDaoScaleInstrumentedTest passed with 10,000 in-memory rows",
+      "Debug APK assembly and artifact upload",
+      "Push beta publication (push event only)"
     ],
     "artifacts": [
       {
@@ -415,134 +419,131 @@
     ],
     "latest_attempts": [
       {
+        "run_number": 1186,
+        "run_id": 52918604507,
+        "event": "pull_request",
+        "branch": "feature/yandex-music-history",
+        "head_sha": "8b9a8758f9f2b44d97ecbad3f5aa6c85f2d11303",
+        "status": "completed",
+        "conclusion": "success",
+        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52918604507"
+      },
+      {
+        "run_number": 1185,
+        "run_id": 52918598992,
+        "event": "push",
+        "branch": "feature/yandex-music-history",
+        "head_sha": "8b9a8758f9f2b44d97ecbad3f5aa6c85f2d11303",
+        "status": "completed",
+        "conclusion": "success",
+        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52918598992"
+      },
+      {
+        "run_number": 1184,
+        "run_id": 52917743886,
+        "event": "pull_request",
+        "branch": "feature/yandex-music-history",
+        "head_sha": "e54a6093dac256bd3ee90cb07ad3f472472eed4b",
+        "status": "completed",
+        "conclusion": "failure",
+        "reason": "JUnit test harness method inferred Int return type; resolved by block-bodied Unit method in 8b9a8758."
+      },
+      {
+        "run_number": 1183,
+        "run_id": 52917738414,
+        "event": "push",
+        "branch": "feature/yandex-music-history",
+        "head_sha": "e54a6093dac256bd3ee90cb07ad3f472472eed4b",
+        "status": "completed",
+        "conclusion": "failure",
+        "reason": "Same JUnit test harness method inferred Int return type; resolved by block-bodied Unit method in 8b9a8758."
+      },
+      {
+        "run_number": 1182,
+        "run_id": 52917537058,
+        "event": "pull_request",
+        "branch": "feature/yandex-music-history",
+        "head_sha": "16c1a7e89095c2bef9c949b6355ff8194aa5bd0e",
+        "status": "completed",
+        "conclusion": "cancelled"
+      },
+      {
         "run_number": 1181,
         "run_id": 52911737799,
         "event": "pull_request",
         "branch": "feature/yandex-music-history",
         "head_sha": "d18861e29866c59fdf19e151d5de01f1843f729e",
         "status": "completed",
-        "conclusion": "success",
-        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52911737799"
-      },
-      {
-        "run_number": 1180,
-        "run_id": 52911033441,
-        "event": "pull_request",
-        "branch": "feature/yandex-music-history",
-        "head_sha": "a77ea02cfab52ec924a111cc5f91b34f7149c1f7",
-        "status": "completed",
-        "conclusion": "cancelled",
-        "reason": "Superseded by newer PR run #1181."
-      },
-      {
-        "run_number": 1179,
-        "run_id": 52910878583,
-        "event": "pull_request",
-        "branch": "feature/yandex-music-history",
-        "head_sha": "bddbd271790994a74ace16845e8657979c133b60",
-        "status": "completed",
-        "conclusion": "cancelled",
-        "reason": "Superseded by concurrent PR retry."
-      },
-      {
-        "run_number": 1178,
-        "run_id": 52910851819,
-        "event": "pull_request",
-        "branch": "feature/yandex-music-history",
-        "head_sha": "989bab21fbe458310017c690e173cf67eb5611d3",
-        "status": "completed",
-        "conclusion": "cancelled"
-      },
-      {
-        "run_number": 1177,
-        "run_id": 52910455076,
-        "event": "pull_request",
-        "branch": "feature/yandex-music-history",
-        "head_sha": "61bb6dec0f0a292ef62dc60f645cd61857266bf9",
-        "status": "completed",
-        "conclusion": "cancelled",
-        "reason": "Concurrent PR-run cancellation."
-      },
-      {
-        "run_number": 1175,
-        "run_id": 52908784028,
-        "event": "pull_request",
-        "branch": "feature/yandex-music-history",
-        "head_sha": "64e0b23f41a2252f024af9c8bde4e5eb1b60b57c",
-        "status": "completed",
-        "conclusion": "failure",
-        "attempt": 1,
-        "reason": "API28 emulator console/install failure before tests; 0 tests started. Same source SHA passed API28 on push #1174 and later PR #1181."
-      },
-      {
-        "run_number": 1174,
-        "run_id": 52908779450,
-        "event": "push",
-        "branch": "feature/yandex-music-history",
-        "head_sha": "64e0b23f41a2252f024af9c8bde4e5eb1b60b57c",
-        "status": "completed",
-        "conclusion": "success",
-        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52908779450"
+        "conclusion": "success"
       }
     ],
     "pending_ci_runs": [],
-    "verified_steps_run_id": 52911737799,
-    "current_candidate_status": "repository_head_pr_ci_success",
+    "verified_steps_run_id": 52918598992,
+    "current_candidate_status": "push_and_pr_ci_success_on_test_sha_8b9a8758",
     "latest_failed_run": {
-      "run_number": 1175,
-      "run_id": 52908784028,
-      "attempt": 1,
+      "run_number": 1184,
+      "run_id": 52917743886,
       "event": "pull_request",
-      "head_sha": "64e0b23f41a2252f024af9c8bde4e5eb1b60b57c",
+      "head_sha": "e54a6093dac256bd3ee90cb07ad3f472472eed4b",
       "status": "completed",
       "conclusion": "failure",
-      "failed_step": "Run backup/restore instrumentation tests (API 28 legacy WAL snapshot)",
-      "category": "emulator/device-install infrastructure failure",
-      "failure": "Emulator console failed to start; ddmlib failed to install split APK(s); 0 tests started.",
-      "diagnostics_artifact_id": 18307356428,
-      "resolution_evidence": "The same exact application-source SHA passed API 28 in push Run #1174. Attempt 2 was cancelled during concurrent PR-run churn; no application-code change was made."
+      "failed_step": "Run SQLite migration instrumentation tests (API 36)",
+      "failure": "JUnit InvalidTestClassError: expression-bodied test method inferred Int from final Log.i expression; expected void/Unit. Test body did not execute.",
+      "resolved_by_test_source_sha": "8b9a8758f9f2b44d97ecbad3f5aa6c85f2d11303",
+      "verified_resolution_runs": [
+        1185,
+        1186
+      ]
     },
     "latest_pr_build": {
-      "run_number": 1181,
-      "run_id": 52911737799,
+      "run_number": 1186,
+      "run_id": 52918604507,
       "event": "pull_request",
-      "repository_head_sha": "d18861e29866c59fdf19e151d5de01f1843f729e",
+      "repository_test_sha": "8b9a8758f9f2b44d97ecbad3f5aa6c85f2d11303",
       "application_source_sha": "64e0b23f41a2252f024af9c8bde4e5eb1b60b57c",
       "status": "success",
-      "artifact_id": 18307937776,
+      "artifact_id": 18311411010,
       "artifact_name": "MindsicTrakcer-debug",
-      "artifact_archive_size_bytes": 20415636,
+      "artifact_archive_size_bytes": 20415638,
       "apk_file": "app-debug.apk",
       "apk_size_bytes": 21212660,
-      "apk_sha256": "121a4218e85dd3c60a0a3f44ca5b9a216b45c001fe3222c971fc476eb8217f42",
-      "diagnostics_artifact_id": 18308078954,
-      "diagnostics_archive_size_bytes": 138883,
+      "apk_sha256": "ccd1e4a5d7676001be40401ffee2316b6920b5ada37e000952bb02b59019dedf",
       "beta_publication": "skipped_as_expected_for_pull_request",
-      "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52911737799"
-    }
+      "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52918604507"
+    },
+    "latest_pr_build_note": "PR #1186 success on test SHA 8b9a8758; PR artifact APK hash ccd1e4a5...; no beta publication expected."
   },
   "last_verified_build": {
     "variant": "debug",
-    "repository_sha": "64e0b23f41a2252f024af9c8bde4e5eb1b60b57c",
+    "repository_sha": "8b9a8758f9f2b44d97ecbad3f5aa6c85f2d11303",
+    "repository_test_sha": "8b9a8758f9f2b44d97ecbad3f5aa6c85f2d11303",
     "application_source_sha": "64e0b23f41a2252f024af9c8bde4e5eb1b60b57c",
-    "workflow_run_id": 52908779450,
-    "workflow_run_number": 1174,
+    "workflow_run_id": 52918598992,
+    "workflow_run_number": 1185,
     "event": "push",
-    "artifact_id": 18307009044,
+    "artifact_id": 18309589889,
     "artifact_name": "MindsicTrakcer-debug",
-    "artifact_archive_size_bytes": 20415638,
-    "artifact_archive_sha256": "ecf479827a22ebf33ab3f6802b9ccf01a76509b11450ce58bacb380d3e78ba01",
+    "artifact_archive_size_bytes": 20415636,
     "apk_file": "app-debug.apk",
     "apk_size_bytes": 21212660,
-    "apk_sha256": "4436b3dcc9c2e3f5f6fdb393214c2ece835ca91710b20814ff4d955878319f5f",
+    "apk_sha256": "adb62de22afbb0a519049c0e867739dd8d89e00730b432f77e28788dd1923011",
     "apk_content_type": "application/vnd.android.package-archive",
-    "apk_release_tag": "beta-64e0b23f41a2",
-    "apk_url": "https://github.com/CyberPososaka1988/MindsicTrakcer/releases/download/beta-64e0b23f41a2/app-debug.apk",
-    "release_url": "https://github.com/CyberPososaka1988/MindsicTrakcer/releases/tag/beta-64e0b23f41a2",
-    "release_asset_id": 976200972,
-    "diagnostics_artifact_id": 18306738095,
+    "apk_release_tag": "beta-8b9a8758f9f2",
+    "apk_url": "https://github.com/CyberPososaka1988/MindsicTrakcer/releases/download/beta-8b9a8758f9f2/app-debug.apk",
+    "release_url": "https://github.com/CyberPososaka1988/MindsicTrakcer/releases/tag/beta-8b9a8758f9f2",
+    "release_asset_id": 976519095,
     "raw_release_published": true,
-    "production_signed_release": false
+    "production_signed_release": false,
+    "scale_test": {
+      "rows": 10000,
+      "storage": "in_memory_room",
+      "insert_ms": 3282,
+      "full_history_query_ms": 145,
+      "single_day_rows": 28,
+      "single_day_query_ms": 2,
+      "device_api": 26,
+      "threshold": "none_diagnostic_only"
+    }
   },
   "toolchain": {
     "jdk": "17",
@@ -557,7 +558,7 @@
     "android_build_tools": "36.0.0",
     "gradle_wrapper_present": false
   },
-  "next_step": "Wait for PR Run #1180 to reach a terminal result; then inspect chart screenshots at representative phone and wider-screen widths. Keep P1 open until visual acceptance is documented.",
+  "next_step": "Continue with a file-backed and UI-level performance diagnostic for large mood histories. Do not change to Paging/aggregate queries until the work is separately scoped and preserves current analytics semantics. Chart screenshot acceptance remains open; screenshot capture requires explicit CI-policy approval.",
   "blockers": [
     "Physical device validation on TECNO CAMON 30 / TECNO CL6 with Android 16 is not verified.",
     "The independent app-data sandbox test runs on one Android runtime; physical two-device restore is not verified.",
@@ -576,23 +577,21 @@
   ],
   "scope_note": "This session addressed P1 analytics chart geometry only. No Room schema, persistence, backup/restore, import/export, navigation or external API contract changed. Main was not modified.",
   "latest_ci_build": {
-    "run_number": 1181,
-    "run_id": 52911737799,
+    "run_number": 1186,
+    "run_id": 52918604507,
     "event": "pull_request",
-    "repository_head_sha": "d18861e29866c59fdf19e151d5de01f1843f729e",
+    "repository_test_sha": "8b9a8758f9f2b44d97ecbad3f5aa6c85f2d11303",
     "application_source_sha": "64e0b23f41a2252f024af9c8bde4e5eb1b60b57c",
     "status": "success",
-    "artifact_id": 18307937776,
+    "artifact_id": 18311411010,
     "artifact_name": "MindsicTrakcer-debug",
-    "artifact_archive_size_bytes": 20415636,
+    "artifact_archive_size_bytes": 20415638,
     "apk_file": "app-debug.apk",
     "apk_size_bytes": 21212660,
-    "apk_sha256": "121a4218e85dd3c60a0a3f44ca5b9a216b45c001fe3222c971fc476eb8217f42",
-    "diagnostics_artifact_id": 18308078954,
-    "diagnostics_archive_size_bytes": 138883,
+    "apk_sha256": "ccd1e4a5d7676001be40401ffee2316b6920b5ada37e000952bb02b59019dedf",
     "beta_publication": "skipped_as_expected_for_pull_request",
-    "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52911737799",
-    "note": "Latest PR build validated repository HEAD d18861e; application source SHA 64e0b23f. PR artifacts are not published as a beta release. The push run #1174 on the same application source published the beta APK."
+    "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52918604507",
+    "note": "Latest PR build validated repository/test SHA 8b9a8758; application source SHA 64e0b23f. PR artifact is not published as beta; push Run #1185 on the same test SHA published beta-8b9a8758f9f2."
   },
   "application_source_sha": "64e0b23f41a2252f024af9c8bde4e5eb1b60b57c",
   "candidate_application_source_sha": "64e0b23f41a2252f024af9c8bde4e5eb1b60b57c",
@@ -716,7 +715,7 @@
   "execution_handoff": {
     "protocol_version": "1.5.0",
     "task_status": "partially_completed",
-    "current_stage": "Analytics chart geometry code and exact-source push/PR CI are verified. PR Run #1181 succeeded on repository HEAD d18861e; screenshot-based chart visual acceptance remains outstanding.",
+    "current_stage": "Analytics chart geometry and 10k-row mood DAO smoke test implemented. Push #1185 and PR #1186 passed on repository/test SHA 8b9a8758. DAO baseline measured; file-backed/UI performance and chart screenshot visual acceptance remain outstanding.",
     "completed_criteria": [
       "Added SAF directory picker in the existing Mind Tracker import screen.",
       "Persisted the user-granted read URI and tracked successfully processed file fingerprints in DataStore.",
@@ -769,7 +768,7 @@
       "Downloaded and inspected app-debug.apk: 21,212,660 bytes, Android package archive, SHA-256 4436b3dcc9c2e3f5f6fdb393214c2ece835ca91710b20814ff4d955878319f5f.",
       "Updated KNOWN_FAILURES.md, IMPLEMENTATION_STATUS.md, BUILD.md, state.json and stop report with current code, CI, APK and UI-integration evidence."
     ],
-    "pending_action": "Continue with the next independent authorized engineering increment on feature/yandex-music-history. Chart screenshot-based visual acceptance is still open; the current workflow does not emit screenshots, and adding screenshot capture changes CI policy and requires explicit approval. Preserve PR #2 Open + Draft; do not merge/close PRs, modify main/base, change persistent data contracts or CI policy without required authorization.",
+    "pending_action": "Continue with a file-backed and UI-level performance diagnostic for large mood histories. Keep the existing all-history analytics semantics. Any Paging/aggregate-query redesign should be separately scoped. Chart screenshot acceptance remains unverified; current CI does not emit screenshots, and adding capture changes CI policy and requires explicit approval. Preserve PR #2 Open + Draft; do not merge/close PRs or modify main.",
     "pending_ci_runs": [],
     "approval_required": [
       "Any merge/close/reopen action on PR #2 or PR #10",
@@ -777,8 +776,8 @@
       "Changes to main or rollback of already-pushed main commits",
       "CI workflow-policy changes to add chart screenshot capture/artifacts require explicit approval"
     ],
-    "stop_reason": "Current CI is green. The chart visual acceptance criterion is unverified because no screenshot artifact is generated; changing CI policy to add capture requires explicit approval. Other non-approval-gated engineering work remains available.",
-    "last_report": "docs/agent_runs/stop_2026-12-31T06-33-00Z.json",
+    "stop_reason": "Current push and PR CI are green. Remaining open validation: file-backed/UI performance and screenshot-based chart visual acceptance. Screenshot capture requires explicit CI-policy approval; other independent engineering work remains available.",
+    "last_report": "docs/agent_runs/stop_2026-12-31T07-01-00Z.json",
     "last_documentation_update": {
       "protocol_version": "1.5.0",
       "scope": "Agent rules, continuity protocol and audit template; product requirements and application code unchanged.",
@@ -795,7 +794,7 @@
       "draft": true,
       "merged": false,
       "head": "feature/yandex-music-history",
-      "head_sha": "d18861e29866c59fdf19e151d5de01f1843f729e",
+      "head_sha": "8b9a8758f9f2b44d97ecbad3f5aa6c85f2d11303",
       "base": "fix/androidx-api36-aar-metadata",
       "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/pull/2"
     },
@@ -829,8 +828,8 @@
       "note": "Superseded draft; preserve."
     }
   ],
-  "snapshot_parent_sha": "d18861e29866c59fdf19e151d5de01f1843f729e",
-  "last_report": "docs/agent_runs/stop_2026-12-31T06-33-00Z.json",
+  "snapshot_parent_sha": "8b9a8758f9f2b44d97ecbad3f5aa6c85f2d11303",
+  "last_report": "docs/agent_runs/stop_2026-12-31T07-01-00Z.json",
   "branches": {
     "default_branch": "main",
     "refs": [
@@ -903,9 +902,9 @@
   "main_comparison": {
     "main_head_sha": "4622b4e8638f9843a8c66850ebfcf9841d8b7776",
     "working_branch": "feature/yandex-music-history",
-    "working_branch_head_sha": "d18861e29866c59fdf19e151d5de01f1843f729e",
+    "working_branch_head_sha": "8b9a8758f9f2b44d97ecbad3f5aa6c85f2d11303",
     "merge_base_sha": "0c80228dab699d64f0b549c7adf37e6f92f1de31",
-    "working_ahead_by": 162,
+    "working_ahead_by": 165,
     "working_behind_by": 48,
     "decision": "Keep feature/yandex-music-history and PR #2 Open + Draft. Do not merge/rebase or modify main."
   },
@@ -1003,21 +1002,22 @@
     },
     "note": "Current main HEAD was checked for ancestry only; no new main-branch build was run during this session."
   },
-  "application_source_sha_semantics": "Application source SHA 64e0b23f41a2252f024af9c8bde4e5eb1b60b57c passed push Run #1174 and PR Run #1181 (PR repository head d18861e29866c59fdf19e151d5de01f1843f729e is documentation-only after source SHA).",
+  "application_source_sha_semantics": "Production app source SHA 64e0b23f41a2252f024af9c8bde4e5eb1b60b57c is unchanged. Repository/test SHA 8b9a8758f9f2b44d97ecbad3f5aa6c85f2d11303 adds the 10k-row instrumentation smoke test and its JUnit Unit-return fix; both push and PR CI passed.",
   "verified_application_source_sha": "64e0b23f41a2252f024af9c8bde4e5eb1b60b57c",
   "repository": {
     "default_branch": "main",
     "observed_main_head_sha": "4622b4e8638f9843a8c66850ebfcf9841d8b7776",
     "main_modified_by_this_refresh": false,
     "active_branch": "feature/yandex-music-history",
-    "active_branch_head_sha": "d18861e29866c59fdf19e151d5de01f1843f729e"
+    "active_branch_head_sha": "8b9a8758f9f2b44d97ecbad3f5aa6c85f2d11303"
   },
   "last_documentation_update": {
     "protocol_version": "1.5.0",
-    "scope": "Reconciled exact PR CI Run #1181, UI navigation test, Debug artifact and APK digest; refreshed build/status/failure docs and state/handoff. No application source, CI workflow, database schema, persistent contract or main branch changed.",
-    "observed_parent_sha": "d18861e29866c59fdf19e151d5de01f1843f729e",
+    "scope": "Recorded exact push/PR CI #1185/#1186, 10k-row DAO scale test, timings, JUnit harness correction, APK hashes and beta release; refreshed BUILD, IMPLEMENTATION_STATUS, KNOWN_FAILURES, state and handoff. No production app source, Room schema, persistent contract, CI workflow or main branch changed.",
+    "observed_parent_sha": "8b9a8758f9f2b44d97ecbad3f5aa6c85f2d11303",
     "status": "completed",
-    "validation": "Exact PR run terminal success and all required steps inspected; diagnostics and APK artifacts inspected; APK type/size/SHA-256 verified; documentation JSON and diffs checked."
+    "validation": "Both exact-SHA runs terminal success; all job steps inspected; diagnostics and APK artifacts extracted; scale test report/log and 10k-row timings inspected; APK type/size/SHA-256 verified; documentation JSON and diffs checked."
   },
-  "branch_head_at_snapshot": "d18861e29866c59fdf19e151d5de01f1843f729e"
+  "branch_head_at_snapshot": "8b9a8758f9f2b44d97ecbad3f5aa6c85f2d11303",
+  "test_source_sha": "8b9a8758f9f2b44d97ecbad3f5aa6c85f2d11303"
 }
