@@ -347,3 +347,8 @@ PR artifacts:
 - Release asset ID: `966918756`
 
 This is a Debug APK, not a production-signed Release. Physical-device validation is not implied. PR #2 remains Open + Draft and was not merged.
+### PR Run #1175 retry status
+
+- Attempt 1 failed before API 28 instrumentation tests started: emulator console startup failure and ddmlib `Failed to install split APK(s)`. Diagnostics artifact `18307356428` confirms zero tests started. This is an emulator/device-install infrastructure failure.
+- The same source SHA passed the API 28 instrumentation step in push Run #1174. The failed PR build job was rerun as attempt 2; its terminal result was pending at handoff.
+- The successful push build and published Debug APK remain valid evidence for source SHA `64e0b23f41a2252f024af9c8bde4e5eb1b60b57c`; do not classify the PR emulator install failure as an application-code regression.
