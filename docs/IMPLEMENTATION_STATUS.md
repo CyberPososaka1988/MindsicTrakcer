@@ -263,3 +263,13 @@ The CSV correction identity still uses source filename + row number + local time
 - Push artifacts: Debug ZIP ID 18187052845 (20,395,580 bytes; SHA-256 6f605d61f8b4b93b2b251e350a90dae974ee4bb966abe499c613c3104e8cba95); diagnostics ID 18187488176 (132,147 bytes; SHA-256 33dc6d6fd4c9735cb6a7fd86f81ec6e33440c00a77ca739e5bfdc79dbb221a28).
 - Extracted Debug APK: 21,196,276 bytes; SHA-256 0d76f65a90ae714d45c255a94c07e3eba3cedc759657d36c3955aec57242348a. Beta tag beta-61b37b48ae13; direct APK: https://github.com/CyberPososaka1988/MindsicTrakcer/releases/download/beta-61b37b48ae13/app-debug.apk. This is a Debug APK, not a production-signed Release.
 - Remaining gates: the restore/worker maintenance barrier (R-05) and CSV source-file identity correction (R-01) require explicit approval because they affect architecture or persistent data contracts. Yandex archive schema expansion still needs a real anonymized archive fixture; physical-device checks remain outstanding.
+
+## Analytics chart geometry correction — 2026-12-31
+
+- Introduced the pure `TimelineChartGeometry` contract alongside `TimelineGapPolicy`; no Compose or Android dependency was added to the geometry layer.
+- Normalization handles flat ranges without pushing points to a canvas edge. Single-point index/date domains map to the center; all produced coordinates are finite and bounded.
+- Sparkline now renders one-point segments, splits lines at null/non-finite values, and keeps observed index spacing. Marker overlay and dashboard timelines use calendar-date x coordinates, sort unordered input, preserve missing-day gaps and constrain marker dates to the displayed range.
+- Added five focused JVM regression tests for constant/single-point values, null/non-finite gaps, sparse/unsorted dates, one-day ranges and marker bounds.
+- No Room schema, DAO, persistence, import/export, backup/restore, navigation or external API contract changed.
+- Exact source SHA `64e0b23f41a2252f024af9c8bde4e5eb1b60b57c` passed push Run #1174: 194 JVM tests (0 failures/ignored); 17 API 36 instrumentation tests (0 failures/errors/skips); API 28 and API 26 backup/restore instrumentation steps; Debug APK build/upload; direct beta prerelease publication.
+- PR Run #1175 was still running at the time of this update. Visual screenshot inspection at representative sizes remains outstanding because the current workflow does not generate chart screenshot artifacts.
