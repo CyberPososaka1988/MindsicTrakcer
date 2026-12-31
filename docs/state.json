@@ -1,83 +1,41 @@
 {
   "schema_version": 2,
-  "updated_at": "2026-12-29T16:32:00Z",
-  "branch": "main",
-  "head_sha": "8a678a8885964b24c0a0e4837cb930969930ea70",
-  "head_sha_semantics": "Application source SHA immediately before this documentation-only state/report handoff; code and exact-SHA CI evidence are recorded at application_source_sha.",
+  "updated_at": "2026-12-31T12:35:00Z",
+  "branch": "feature/yandex-music-history",
+  "head_sha": "98a3e59892a1e6d495f21005661e6b4e3774eecc",
+  "head_sha_semantics": "Application source SHA immediately before this documentation-only state/report handoff; current PR #16 candidate source and exact-SHA CI are recorded separately.",
   "pull_request": {
-    "number": 15,
-    "state": "closed",
-    "draft": false,
-    "merged": true,
-    "head": "feature/analytics-period-filter",
+    "number": 16,
+    "state": "open",
+    "draft": true,
+    "merged": false,
+    "head": "feature/saf-csv-folder-e2e-test",
     "base": "main",
-    "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/pull/15",
-    "head_sha": "53c501f1ce5d351cf329076880c4e86e799bbe35",
-    "merge_commit_sha": "c011ada00a2196b8a605378317452410c8a9810b"
+    "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/pull/16",
+    "head_sha": "d99f01965b67098afc202f5b156defd278f712cc",
+    "base_sha": "e431750af4f9f9ed7a8f7ba8869bb4b80cecfc4a"
   },
   "ci": {
     "workflow": "MindsicTrakcer Android Build",
     "workflow_file": ".github/workflows/android.yml",
     "latest_verified_runs": [
       {
-        "run_number": 976,
-        "run_id": 52562019484,
-        "event": "push",
-        "status": "completed",
-        "conclusion": "success",
-        "head_sha": "8a678a8885964b24c0a0e4837cb930969930ea70",
-        "build_job_id": 162631437932,
-        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52562019484"
-      },
-      {
-        "run_number": 975,
-        "run_id": 52558585756,
-        "event": "push",
-        "status": "completed",
-        "conclusion": "success",
-        "head_sha": "5eae59246b2253bfcd137833387cdfc58bc084db",
-        "build_job_id": 162619512419,
-        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52558585756"
-      },
-      {
-        "run_number": 971,
-        "run_id": 52550367763,
-        "event": "push",
-        "status": "completed",
-        "conclusion": "success",
-        "head_sha": "c011ada00a2196b8a605378317452410c8a9810b",
-        "build_job_id": 162590810040,
-        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52550367763"
-      },
-      {
-        "run_number": 970,
-        "run_id": 52548548416,
+        "run_number": 1213,
+        "run_id": 52957171789,
         "event": "pull_request",
         "status": "completed",
         "conclusion": "success",
-        "head_sha": "53c501f1ce5d351cf329076880c4e86e799bbe35",
-        "build_job_id": 162584509950,
-        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52548548416"
+        "head_sha": "385f1fd24dc1678cbaaff37e2621cade826f9659",
+        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52957171789"
       },
       {
-        "run_number": 969,
-        "run_id": 52545926429,
-        "event": "push",
-        "status": "completed",
-        "conclusion": "success",
-        "head_sha": "f78508459b361ab706116b57ced8e6ef2c1e5f57",
-        "build_job_id": 162575496769,
-        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52545926429"
-      },
-      {
-        "run_number": 968,
-        "run_id": 52544017295,
+        "run_number": 1212,
+        "run_id": 52955497014,
         "event": "pull_request",
         "status": "completed",
         "conclusion": "success",
-        "head_sha": "2ea580584e805f4519f4a1b87500c5635737b46b",
-        "build_job_id": 162568888017,
-        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52544017295"
+        "head_sha": "d43c73a116bd923864505dff01339d49dd8f218e",
+        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52955497014"
       }
     ],
     "verified_steps": [
@@ -122,95 +80,53 @@
     ],
     "latest_attempts": [
       {
-        "run_number": 976,
-        "run_id": 52562019484,
-        "event": "push",
-        "status": "completed",
-        "conclusion": "success",
-        "head_sha": "8a678a8885964b24c0a0e4837cb930969930ea70",
-        "build_job_id": 162631437932,
-        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52562019484"
+        "run_number": 1216,
+        "run_id": 52962067898,
+        "event": "pull_request",
+        "status": "in_progress",
+        "conclusion": null,
+        "head_sha": "d99f01965b67098afc202f5b156defd278f712cc",
+        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52962067898"
       },
       {
-        "run_number": 975,
-        "run_id": 52558585756,
-        "event": "push",
-        "status": "completed",
-        "conclusion": "success",
-        "head_sha": "5eae59246b2253bfcd137833387cdfc58bc084db",
-        "build_job_id": 162619512419,
-        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52558585756"
-      },
-      {
-        "run_number": 974,
-        "run_id": 52558052156,
-        "event": "push",
+        "run_number": 1215,
+        "run_id": 52960271146,
+        "event": "pull_request",
         "status": "completed",
         "conclusion": "failure",
-        "head_sha": "e160ccff2a9e614eac94bb38a18de3e29d67395f",
-        "build_job_id": 162617948784,
-        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52558052156"
+        "head_sha": "0528da9aa475935f3ece55a9ae676ee66c799d79",
+        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52960271146"
       },
       {
-        "run_number": 973,
-        "run_id": 52557970903,
-        "event": "push",
-        "status": "completed",
-        "conclusion": "cancelled",
-        "head_sha": "e30be612d3b84bce8af773fc76d8893e13bbec4d",
-        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52557970903"
-      },
-      {
-        "run_number": 972,
-        "run_id": 52557473136,
-        "event": "push",
-        "status": "completed",
-        "conclusion": "cancelled",
-        "head_sha": "7ca2cf0c51bacf7fc019d0ff7c3a00c5012352ab",
-        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52557473136"
-      },
-      {
-        "run_number": 971,
-        "run_id": 52550367763,
-        "event": "push",
-        "status": "completed",
-        "conclusion": "success",
-        "head_sha": "c011ada00a2196b8a605378317452410c8a9810b",
-        "build_job_id": 162590810040,
-        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52550367763"
-      },
-      {
-        "run_number": 970,
-        "run_id": 52548548416,
+        "run_number": 1213,
+        "run_id": 52957171789,
         "event": "pull_request",
         "status": "completed",
         "conclusion": "success",
-        "head_sha": "53c501f1ce5d351cf329076880c4e86e799bbe35",
-        "build_job_id": 162584509950,
-        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52548548416"
+        "head_sha": "385f1fd24dc1678cbaaff37e2621cade826f9659",
+        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52957171789"
       },
       {
-        "run_number": 969,
-        "run_id": 52545926429,
-        "event": "push",
-        "status": "completed",
-        "conclusion": "success",
-        "head_sha": "f78508459b361ab706116b57ced8e6ef2c1e5f57",
-        "build_job_id": 162575496769,
-        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52545926429"
-      },
-      {
-        "run_number": 968,
-        "run_id": 52544017295,
+        "run_number": 1212,
+        "run_id": 52955497014,
         "event": "pull_request",
         "status": "completed",
         "conclusion": "success",
-        "head_sha": "2ea580584e805f4519f4a1b87500c5635737b46b",
-        "build_job_id": 162568888017,
-        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52544017295"
+        "head_sha": "d43c73a116bd923864505dff01339d49dd8f218e",
+        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52955497014"
       }
     ],
-    "pending_ci_runs": []
+    "pending_ci_runs": [
+      {
+        "run_number": 1216,
+        "run_id": 52962067898,
+        "event": "pull_request",
+        "status": "in_progress",
+        "conclusion": null,
+        "head_sha": "d99f01965b67098afc202f5b156defd278f712cc",
+        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52962067898"
+      }
+    ]
   },
   "last_verified_build": {
     "variant": "debug",
@@ -243,15 +159,17 @@
     "android_build_tools": "36.0.0",
     "gradle_wrapper_present": false
   },
-  "next_step": "Implement optional user-selected SAF folder detection for new Mind Tracker exports and safe automatic import only when the existing mapping is known; preserve the current share/open import path. Then reassess Yandex event identity without changing persistent deduplication contracts or Room schema without approval.",
+  "next_step": "Resume by monitoring PR Run #1216 (run_id 52962067898) for head d99f01965b67098afc202f5b156defd278f712cc. If it fails, download diagnostics artifact, inspect API 36 instrumentation report, fix only the failing test or product defect, and rerun exact SHA. If it passes, leave PR #16 Open + Draft; do not merge. Continue the remaining chart visual acceptance only after approval to extend the existing UI-review fixture/screenshot flow.",
   "blockers": [
-    "No Gradle Wrapper; local builds require installed Gradle 8.13, JDK 17 and Android SDK 36.",
-    "Physical device validation on TECNO CAMON 30 / TECNO CL6 with Android 16 is not verified.",
-    "The independent app-data sandbox test runs on one Android runtime; physical two-device restore is not verified.",
-    "Individual low-level filesystem rename/delete failures are not deterministically injected; five durable restore interruption stages are covered.",
-    "Historical Room v1 entity evidence is reconstructed from original source commit 90c274110839331b0d44e761decb8c4c38a9092b and validated by Room; exported schema snapshots remain outstanding."
+    "PR #16 exact-SHA Run #1216 remains in progress; terminal API 36/API 28/API 26 results and APK build are not yet verified.",
+    "Chart visual acceptance remains unverified: the latest main UI-review artifact contains no mood data on the Analysis screenshot; extending the screenshot/data fixture requires approval.",
+    "Physical-device validation on TECNO CAMON 30 / Android 16 is not verified.",
+    "Physical two-device backup/restore is not verified; existing independent application-data sandbox tests run on one emulator runtime.",
+    "Individual low-level filesystem rename/delete failures are not deterministically injected; durable restore interruption stages are covered.",
+    "Room schema snapshots remain uncommitted even though generated JSON files are present in CI diagnostics.",
+    "Yandex live API response fixture/count comparison and revoked-token/rate-limit recovery remain unverified."
   ],
-  "scope_note": "Completed two incremental product improvements on main: privacy-safe diagnostic report copy/TXT export with latest sync/import status, and selectable 7/30/90-day or all-history descriptive analytics overview. No Room schema, database migration, CSV identity, backup format, dependency, or CI policy changes.",
+  "scope_note": "No changes were made to main. PR #16 is an isolated test increment on feature/saf-csv-folder-e2e-test; feature/yandex-music-history remains preserved. Production defaults, Room schema, CSV row identity and backup format are unchanged.",
   "latest_ci_build": {
     "variant": "debug",
     "repository_sha": "8a678a8885964b24c0a0e4837cb930969930ea70",
@@ -270,9 +188,19 @@
     "production_signed_release": false,
     "build_job_id": 162631437932
   },
-  "application_source_sha": "8a678a8885964b24c0a0e4837cb930969930ea70",
-  "candidate_application_source_sha": "8a678a8885964b24c0a0e4837cb930969930ea70",
-  "pending_ci_runs": [],
+  "application_source_sha": "98a3e59892a1e6d495f21005661e6b4e3774eecc",
+  "candidate_application_source_sha": "d99f01965b67098afc202f5b156defd278f712cc",
+  "pending_ci_runs": [
+    {
+      "run_number": 1216,
+      "run_id": 52962067898,
+      "event": "pull_request",
+      "status": "in_progress",
+      "conclusion": null,
+      "head_sha": "d99f01965b67098afc202f5b156defd278f712cc",
+      "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52962067898"
+    }
+  ],
   "ui_integration": {
     "branch": "feature/full-ui-ux-redesign",
     "head_sha": "83b7426b8627255dfc392cc9326ce4eb7a367dd6",
@@ -380,31 +308,32 @@
     }
   },
   "execution_handoff": {
-    "protocol_version": "1.4.0",
-    "task_status": "completed",
-    "current_stage": "configurable_csv_export_reminders_exact_sha_ci_verified",
+    "protocol_version": "1.5.0",
+    "task_status": "in_progress",
+    "current_stage": "saf_csv_worker_documentscontract_provider_test_exact_sha_ci_pending",
     "completed_criteria": [
-      "Added diagnostic report copy and Android TXT export while retaining preview/share; included latest available sync/import operational status and redacted common secrets/contact details.",
-      "Explicitly disclosed that crash stack traces are unavailable because the app has no local exception log; did not add persistent exception collection.",
-      "Added 7/30/90-day and all-history calendar filters to descriptive analytics metric cards, entry counts, timelines and minimum-sample warnings.",
-      "Kept personal baseline and marker comparisons on their independent full-history windows and explained this in the UI.",
-      "Merged PR #14 and PR #15 into main.",
-      "Exact-SHA PR and main push CI passed for both increments; final main push #971 built and signature-verified the Debug APK.",
-      "Added latest Yandex sync outcome, local completion time and inserted/duplicate counts to the Account screen; failed attempts are clearly indicated without rendering raw exception text.",
-      "Added YandexSyncStatusSummaryTest for missing history, successful sync formatting and failure/secret-redaction behavior.",
-      "Exact-SHA main push CI Run #975 passed unit tests, API 36 Room migration instrumentation, API 28 and API 26 backup/restore instrumentation, Debug APK build and signature verification.",
-      "Added latest Yandex sync outcome, local completion time and inserted/duplicate counts to the Account screen; failed attempts are indicated without rendering raw exception text.",
-      "Added focused Yandex sync status summary tests for missing history, successful formatting and failure/secret redaction.",
-      "Added configurable Mind Tracker CSV reminder times with default 09:00, 15:00 and 22:00; blank schedule disables reminders.",
-      "Added strict reminder time parsing, next-occurrence calculation and unit tests for ordering, disablement, day rollover, invalid and duplicate values.",
-      "Added a persistent one-time WorkManager reminder chain that checks for a successful CSV import today and writes reminder entries to the existing notification history.",
-      "Exact-SHA main push CI Run #976 passed unit tests, API 36 Room migration instrumentation, API 28/API 26 backup-restore instrumentation, Debug APK build and APK signature verification."
+      "Re-read the current Development Continuity Protocol, AGENTS.md, state and exact last-report path.",
+      "Verified live main SHA e431750af4f9f9ed7a8f7ba8869bb4b80cecfc4a and confirmed PR #2 was already merged; did not modify main or attempt reversal.",
+      "PR #16 worker permission recovery and no-folder no-op tests passed on exact SHA d43c73a... in Run #1212.",
+      "Added explicit DataStore injection to SettingsRepository and worker test seams for isolated DataStore/Room/grant policy; exact SHA 385f1fd... passed Run #1213.",
+      "Added DocumentsContract-compatible ContentProvider fixture and worker success-path CSV import/fingerprint/re-scan test; exact SHA d99f019... is awaiting Run #1216."
     ],
-    "pending_action": "Implement optional SAF folder detection and automatic import only when a reliable existing CSV mapping is available; otherwise preserve the current explicit share/open flow and explain the limitation.",
-    "pending_ci_runs": [],
+    "pending_action": "Resume by monitoring PR Run #1216 (run_id 52962067898) for head d99f01965b67098afc202f5b156defd278f712cc. If it fails, download diagnostics artifact, inspect API 36 instrumentation report, fix only the failing test or product defect, and rerun exact SHA. If it passes, leave PR #16 Open + Draft; do not merge. Continue the remaining chart visual acceptance only after approval to extend the existing UI-review fixture/screenshot flow.",
+    "pending_ci_runs": [
+      {
+        "run_number": 1216,
+        "run_id": 52962067898,
+        "event": "pull_request",
+        "status": "in_progress",
+        "conclusion": null,
+        "head_sha": "d99f01965b67098afc202f5b156defd278f712cc",
+        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52962067898"
+      }
+    ],
     "approval_required": [
       "Changes to Room schema/migrations, persistent data contracts, backup/restore semantics or CSV source identity.",
-      "New persistent logging, telemetry or data collection."
+      "New persistent logging, telemetry or data collection.",
+      "Changes to the existing UI-review screenshot/data seeding flow or CI workflow policy to capture populated chart screenshots."
     ],
     "stop_reason": "SESSION_LIMIT"
   },
@@ -421,13 +350,14 @@
     },
     {
       "number": 2,
-      "state": "open",
-      "draft": true,
-      "merged": false,
+      "state": "closed",
+      "draft": false,
+      "merged": true,
       "head": "feature/yandex-music-history",
-      "base": "fix/androidx-api36-aar-metadata",
-      "head_sha": "e87680b531efc22f9bb85aeab3610b26d2db761d",
-      "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/pull/2"
+      "base": "main",
+      "head_sha": "98a3e59892a1e6d495f21005661e6b4e3774eecc",
+      "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/pull/2",
+      "merge_commit_sha": "e431750af4f9f9ed7a8f7ba8869bb4b80cecfc4a"
     },
     {
       "number": 5,
@@ -535,10 +465,20 @@
       "base": "main",
       "head_sha": "53c501f1ce5d351cf329076880c4e86e799bbe35",
       "merge_commit_sha": "c011ada00a2196b8a605378317452410c8a9810b"
+    },
+    {
+      "number": 16,
+      "state": "open",
+      "draft": true,
+      "merged": false,
+      "head": "feature/saf-csv-folder-e2e-test",
+      "base": "main",
+      "head_sha": "d99f01965b67098afc202f5b156defd278f712cc",
+      "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/pull/16"
     }
   ],
-  "snapshot_parent_sha": "c011ada00a2196b8a605378317452410c8a9810b",
-  "last_report": "docs/agent_runs/stop_2026-12-29T16-32-00Z.json",
+  "snapshot_parent_sha": "98a3e59892a1e6d495f21005661e6b4e3774eecc",
+  "last_report": "docs/agent_runs/stop_2026-12-31T12-35-00Z.json",
   "branches": {
     "default_branch": "main",
     "refs": [
@@ -572,7 +512,7 @@
       },
       {
         "name": "feature/yandex-music-history",
-        "head_sha": "e87680b531efc22f9bb85aeab3610b26d2db761d"
+        "head_sha": "98a3e59892a1e6d495f21005661e6b4e3774eecc"
       },
       {
         "name": "fix/androidx-api36-aar-metadata",
@@ -604,19 +544,23 @@
       },
       {
         "name": "main",
-        "head_sha": "c011ada00a2196b8a605378317452410c8a9810b"
+        "head_sha": "e431750af4f9f9ed7a8f7ba8869bb4b80cecfc4a"
+      },
+      {
+        "name": "feature/saf-csv-folder-e2e-test",
+        "head_sha": "d99f01965b67098afc202f5b156defd278f712cc"
       }
     ]
   },
   "main_comparison": {
     "base": "main",
-    "base_head": "c011ada00a2196b8a605378317452410c8a9810b",
+    "base_head": "e431750af4f9f9ed7a8f7ba8869bb4b80cecfc4a",
     "working_branch": "feature/yandex-music-history",
-    "working_head": "e87680b531efc22f9bb85aeab3610b26d2db761d",
-    "merge_base": "0c80228dab699d64f0b549c7adf37e6f92f1de31",
-    "working_ahead_by": 12,
-    "working_behind_by": 32,
-    "decision": "Keep the existing feature branch and PR #2 preserved. Main is authoritative for the completed product increments; do not merge/rebase the divergent branch wholesale."
+    "working_head": "98a3e59892a1e6d495f21005661e6b4e3774eecc",
+    "merge_base": "98a3e59892a1e6d495f21005661e6b4e3774eecc",
+    "working_ahead_by": 0,
+    "working_behind_by": 1,
+    "decision": "Preserve the feature branch; main contains the PR #2 merge commit one commit ahead. Do not rebase or merge wholesale."
   },
   "beta_integration": {
     "branch": "beta/artist-mood-exploration",
