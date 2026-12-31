@@ -1,12 +1,18 @@
 package com.mindsictrakcer.app.data.importer
 
 import android.content.Context
-import android.content.ContextWrapper
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.work.ListenableWorker
+import androidx.work.WorkerFactory
+import androidx.work.WorkerParameters
 import androidx.work.testing.TestListenableWorkerBuilder
 import com.mindsictrakcer.app.data.settings.SettingsRepository
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -22,63 +28,73 @@ class CsvFolderScanWorkerInstrumentedTest {
 
     @Test
     fun missingPersistedReadGrantMarksFolderForReauthorizationWithoutReadingFiles() = runBlocking {
-        val (context, testRoot) = isolatedContext()
+        val environment = isolatedEnvironment()
         try {
-            val settings = SettingsRepository(context)
-            settings.setCsvExportFolderUri(
+            environment.settings.setCsvExportFolderUri(
                 "content://com.mindsictrakcer.app.test.csv/tree/${UUID.randomUUID()}"
             )
-            settings.setCsvFolderAccessNeedsReauthorization(false)
+            environment.settings.setCsvFolderAccessNeedsReauthorization(false)
 
-            val result = TestListenableWorkerBuilder<CsvFolderScanWorker>(context)
-                .build()
-                .doWork()
+            val result = createWorker(environment.context, environment.settings).doWork()
 
             assertEquals(ListenableWorker.Result.success(), result)
-            assertTrue(settings.csvFolderAccessNeedsReauthorization.first())
+            assertTrue(environment.settings.csvFolderAccessNeedsReauthorization.first())
         } finally {
-            testRoot.deleteRecursively()
+            environment.scope.cancel()
+            environment.root.deleteRecursively()
         }
     }
 
     @Test
     fun missingFolderUriIsANoopWithoutRequestingReauthorization() = runBlocking {
-        val (context, testRoot) = isolatedContext()
+        val environment = isolatedEnvironment()
         try {
-            val settings = SettingsRepository(context)
-            settings.setCsvExportFolderUri(null)
-            settings.setCsvFolderAccessNeedsReauthorization(false)
+            environment.settings.setCsvExportFolderUri(null)
+            environment.settings.setCsvFolderAccessNeedsReauthorization(false)
 
-            val result = TestListenableWorkerBuilder<CsvFolderScanWorker>(context)
-                .build()
-                .doWork()
+            val result = createWorker(environment.context, environment.settings).doWork()
 
             assertEquals(ListenableWorker.Result.success(), result)
-            assertFalse(settings.csvFolderAccessNeedsReauthorization.first())
+            assertFalse(environment.settings.csvFolderAccessNeedsReauthorization.first())
         } finally {
-            testRoot.deleteRecursively()
+            environment.scope.cancel()
+            environment.root.deleteRecursively()
         }
     }
 
-    private fun isolatedContext(): Pair<Context, File> {
-        val base = ApplicationProvider.getApplicationContext<Context>()
-        val root = File(base.cacheDir, "csv-folder-worker-${UUID.randomUUID()}")
+    private fun createWorker(context: Context, settings: SettingsRepository): CsvFolderScanWorker {
+        val factory = object : WorkerFactory() {
+            override fun createWorker(
+                appContext: Context,
+                workerClassName: String,
+                workerParameters: WorkerParameters
+            ): ListenableWorker? {
+                if (workerClassName != CsvFolderScanWorker::class.java.name) return null
+                return CsvFolderScanWorker(appContext, workerParameters, settings)
+            }
+        }
+        return TestListenableWorkerBuilder<CsvFolderScanWorker>(context)
+            .setWorkerFactory(factory)
+            .build()
+    }
+
+    private fun isolatedEnvironment(): TestEnvironment {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val root = File(context.cacheDir, "csv-folder-worker-${UUID.randomUUID()}")
         check(root.mkdirs())
-
-        val context = object : ContextWrapper(base) {
-            override fun getApplicationContext(): Context = this
-
-            override fun getFilesDir(): File = File(root, "files").apply { mkdirs() }
-
-            override fun getNoBackupFilesDir(): File =
-                File(root, "no_backup").apply { mkdirs() }
-
-            override fun getDatabasePath(name: String): File =
-                File(root, "databases/$name").apply { parentFile?.mkdirs() }
-
-            override fun getDir(name: String, mode: Int): File =
-                File(root, "app_$name").apply { mkdirs() }
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val dataStore = PreferenceDataStoreFactory.create(scope = scope) {
+            File(root, "datastore/mindsic_settings.preferences_pb").apply {
+                parentFile?.mkdirs()
+            }
         }
-        return context to root
+        return TestEnvironment(context, SettingsRepository(context, dataStore), root, scope)
     }
+
+    private data class TestEnvironment(
+        val context: Context,
+        val settings: SettingsRepository,
+        val root: File,
+        val scope: CoroutineScope
+    )
 }

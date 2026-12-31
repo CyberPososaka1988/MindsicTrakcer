@@ -1,6 +1,8 @@
 package com.mindsictrakcer.app.data.settings
 
 import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -13,47 +15,50 @@ import org.json.JSONObject
 
 private val Context.mindsicSettings by preferencesDataStore(name = "mindsic_settings")
 
-class SettingsRepository(private val context: Context) {
-    val csvExportFolderUri: Flow<String?> = context.mindsicSettings.data.map { it[CSV_EXPORT_FOLDER_URI] }
+class SettingsRepository(
+    context: Context,
+    private val settingsStore: DataStore<Preferences> = context.mindsicSettings
+) {
+    val csvExportFolderUri: Flow<String?> = settingsStore.data.map { it[CSV_EXPORT_FOLDER_URI] }
 
-    val csvFolderAccessNeedsReauthorization: Flow<Boolean> = context.mindsicSettings.data.map { preferences ->
+    val csvFolderAccessNeedsReauthorization: Flow<Boolean> = settingsStore.data.map { preferences ->
         preferences[CSV_FOLDER_ACCESS_NEEDS_REAUTHORIZATION] ?: false
     }
 
-    val syncInterval: Flow<String> = context.mindsicSettings.data.map { preferences ->
+    val syncInterval: Flow<String> = settingsStore.data.map { preferences ->
         preferences[SYNC_INTERVAL] ?: DEFAULT_SYNC_INTERVAL
     }
 
-    val csvReminderTimes: Flow<String> = context.mindsicSettings.data.map { preferences ->
+    val csvReminderTimes: Flow<String> = settingsStore.data.map { preferences ->
         preferences[CSV_REMINDER_TIMES] ?: DEFAULT_CSV_REMINDER_TIMES
     }
 
-    val automaticRuleChecksEnabled: Flow<Boolean> = context.mindsicSettings.data.map { preferences ->
+    val automaticRuleChecksEnabled: Flow<Boolean> = settingsStore.data.map { preferences ->
         preferences[AUTOMATIC_RULE_CHECKS_ENABLED] ?: false
     }
 
-    val notificationQuietHoursEnabled: Flow<Boolean> = context.mindsicSettings.data.map { preferences ->
+    val notificationQuietHoursEnabled: Flow<Boolean> = settingsStore.data.map { preferences ->
         preferences[NOTIFICATION_QUIET_HOURS_ENABLED] ?: true
     }
 
-    val notificationQuietHoursStart: Flow<String> = context.mindsicSettings.data.map { preferences ->
+    val notificationQuietHoursStart: Flow<String> = settingsStore.data.map { preferences ->
         preferences[NOTIFICATION_QUIET_HOURS_START] ?: DEFAULT_QUIET_HOURS_START
     }
 
-    val notificationQuietHoursEnd: Flow<String> = context.mindsicSettings.data.map { preferences ->
+    val notificationQuietHoursEnd: Flow<String> = settingsStore.data.map { preferences ->
         preferences[NOTIFICATION_QUIET_HOURS_END] ?: DEFAULT_QUIET_HOURS_END
     }
 
-    val ruleCheckInterval: Flow<String> = context.mindsicSettings.data.map { preferences ->
+    val ruleCheckInterval: Flow<String> = settingsStore.data.map { preferences ->
         preferences[RULE_CHECK_INTERVAL] ?: DEFAULT_RULE_CHECK_INTERVAL
     }
 
-    val dashboardWidgets: Flow<List<DashboardWidget>> = context.mindsicSettings.data.map { preferences ->
+    val dashboardWidgets: Flow<List<DashboardWidget>> = settingsStore.data.map { preferences ->
         DashboardWidgetConfig.decode(preferences[DASHBOARD_WIDGETS])
     }
 
     suspend fun setCsvExportFolderUri(uri: String?) {
-        context.mindsicSettings.edit { preferences ->
+        settingsStore.edit { preferences ->
             if (uri.isNullOrBlank()) {
                 preferences.remove(CSV_EXPORT_FOLDER_URI)
                 preferences.remove(CSV_FOLDER_ACCESS_NEEDS_REAUTHORIZATION)
@@ -66,18 +71,18 @@ class SettingsRepository(private val context: Context) {
     }
 
     suspend fun setCsvFolderAccessNeedsReauthorization(needsReauthorization: Boolean) {
-        context.mindsicSettings.edit { preferences ->
+        settingsStore.edit { preferences ->
             preferences[CSV_FOLDER_ACCESS_NEEDS_REAUTHORIZATION] = needsReauthorization
         }
     }
 
     suspend fun processedCsvFingerprint(documentId: String): String? {
-        val encoded = context.mindsicSettings.data.first()[CSV_PROCESSED_FILES] ?: "{}"
+        val encoded = settingsStore.data.first()[CSV_PROCESSED_FILES] ?: "{}"
         return runCatching { JSONObject(encoded).optString(documentId).takeIf { it.isNotBlank() } }.getOrNull()
     }
 
     suspend fun markCsvFileProcessed(documentId: String, fingerprint: String) {
-        context.mindsicSettings.edit { preferences ->
+        settingsStore.edit { preferences ->
             val json = runCatching { JSONObject(preferences[CSV_PROCESSED_FILES] ?: "{}") }.getOrElse { JSONObject() }
             json.put(documentId, fingerprint)
             preferences[CSV_PROCESSED_FILES] = json.toString()
@@ -86,21 +91,21 @@ class SettingsRepository(private val context: Context) {
 
     suspend fun setSyncInterval(value: String) {
         SyncInterval.parse(value)
-        context.mindsicSettings.edit { preferences ->
+        settingsStore.edit { preferences ->
             preferences[SYNC_INTERVAL] = value.trim()
         }
     }
 
     suspend fun setCsvReminderTimes(value: String) {
         CsvReminderSchedule.parse(value)
-        context.mindsicSettings.edit { preferences ->
+        settingsStore.edit { preferences ->
             preferences[CSV_REMINDER_TIMES] = value.trim()
         }
     }
 
     suspend fun setDashboardWidgets(widgets: List<DashboardWidget>) {
         val serialized = DashboardWidgetConfig.encode(widgets)
-        context.mindsicSettings.edit { preferences ->
+        settingsStore.edit { preferences ->
             preferences[DASHBOARD_WIDGETS] = serialized
         }
     }
@@ -115,7 +120,7 @@ class SettingsRepository(private val context: Context) {
     ) {
         SyncInterval.parse(syncInterval)
         val serializedWidgets = dashboardWidgets?.let(DashboardWidgetConfig::encode)
-        context.mindsicSettings.edit { preferences ->
+        settingsStore.edit { preferences ->
             preferences[SYNC_INTERVAL] = syncInterval.trim()
             if (serializedWidgets != null) {
                 preferences[DASHBOARD_WIDGETS] = serializedWidgets
@@ -124,7 +129,7 @@ class SettingsRepository(private val context: Context) {
     }
 
     suspend fun setAutomaticRuleChecksEnabled(enabled: Boolean) {
-        context.mindsicSettings.edit { preferences ->
+        settingsStore.edit { preferences ->
             preferences[AUTOMATIC_RULE_CHECKS_ENABLED] = enabled
         }
     }
@@ -132,7 +137,7 @@ class SettingsRepository(private val context: Context) {
     suspend fun setNotificationQuietHours(enabled: Boolean, start: String, end: String) {
         java.time.LocalTime.parse(start.trim())
         java.time.LocalTime.parse(end.trim())
-        context.mindsicSettings.edit { preferences ->
+        settingsStore.edit { preferences ->
             preferences[NOTIFICATION_QUIET_HOURS_ENABLED] = enabled
             preferences[NOTIFICATION_QUIET_HOURS_START] = start.trim()
             preferences[NOTIFICATION_QUIET_HOURS_END] = end.trim()
@@ -141,7 +146,7 @@ class SettingsRepository(private val context: Context) {
 
     suspend fun setRuleCheckInterval(value: String) {
         SyncInterval.parse(value)
-        context.mindsicSettings.edit { preferences ->
+        settingsStore.edit { preferences ->
             preferences[RULE_CHECK_INTERVAL] = value.trim()
         }
     }
@@ -157,7 +162,7 @@ class SettingsRepository(private val context: Context) {
         val start = java.time.LocalTime.parse(quietHoursStart.trim())
         val end = java.time.LocalTime.parse(quietHoursEnd.trim())
         require(start != end) { "Начало и конец тихих часов должны отличаться." }
-        context.mindsicSettings.edit { preferences ->
+        settingsStore.edit { preferences ->
             preferences[AUTOMATIC_RULE_CHECKS_ENABLED] = enabled
             preferences[NOTIFICATION_QUIET_HOURS_ENABLED] = quietHoursEnabled
             preferences[NOTIFICATION_QUIET_HOURS_START] = quietHoursStart.trim()
