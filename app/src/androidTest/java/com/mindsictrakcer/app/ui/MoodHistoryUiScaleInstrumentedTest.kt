@@ -33,54 +33,56 @@ class MoodHistoryUiScaleInstrumentedTest {
         get() = InstrumentationRegistry.getInstrumentation()
 
     @Test
-    fun launchesAndOpensJournalWithTenThousandMoodEntries() = runBlocking {
-        val context = ApplicationProvider.getApplicationContext<Context>()
-        val database = MindsicDatabase.get(context)
-        val fixturePrefix = "ui-scale-${SystemClock.elapsedRealtimeNanos()}"
-        val rowCount = 10_000
-        val entries = (0 until rowCount).map { index ->
-            val day = LocalDate.of(2025, 1, 1).plusDays((index % 365).toLong())
-            MoodEntryEntity(
-                id = "$fixturePrefix-$index",
-                sourceKey = "$fixturePrefix-source-$index",
-                occurredAtLocal = "$day 12:00",
-                timeZoneId = "UTC",
-                mood = 5.0,
-                energy = 5.0,
-                stress = 5.0,
-                sourceRowNumber = index,
-                sourceBatchId = fixturePrefix,
-                importedAtEpochMs = index.toLong()
-            )
-        }
-
-        try {
-            val inserted = database.moodEntryDao().insertIgnore(entries)
-            assertEquals("The UI fixture must insert all unique rows.", rowCount, inserted.size)
-            assertTrue("No UI fixture row may be ignored as a conflict.", inserted.all { it != -1L })
-
-            val launchStarted = SystemClock.elapsedRealtimeNanos()
-            ActivityScenario.launch(MainActivity::class.java).use {
-                assertTextVisible("Главная")
-                waitForIdle()
-                val homeReadyMillis = elapsedMillis(launchStarted)
-
-                val journalStarted = SystemClock.elapsedRealtimeNanos()
-                clickText("Журнал")
-                assertTextVisible("Журнал")
-                waitForIdle()
-                val journalReadyMillis = elapsedMillis(journalStarted)
-
-                Log.i(
-                    TAG,
-                    "rows=$rowCount home_ready_ms=$homeReadyMillis journal_ready_ms=$journalReadyMillis"
+    fun launchesAndOpensJournalWithTenThousandMoodEntries() {
+        runBlocking {
+            val context = ApplicationProvider.getApplicationContext<Context>()
+            val database = MindsicDatabase.get(context)
+            val fixturePrefix = "ui-scale-${SystemClock.elapsedRealtimeNanos()}"
+            val rowCount = 10_000
+            val entries = (0 until rowCount).map { index ->
+                val day = LocalDate.of(2025, 1, 1).plusDays((index % 365).toLong())
+                MoodEntryEntity(
+                    id = "$fixturePrefix-$index",
+                    sourceKey = "$fixturePrefix-source-$index",
+                    occurredAtLocal = "$day 12:00",
+                    timeZoneId = "UTC",
+                    mood = 5.0,
+                    energy = 5.0,
+                    stress = 5.0,
+                    sourceRowNumber = index,
+                    sourceBatchId = fixturePrefix,
+                    importedAtEpochMs = index.toLong()
                 )
             }
-        } finally {
-            database.openHelper.writableDatabase.execSQL(
-                "DELETE FROM mood_entries WHERE id LIKE ?",
-                arrayOf("$fixturePrefix-%")
-            )
+
+            try {
+                val inserted = database.moodEntryDao().insertIgnore(entries)
+                assertEquals("The UI fixture must insert all unique rows.", rowCount, inserted.size)
+                assertTrue("No UI fixture row may be ignored as a conflict.", inserted.all { it != -1L })
+
+                val launchStarted = SystemClock.elapsedRealtimeNanos()
+                ActivityScenario.launch(MainActivity::class.java).use {
+                    assertTextVisible("Главная")
+                    waitForIdle()
+                    val homeReadyMillis = elapsedMillis(launchStarted)
+
+                    val journalStarted = SystemClock.elapsedRealtimeNanos()
+                    clickText("Журнал")
+                    assertTextVisible("Журнал")
+                    waitForIdle()
+                    val journalReadyMillis = elapsedMillis(journalStarted)
+
+                    Log.i(
+                        TAG,
+                        "rows=$rowCount home_ready_ms=$homeReadyMillis journal_ready_ms=$journalReadyMillis"
+                    )
+                }
+            } finally {
+                database.openHelper.writableDatabase.execSQL(
+                    "DELETE FROM mood_entries WHERE id LIKE ?",
+                    arrayOf("$fixturePrefix-%")
+                )
+            }
         }
     }
 
