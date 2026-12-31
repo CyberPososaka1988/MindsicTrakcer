@@ -237,7 +237,6 @@ internal fun MusicScreen(
                             pearson = result.pearson,
                             sampleSize = result.sampleSize,
                             metric = metric.lowercase(Locale.forLanguageTag("ru")),
-                            predictor = "числом музыкальных событий"
                         )
                         HorizontalDivider()
                         Text(metric, fontWeight = FontWeight.Medium, fontSize = 13.sp)
