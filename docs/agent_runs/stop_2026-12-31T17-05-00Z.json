@@ -1,0 +1,21 @@
+{
+  "timestamp": "2026-12-31T17:04:47.379Z",
+  "branch": "feature/music-fingerprint-diversity-2026-12-31",
+  "head_sha": "3bce64358f26cec6110757628050bc18271653aa",
+  "stop_class": "AUTHORIZATION_REQUIRED",
+  "legitimate": true,
+  "last_action": "Implemented and integrated the period-aware music fingerprint/diversity profile, added focused tests, opened PR #18, and documented the exact verification boundary.",
+  "next_step_available": "Obtain an exact-SHA Android CI run for 3bce64358f26cec6110757628050bc18271653aa. The current workflow excludes PRs targeting feature/yandex-music-history; manual workflow_dispatch is supported by the workflow but no dispatch action or authenticated GitHub browser session is available. The user must connect GitHub for a manual dispatch or explicitly authorize changing the workflow PR branch filter. Do not merge PR #18.",
+  "ci": {
+    "status": "not_triggered",
+    "runs": []
+  },
+  "notes": [
+    "The isolated MusicFingerprintEngine Kotlin/JVM compilation check passed with a minimal ListeningEventEntity stub; Gradle/JUnit and Android/Compose compilation remain unverified.",
+    "No APK was built for this source revision.",
+    "PR #18 is open and unmerged; base is feature/yandex-music-history. Main remains unchanged at e296d10ce615dfbea46bfe2c445cc72b3f00cf5f.",
+    "PR #17 remains open and unmerged. Its exact-SHA run #1234 failed UiNavigationSmokeTest because the test could not find the Reports element; the failed build job was rerun and the rerun is still in progress.",
+    "No Room schema/migration, source identity, backup format, navigation architecture, dependency, CI workflow, or main-branch change was made.",
+    "Final comparison against feature/yandex-music-history confirms only the four intended application/test files were changed before this documentation handoff."
+  ]
+}
