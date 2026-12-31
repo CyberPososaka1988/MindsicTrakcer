@@ -2,7 +2,7 @@
   "schema_version": 2,
   "updated_at": "2026-12-31T15:12:00Z",
   "branch": "feature/yandex-music-history",
-  "head_sha": "4b1530740cf90375e3fe561a196f5e797d746553",
+  "head_sha": "219e21454692347033c737b18a9048dfb12d6230",
   "head_sha_semantics": "This state snapshot is being committed on top of the verified branch HEAD recorded here; application_source_sha remains e256dca07f8fb8d9cd1127bf7261d87011802776. Main is independently at e296d10ce615dfbea46bfe2c445cc72b3f00cf5f. Re-check live refs before resuming.",
   "pull_request": {
     "number": 2,
@@ -450,78 +450,26 @@
       "merge_commit_sha": "e296d10ce615dfbea46bfe2c445cc72b3f00cf5f"
     }
   ],
-  "snapshot_parent_sha": "4b1530740cf90375e3fe561a196f5e797d746553",
+  "snapshot_parent_sha": "219e21454692347033c737b18a9048dfb12d6230",
   "last_report": "docs/agent_runs/stop_2026-12-31T15-12-00Z.json",
   "branches": {
     "default_branch": "main",
     "refs": [
       {
-        "name": "beta/artist-mood-exploration",
-        "head_sha": "4f0eced97d931cd57a043f76deec6c1e4c31af39"
-      },
-      {
-        "name": "docs/audit-results-2026-12-28",
-        "head_sha": "0c604ee41971e0d55f10df3c9442ffea364a044f"
-      },
-      {
-        "name": "docs/final-audit-status-2026-12-28",
-        "head_sha": "4b56f21c64a32036205b8b6cd6c3bfcfc7a7835d"
-      },
-      {
-        "name": "feature/analytics-period-filter",
-        "head_sha": "53c501f1ce5d351cf329076880c4e86e799bbe35"
-      },
-      {
-        "name": "feature/diagnostic-report-actions",
-        "head_sha": "2ea580584e805f4519f4a1b87500c5635737b46b"
-      },
-      {
-        "name": "feature/full-ui-ux-redesign",
-        "head_sha": "83b7426b8627255dfc392cc9326ce4eb7a367dd6"
-      },
-      {
-        "name": "feature/report-period-presets-2026-12-29",
-        "head_sha": "b8adf210b41c9a9ccd5a6179544940c53dc929e0"
+        "name": "main",
+        "head_sha": "e296d10ce615dfbea46bfe2c445cc72b3f00cf5f"
       },
       {
         "name": "feature/yandex-music-history",
-        "head_sha": "98a3e59892a1e6d495f21005661e6b4e3774eecc"
-      },
-      {
-        "name": "fix/androidx-api36-aar-metadata",
-        "head_sha": "65c8cab523c4db25923a8fbc078281882f33b0ab"
-      },
-      {
-        "name": "fix/report-preset-labels-2026-12-29",
-        "head_sha": "a44464ed119ebb5d496588fbb65e332d4eedd609"
-      },
-      {
-        "name": "fix/report-preset-row-width-2026-12-29",
-        "head_sha": "ae655fb2b44c117885b21d7c6b0752be64b1d954"
-      },
-      {
-        "name": "integration/ui-divergence-2026-12-28-r2",
-        "head_sha": "561449b16c02baf37676df1f2c92de8251d16fa9"
-      },
-      {
-        "name": "integration/ui-divergence-2026-12-28-r3",
-        "head_sha": "f7e68623373ea8d2e01e65544b0e74eecf51ff1c"
-      },
-      {
-        "name": "integration/ui-divergence-2026-12-28",
-        "head_sha": "2643a7c8e506e06f8dad4058bf9d23e5157bfe2f"
-      },
-      {
-        "name": "integration/ui-divergence-2026-12-29",
-        "head_sha": "ec151d8363220be9bc7ac0b115fef1c9e6f64a91"
-      },
-      {
-        "name": "main",
-        "head_sha": "e431750af4f9f9ed7a8f7ba8869bb4b80cecfc4a"
+        "head_sha": "219e21454692347033c737b18a9048dfb12d6230"
       },
       {
         "name": "feature/saf-csv-folder-e2e-test",
-        "head_sha": "d99f01965b67098afc202f5b156defd278f712cc"
+        "head_sha": "6003ed45e15cec65e232e988d104de529d1c3c14"
+      },
+      {
+        "name": "beta/artist-mood-exploration",
+        "head_sha": "4f0eced97d931cd57a043f76deec6c1e4c31af39"
       }
     ]
   },
@@ -529,11 +477,11 @@
     "base": "main",
     "base_head": "e296d10ce615dfbea46bfe2c445cc72b3f00cf5f",
     "working_branch": "feature/yandex-music-history",
-    "working_head": "e256dca07f8fb8d9cd1127bf7261d87011802776",
+    "working_head": "219e21454692347033c737b18a9048dfb12d6230",
     "merge_base": "98a3e59892a1e6d495f21005661e6b4e3774eecc",
-    "working_ahead_by": 2,
+    "working_ahead_by": 5,
     "working_behind_by": 13,
-    "decision": "Preserve the unique Yandex HTTP test commits. Branch is diverged from main; do not rebase or merge wholesale. Review a branch synchronization strategy before any further push or PR."
+    "decision": "Preserve unique Yandex HTTP test work. Branch is diverged from main; do not rebase or merge wholesale. Reassess synchronization before any future push/PR."
   },
   "beta_integration": {
     "branch": "beta/artist-mood-exploration",
