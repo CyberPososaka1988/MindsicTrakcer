@@ -147,4 +147,14 @@ class AssociationInterpretationTest {
         }
     }
 
+
+    @Test
+    fun refusesNonFiniteAndOutOfRangeCoefficients() {
+        listOf(Double.NaN, Double.POSITIVE_INFINITY, 1.2, -1.2).forEach { coefficient ->
+            val presentation = presentDailyAssociation(coefficient, 12, "стресс")
+            assertEquals("Связь не оценивается", presentation.headline)
+            assertEquals(false, presentation.coefficientsVisible)
+        }
+    }
+
 }
