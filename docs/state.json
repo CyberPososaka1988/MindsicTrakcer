@@ -1,24 +1,35 @@
 {
   "schema_version": 2,
-  "updated_at": "2026-12-29T16:32:00Z",
-  "branch": "main",
-  "head_sha": "8a678a8885964b24c0a0e4837cb930969930ea70",
-  "head_sha_semantics": "Application source SHA immediately before this documentation-only state/report handoff; code and exact-SHA CI evidence are recorded at application_source_sha.",
+  "updated_at": "2026-12-31T16:17:17Z",
+  "branch": "fix/p1-human-readable-correlations-2026-12-31",
+  "head_sha": "06add8c4e110d04867b672004f82bbe3243691bb",
+  "head_sha_semantics": "Documentation state snapshot parent is this verified working-branch head. Application/test source SHA is recorded separately as application_source_sha. Main remains unchanged.",
   "pull_request": {
-    "number": 15,
-    "state": "closed",
+    "number": 17,
+    "state": "open",
     "draft": false,
-    "merged": true,
-    "head": "feature/analytics-period-filter",
+    "merged": false,
+    "head": "fix/p1-human-readable-correlations-2026-12-31",
     "base": "main",
-    "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/pull/15",
-    "head_sha": "53c501f1ce5d351cf329076880c4e86e799bbe35",
-    "merge_commit_sha": "c011ada00a2196b8a605378317452410c8a9810b"
+    "head_sha": "b6a6bedad8388d3631c67257a38290e667ee1480",
+    "base_sha": "e296d10ce615dfbea46bfe2c445cc72b3f00cf5f",
+    "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/pull/17",
+    "note": "P1 correlation UX implemented and CI verified; deliberately not merged. Merge requires explicit user authorization."
   },
   "ci": {
     "workflow": "MindsicTrakcer Android Build",
     "workflow_file": ".github/workflows/android.yml",
     "latest_verified_runs": [
+      {
+        "run_number": 1228,
+        "run_id": 52996246064,
+        "event": "pull_request",
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "b6a6bedad8388d3631c67257a38290e667ee1480",
+        "build_job_id": 164090958193,
+        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52996246064"
+      },
       {
         "run_number": 976,
         "run_id": 52562019484,
@@ -83,152 +94,61 @@
     "verified_steps": [
       "AAR metadata verification",
       "AndroidX/Compose dependency audit",
-      "JVM unit tests including DiagnosticReportBuilderTest and AnalyticsPeriodFilterTest",
-      "Android API 36 SQLite Room migration instrumentation",
-      "Android API 28 backup/restore instrumentation (legacy WAL snapshot)",
-      "Android API 26 backup/restore instrumentation (legacy WAL snapshot)",
-      "Debug APK build",
-      "APK package and APK Signature Scheme v2 verification",
-      "Debug APK and diagnostics artifact upload"
+      "JVM unit tests including AssociationInterpretationTest",
+      "Android API 36 migration instrumentation",
+      "Android API 28 backup/restore instrumentation",
+      "Android API 26 backup/restore instrumentation",
+      "Debug APK assembly and artifact upload"
     ],
     "artifacts": [
       {
-        "run_number": 971,
-        "event": "push",
-        "artifact_id": 18158156942,
+        "run_number": 1228,
+        "run_id": 52996246064,
+        "artifact_id": 18343207111,
         "artifact_name": "MindsicTrakcer-debug",
-        "artifact_archive_size_bytes": 20370147,
-        "expires_at": "2027-01-12T15:29:13Z",
-        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52550367763/artifacts/18158156942"
-      },
-      {
-        "run_number": 971,
-        "event": "push",
-        "artifact_id": 18158650880,
-        "artifact_name": "MindsicTrakcer-build-diagnostics",
-        "artifact_archive_size_bytes": 118035,
-        "expires_at": "2027-01-12T15:29:11Z",
-        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52550367763/artifacts/18158650880"
-      },
-      {
-        "run_number": 971,
-        "event": "push",
-        "artifact_id": 18158500106,
-        "artifact_name": "MindsicTrakcer-ui-review",
-        "artifact_archive_size_bytes": 7747581,
-        "expires_at": "2027-01-12T15:25:24Z",
-        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52550367763/artifacts/18158500106"
+        "artifact_archive_size_bytes": 20443073,
+        "artifact_archive_sha256": "e370274fff95bb5e54c72e75462a10963a8b3d95d8d5c2182f1f3664a8268eec",
+        "apk_size_bytes": 21245428,
+        "apk_sha256": "bfacb42837a1dd79d877e5ba5d3071d46f012b427ff9d46d8fef28ca7386945d",
+        "expires_at": "2027-01-14T16:17:12Z",
+        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52996246064"
       }
     ],
     "latest_attempts": [
       {
-        "run_number": 976,
-        "run_id": 52562019484,
-        "event": "push",
-        "status": "completed",
-        "conclusion": "success",
-        "head_sha": "8a678a8885964b24c0a0e4837cb930969930ea70",
-        "build_job_id": 162631437932,
-        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52562019484"
-      },
-      {
-        "run_number": 975,
-        "run_id": 52558585756,
-        "event": "push",
-        "status": "completed",
-        "conclusion": "success",
-        "head_sha": "5eae59246b2253bfcd137833387cdfc58bc084db",
-        "build_job_id": 162619512419,
-        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52558585756"
-      },
-      {
-        "run_number": 974,
-        "run_id": 52558052156,
-        "event": "push",
-        "status": "completed",
-        "conclusion": "failure",
-        "head_sha": "e160ccff2a9e614eac94bb38a18de3e29d67395f",
-        "build_job_id": 162617948784,
-        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52558052156"
-      },
-      {
-        "run_number": 973,
-        "run_id": 52557970903,
-        "event": "push",
-        "status": "completed",
-        "conclusion": "cancelled",
-        "head_sha": "e30be612d3b84bce8af773fc76d8893e13bbec4d",
-        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52557970903"
-      },
-      {
-        "run_number": 972,
-        "run_id": 52557473136,
-        "event": "push",
-        "status": "completed",
-        "conclusion": "cancelled",
-        "head_sha": "7ca2cf0c51bacf7fc019d0ff7c3a00c5012352ab",
-        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52557473136"
-      },
-      {
-        "run_number": 971,
-        "run_id": 52550367763,
-        "event": "push",
-        "status": "completed",
-        "conclusion": "success",
-        "head_sha": "c011ada00a2196b8a605378317452410c8a9810b",
-        "build_job_id": 162590810040,
-        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52550367763"
-      },
-      {
-        "run_number": 970,
-        "run_id": 52548548416,
+        "run_number": 1228,
+        "run_id": 52996246064,
         "event": "pull_request",
         "status": "completed",
         "conclusion": "success",
-        "head_sha": "53c501f1ce5d351cf329076880c4e86e799bbe35",
-        "build_job_id": 162584509950,
-        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52548548416"
-      },
-      {
-        "run_number": 969,
-        "run_id": 52545926429,
-        "event": "push",
-        "status": "completed",
-        "conclusion": "success",
-        "head_sha": "f78508459b361ab706116b57ced8e6ef2c1e5f57",
-        "build_job_id": 162575496769,
-        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52545926429"
-      },
-      {
-        "run_number": 968,
-        "run_id": 52544017295,
-        "event": "pull_request",
-        "status": "completed",
-        "conclusion": "success",
-        "head_sha": "2ea580584e805f4519f4a1b87500c5635737b46b",
-        "build_job_id": 162568888017,
-        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52544017295"
+        "head_sha": "b6a6bedad8388d3631c67257a38290e667ee1480",
+        "build_job_id": 164090958193,
+        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52996246064"
       }
     ],
     "pending_ci_runs": []
   },
   "last_verified_build": {
     "variant": "debug",
-    "repository_sha": "8a678a8885964b24c0a0e4837cb930969930ea70",
-    "application_source_sha": "8a678a8885964b24c0a0e4837cb930969930ea70",
-    "workflow_run_id": 52562019484,
-    "workflow_run_number": 976,
-    "event": "push",
-    "artifact_id": 18161423628,
+    "repository_sha": "b6a6bedad8388d3631c67257a38290e667ee1480",
+    "application_source_sha": "b6a6bedad8388d3631c67257a38290e667ee1480",
+    "workflow_run_id": 52996246064,
+    "workflow_run_number": 1228,
+    "event": "pull_request",
+    "artifact_id": 18343207111,
     "artifact_name": "MindsicTrakcer-debug",
-    "artifact_archive_size_bytes": 20383592,
+    "artifact_archive_size_bytes": 20443073,
+    "artifact_archive_sha256": "e370274fff95bb5e54c72e75462a10963a8b3d95d8d5c2182f1f3664a8268eec",
     "apk_file": "app-debug.apk",
-    "apk_size_bytes": null,
-    "apk_sha256": null,
-    "artifact_url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52562019484/artifacts/18161423628",
+    "apk_size_bytes": 21245428,
+    "apk_sha256": "bfacb42837a1dd79d877e5ba5d3071d46f012b427ff9d46d8fef28ca7386945d",
+    "artifact_url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52996246064",
     "raw_release_published": false,
     "production_signed_release": false,
-    "build_job_id": 162631437932
+    "apksigner_verified": false,
+    "apk_signing_block_marker_present": true,
+    "physical_installation_verified": false,
+    "build_job_id": 164090958193
   },
   "toolchain": {
     "jdk": "17",
@@ -243,15 +163,12 @@
     "android_build_tools": "36.0.0",
     "gradle_wrapper_present": false
   },
-  "next_step": "Implement optional user-selected SAF folder detection for new Mind Tracker exports and safe automatic import only when the existing mapping is known; preserve the current share/open import path. Then reassess Yandex event identity without changing persistent deduplication contracts or Room schema without approval.",
+  "next_step": "P1 implementation and Debug APK are complete on the working branch. Review PR #17; merge into main only after explicit user authorization. After merge, the main-only workflow can run APK signature verification and UI-review generation.",
   "blockers": [
-    "No Gradle Wrapper; local builds require installed Gradle 8.13, JDK 17 and Android SDK 36.",
-    "Physical device validation on TECNO CAMON 30 / TECNO CL6 with Android 16 is not verified.",
-    "The independent app-data sandbox test runs on one Android runtime; physical two-device restore is not verified.",
-    "Individual low-level filesystem rename/delete failures are not deterministically injected; five durable restore interruption stages are covered.",
-    "Historical Room v1 entity evidence is reconstructed from original source commit 90c274110839331b0d44e761decb8c4c38a9092b and validated by Room; exported schema snapshots remain outstanding."
+    "PR #17 remains open and unmerged; main was not changed. Merge requires explicit user authorization.",
+    "The PR workflow skips its main-only apksigner verification and UI-review steps. APK ZIP integrity, Android package structure and signing-block marker were checked locally; cryptographic apksigner verification and physical-device installation remain unverified."
   ],
-  "scope_note": "Completed two incremental product improvements on main: privacy-safe diagnostic report copy/TXT export with latest sync/import status, and selectable 7/30/90-day or all-history descriptive analytics overview. No Room schema, database migration, CSV identity, backup format, dependency, or CI policy changes.",
+  "scope_note": "P1 correlation UX: human-readable direction and metric wording; near-zero estimate shown; per-metric n<8 suppresses coefficients and artist group means; event counts distinguished from calendar-day sample counts; day-lag direction explained. No Room schema, migrations, source identity, backup format, raw observations or CI workflow policy changed. Exact-SHA PR CI #1228 passed and Debug APK artifact is available.",
   "latest_ci_build": {
     "variant": "debug",
     "repository_sha": "8a678a8885964b24c0a0e4837cb930969930ea70",
@@ -270,8 +187,8 @@
     "production_signed_release": false,
     "build_job_id": 162631437932
   },
-  "application_source_sha": "8a678a8885964b24c0a0e4837cb930969930ea70",
-  "candidate_application_source_sha": "8a678a8885964b24c0a0e4837cb930969930ea70",
+  "application_source_sha": "b6a6bedad8388d3631c67257a38290e667ee1480",
+  "candidate_application_source_sha": "b6a6bedad8388d3631c67257a38290e667ee1480",
   "pending_ci_runs": [],
   "ui_integration": {
     "branch": "feature/full-ui-ux-redesign",
@@ -380,33 +297,29 @@
     }
   },
   "execution_handoff": {
-    "protocol_version": "1.4.0",
+    "protocol_version": "1.5.0",
     "task_status": "completed",
-    "current_stage": "configurable_csv_export_reminders_exact_sha_ci_verified",
+    "current_stage": "p1_human_readable_correlations_implemented_ci_verified_debug_apk_delivered",
     "completed_criteria": [
-      "Added diagnostic report copy and Android TXT export while retaining preview/share; included latest available sync/import operational status and redacted common secrets/contact details.",
-      "Explicitly disclosed that crash stack traces are unavailable because the app has no local exception log; did not add persistent exception collection.",
-      "Added 7/30/90-day and all-history calendar filters to descriptive analytics metric cards, entry counts, timelines and minimum-sample warnings.",
-      "Kept personal baseline and marker comparisons on their independent full-history windows and explained this in the UI.",
-      "Merged PR #14 and PR #15 into main.",
-      "Exact-SHA PR and main push CI passed for both increments; final main push #971 built and signature-verified the Debug APK.",
-      "Added latest Yandex sync outcome, local completion time and inserted/duplicate counts to the Account screen; failed attempts are clearly indicated without rendering raw exception text.",
-      "Added YandexSyncStatusSummaryTest for missing history, successful sync formatting and failure/secret-redaction behavior.",
-      "Exact-SHA main push CI Run #975 passed unit tests, API 36 Room migration instrumentation, API 28 and API 26 backup/restore instrumentation, Debug APK build and signature verification.",
-      "Added latest Yandex sync outcome, local completion time and inserted/duplicate counts to the Account screen; failed attempts are indicated without rendering raw exception text.",
-      "Added focused Yandex sync status summary tests for missing history, successful formatting and failure/secret redaction.",
-      "Added configurable Mind Tracker CSV reminder times with default 09:00, 15:00 and 22:00; blank schedule disables reminders.",
-      "Added strict reminder time parsing, next-occurrence calculation and unit tests for ordering, disablement, day rollover, invalid and duplicate values.",
-      "Added a persistent one-time WorkManager reminder chain that checks for a successful CSV import today and writes reminder entries to the existing notification history.",
-      "Exact-SHA main push CI Run #976 passed unit tests, API 36 Room migration instrumentation, API 28/API 26 backup-restore instrumentation, Debug APK build and APK signature verification."
+      "Reviewed P1 correlation acceptance and current UI/domain implementation.",
+      "Implemented shared human-readable association interpretation and explicit near-zero wording.",
+      "Numeric Pearson/Spearman coefficients are hidden until each metric has at least 8 matched calendar days; mood, energy and stress report sample sufficiency independently.",
+      "Artist group means and coefficients are hidden below the same per-metric 8-day guard.",
+      "Separated event counts from distinct/matched calendar-day counts.",
+      "Explained lag 0/1/2/3 in calendar-day language without inferring within-day event order.",
+      "Added unit tests for sample guard, metric-specific wording, near-zero, positive/negative, invalid coefficients, group comparisons and lag descriptions.",
+      "Updated implementation status, audit follow-up, audit history and state snapshot.",
+      "PR #17 opened; no merge/close operation performed.",
+      "Exact-SHA CI Run #1228 passed unit tests, API36 migration instrumentation, API28/API26 backup-restore instrumentation, Debug APK assembly and artifact upload.",
+      "Downloaded APK artifact, verified archive integrity and APK structure, recorded exact APK size and SHA-256."
     ],
-    "pending_action": "Implement optional SAF folder detection and automatic import only when a reliable existing CSV mapping is available; otherwise preserve the current explicit share/open flow and explain the limitation.",
+    "pending_action": "P1 implementation and Debug APK are complete on the working branch. Review PR #17; merge into main only after explicit user authorization. After merge, the main-only workflow can run APK signature verification and UI-review generation.",
     "pending_ci_runs": [],
     "approval_required": [
-      "Changes to Room schema/migrations, persistent data contracts, backup/restore semantics or CSV source identity.",
-      "New persistent logging, telemetry or data collection."
+      "Merge PR #17 into main; no merge was performed.",
+      "Main-only cryptographic APK signature verification/UI-review run will occur only after authorized merge; do not change CI policy to bypass this."
     ],
-    "stop_reason": "SESSION_LIMIT"
+    "stop_reason": "TASK_COMPLETED_AWAITING_REVIEW"
   },
   "pull_requests": [
     {
@@ -535,76 +448,30 @@
       "base": "main",
       "head_sha": "53c501f1ce5d351cf329076880c4e86e799bbe35",
       "merge_commit_sha": "c011ada00a2196b8a605378317452410c8a9810b"
+    },
+    {
+      "number": 17,
+      "state": "open",
+      "draft": false,
+      "merged": false,
+      "head": "fix/p1-human-readable-correlations-2026-12-31",
+      "base": "main",
+      "head_sha": "b6a6bedad8388d3631c67257a38290e667ee1480",
+      "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/pull/17"
     }
   ],
-  "snapshot_parent_sha": "c011ada00a2196b8a605378317452410c8a9810b",
-  "last_report": "docs/agent_runs/stop_2026-12-29T16-32-00Z.json",
+  "snapshot_parent_sha": "06add8c4e110d04867b672004f82bbe3243691bb",
+  "last_report": "docs/TECHNICAL_AUDIT_2026-12-31_CORRELATION_UX_FOLLOW_UP.md",
   "branches": {
     "default_branch": "main",
     "refs": [
       {
-        "name": "beta/artist-mood-exploration",
-        "head_sha": "4f0eced97d931cd57a043f76deec6c1e4c31af39"
-      },
-      {
-        "name": "docs/audit-results-2026-12-28",
-        "head_sha": "0c604ee41971e0d55f10df3c9442ffea364a044f"
-      },
-      {
-        "name": "docs/final-audit-status-2026-12-28",
-        "head_sha": "4b56f21c64a32036205b8b6cd6c3bfcfc7a7835d"
-      },
-      {
-        "name": "feature/analytics-period-filter",
-        "head_sha": "53c501f1ce5d351cf329076880c4e86e799bbe35"
-      },
-      {
-        "name": "feature/diagnostic-report-actions",
-        "head_sha": "2ea580584e805f4519f4a1b87500c5635737b46b"
-      },
-      {
-        "name": "feature/full-ui-ux-redesign",
-        "head_sha": "83b7426b8627255dfc392cc9326ce4eb7a367dd6"
-      },
-      {
-        "name": "feature/report-period-presets-2026-12-29",
-        "head_sha": "b8adf210b41c9a9ccd5a6179544940c53dc929e0"
-      },
-      {
-        "name": "feature/yandex-music-history",
-        "head_sha": "e87680b531efc22f9bb85aeab3610b26d2db761d"
-      },
-      {
-        "name": "fix/androidx-api36-aar-metadata",
-        "head_sha": "65c8cab523c4db25923a8fbc078281882f33b0ab"
-      },
-      {
-        "name": "fix/report-preset-labels-2026-12-29",
-        "head_sha": "a44464ed119ebb5d496588fbb65e332d4eedd609"
-      },
-      {
-        "name": "fix/report-preset-row-width-2026-12-29",
-        "head_sha": "ae655fb2b44c117885b21d7c6b0752be64b1d954"
-      },
-      {
-        "name": "integration/ui-divergence-2026-12-28-r2",
-        "head_sha": "561449b16c02baf37676df1f2c92de8251d16fa9"
-      },
-      {
-        "name": "integration/ui-divergence-2026-12-28-r3",
-        "head_sha": "f7e68623373ea8d2e01e65544b0e74eecf51ff1c"
-      },
-      {
-        "name": "integration/ui-divergence-2026-12-28",
-        "head_sha": "2643a7c8e506e06f8dad4058bf9d23e5157bfe2f"
-      },
-      {
-        "name": "integration/ui-divergence-2026-12-29",
-        "head_sha": "ec151d8363220be9bc7ac0b115fef1c9e6f64a91"
-      },
-      {
         "name": "main",
-        "head_sha": "c011ada00a2196b8a605378317452410c8a9810b"
+        "head_sha": "e296d10ce615dfbea46bfe2c445cc72b3f00cf5f"
+      },
+      {
+        "name": "fix/p1-human-readable-correlations-2026-12-31",
+        "head_sha": "06add8c4e110d04867b672004f82bbe3243691bb"
       }
     ]
   },
