@@ -1,6 +1,7 @@
 package com.mindsictrakcer.app.domain.analytics
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TimelineGapPolicyTest {
