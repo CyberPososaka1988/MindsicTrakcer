@@ -119,4 +119,32 @@ class AssociationInterpretationTest {
         assertEquals("Предварительное наблюдение · 8 совпавших дней", presentation.evidenceLabel)
     }
 
+
+    @Test
+    fun explainsSameDayAndNextDayLagWithoutInventingWithinDayTime() {
+        val sameDay = presentCalendarLag(0)
+        assertEquals("тот же календарный день", sameDay.label)
+        assertEquals(
+            "Музыка и оценка относятся к одной календарной дате; порядок внутри дня неизвестен.",
+            sameDay.explanation
+        )
+        val nextDay = presentCalendarLag(1)
+        assertEquals("оценка на следующий календарный день", nextDay.label)
+        assertEquals("Дата музыки — накануне даты эмоциональной оценки.", nextDay.explanation)
+    }
+
+    @Test
+    fun explainsLongerCalendarLagAndRejectsUnsupportedValues() {
+        assertEquals(
+            "оценка через 3 календарных дня",
+            presentCalendarLag(3).label
+        )
+        org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
+            presentCalendarLag(-1)
+        }
+        org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
+            presentCalendarLag(8)
+        }
+    }
+
 }
