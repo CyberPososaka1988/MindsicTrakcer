@@ -1320,30 +1320,39 @@ private fun DashboardMetricTimeline(
     label: String,
     dailyValues: List<Pair<LocalDate, Double?>>
 ) {
-    val points = dailyValues.mapIndexedNotNull { index, (date, value) ->
-        value?.takeIf(Double::isFinite)?.let { Triple(index, date, it) }
+    val startDate = dailyValues.minOfOrNull { it.first }
+    val endDate = dailyValues.maxOfOrNull { it.first }
+    val segments = if (startDate != null && endDate != null) {
+        com.mindsictrakcer.app.domain.analytics.TimelineChartGeometry.dateSegments(
+            dailyValues, startDate, endDate
+        )
+    } else {
+        emptyList()
     }
-    Text("$label · ${points.size}/${dailyValues.size} дней", fontSize = 12.sp, fontWeight = FontWeight.Medium)
-    if (points.isEmpty()) {
+    val pointCount = segments.sumOf { it.size }
+    Text("$label · $pointCount/${dailyValues.size} дней", fontSize = 12.sp, fontWeight = FontWeight.Medium)
+    if (pointCount == 0) {
         Text("Нет значений за выбранный период.", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         return
     }
     val lineColor = MaterialTheme.colorScheme.primary
     Canvas(Modifier.fillMaxWidth().height(38.dp)) {
-        val minimum = points.minOf { it.third }
-        val maximum = points.maxOf { it.third }
-        val valueSpan = (maximum - minimum).takeIf { it > 0.0 } ?: 1.0
-        val indexSpan = (dailyValues.size - 1).coerceAtLeast(1).toFloat()
-        fun x(index: Int) = size.width * index / indexSpan
-        fun y(value: Double) = size.height - 4.dp.toPx() -
-            (((value - minimum) / valueSpan).toFloat() * (size.height - 8.dp.toPx()))
-        points.forEachIndexed { pointIndex, point ->
-            val current = Offset(x(point.first), y(point.third))
-            val previous = points.getOrNull(pointIndex - 1)
-            if (previous != null && previous.first + 1 == point.first) {
-                drawLine(lineColor, Offset(x(previous.first), y(previous.third)), current, strokeWidth = 2.dp.toPx())
+        val verticalInset = 4.dp.toPx()
+        val drawableHeight = (size.height - verticalInset * 2).coerceAtLeast(0f)
+        fun position(point: com.mindsictrakcer.app.domain.analytics.TimelineChartPoint) =
+            Offset(point.xFraction * size.width, verticalInset + point.yFraction * drawableHeight)
+        segments.forEach { segment ->
+            if (segment.size >= 2) {
+                val path = Path()
+                segment.forEachIndexed { index, point ->
+                    val offset = position(point)
+                    if (index == 0) path.moveTo(offset.x, offset.y) else path.lineTo(offset.x, offset.y)
+                }
+                drawPath(path, lineColor, style = Stroke(width = 2.dp.toPx()))
             }
-            drawCircle(lineColor, radius = 2.5.dp.toPx(), center = current)
+            segment.forEach { point ->
+                drawCircle(lineColor, radius = 2.5.dp.toPx(), center = position(point))
+            }
         }
     }
 }
@@ -4133,52 +4142,60 @@ private fun MarkerOverlayTimelineChart(
 ) {
     val lineColor = MaterialTheme.colorScheme.primary
     val markerColor = MaterialTheme.colorScheme.tertiary
-    val points = timeline.dailyValues.entries.sortedBy { it.key }
+    val segments = com.mindsictrakcer.app.domain.analytics.TimelineChartGeometry.dateSegments(
+        timeline.dailyValues.entries.map { it.key to it.value },
+        timeline.startDate,
+        timeline.endDate
+    )
+    val markerPositions = com.mindsictrakcer.app.domain.analytics.TimelineChartGeometry.markerXFractions(
+        timeline.markerDates, timeline.startDate, timeline.endDate
+    )
     Canvas(Modifier.fillMaxWidth().height(64.dp)) {
-        if (points.isEmpty()) return@Canvas
-        val minimum = points.minOf { it.value }
-        val maximum = points.maxOf { it.value }
-        val valueSpan = (maximum - minimum).takeIf { it > 0.0 } ?: 1.0
-        val daySpan = java.time.temporal.ChronoUnit.DAYS.between(timeline.startDate, timeline.endDate).coerceAtLeast(1L)
-        fun x(date: LocalDate): Float =
-            size.width * java.time.temporal.ChronoUnit.DAYS.between(timeline.startDate, date).toFloat() / daySpan.toFloat()
-        fun y(value: Double): Float =
-            size.height - 6.dp.toPx() - (((value - minimum) / valueSpan).toFloat() * (size.height - 12.dp.toPx()))
-
-        timeline.markerDates.forEach { date ->
-            val markerX = x(date)
+        val verticalInset = 6.dp.toPx()
+        val drawableHeight = (size.height - verticalInset * 2).coerceAtLeast(0f)
+        fun position(point: com.mindsictrakcer.app.domain.analytics.TimelineChartPoint) =
+            Offset(point.xFraction * size.width, verticalInset + point.yFraction * drawableHeight)
+        markerPositions.forEach { fraction ->
+            val markerX = fraction * size.width
             drawLine(markerColor, Offset(markerX, 0f), Offset(markerX, size.height), strokeWidth = 1.dp.toPx())
         }
-        points.forEachIndexed { index, point ->
-            val current = Offset(x(point.key), y(point.value))
-            val previous = points.getOrNull(index - 1)
-            if (previous != null && previous.key.plusDays(1) == point.key) {
-                drawLine(lineColor, Offset(x(previous.key), y(previous.value)), current, strokeWidth = 2.dp.toPx())
+        segments.forEach { segment ->
+            if (segment.size >= 2) {
+                val path = Path()
+                segment.forEachIndexed { index, point ->
+                    val offset = position(point)
+                    if (index == 0) path.moveTo(offset.x, offset.y) else path.lineTo(offset.x, offset.y)
+                }
+                drawPath(path, lineColor, style = Stroke(width = 2.dp.toPx()))
             }
-            drawCircle(lineColor, radius = 2.5.dp.toPx(), center = current)
+            segment.forEach { point ->
+                drawCircle(lineColor, radius = 2.5.dp.toPx(), center = position(point))
+            }
         }
     }
 }
 
 @Composable
 private fun Sparkline(values: List<Double?>) {
-    val segments = TimelineGapPolicy.contiguousSegments(values)
-    val points = segments.flatten()
+    val segments = com.mindsictrakcer.app.domain.analytics.TimelineChartGeometry.indexSegments(values)
     val lineColor = MaterialTheme.colorScheme.primary
     Canvas(Modifier.fillMaxWidth().height(48.dp)) {
-        if (points.size < 2) return@Canvas
-        val min = points.minOf { it.second }
-        val max = points.maxOf { it.second }
-        val span = (max - min).takeIf { it > 0.0 } ?: 1.0
+        val verticalInset = 4.dp.toPx()
+        val drawableHeight = (size.height - verticalInset * 2).coerceAtLeast(0f)
+        fun position(point: com.mindsictrakcer.app.domain.analytics.TimelineChartPoint) =
+            Offset(point.xFraction * size.width, verticalInset + point.yFraction * drawableHeight)
         segments.forEach { segment ->
-            if (segment.size < 2) return@forEach
-            val path = Path()
-            segment.forEachIndexed { index, point ->
-                val x = if (values.size <= 1) 0f else size.width * point.first / (values.size - 1).toFloat()
-                val y = size.height - (((point.second - min) / span).toFloat() * (size.height - 8.dp.toPx())) - 4.dp.toPx()
-                if (index == 0) path.moveTo(x, y) else path.lineTo(x, y)
+            if (segment.size >= 2) {
+                val path = Path()
+                segment.forEachIndexed { index, point ->
+                    val offset = position(point)
+                    if (index == 0) path.moveTo(offset.x, offset.y) else path.lineTo(offset.x, offset.y)
+                }
+                drawPath(path, lineColor, style = Stroke(width = 2.dp.toPx()))
             }
-            drawPath(path, lineColor, style = Stroke(width = 2.dp.toPx()))
+            segment.forEach { point ->
+                drawCircle(lineColor, radius = 2.5.dp.toPx(), center = position(point))
+            }
         }
     }
 }
