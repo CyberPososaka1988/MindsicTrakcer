@@ -81,8 +81,8 @@ internal object TimelineChartGeometry {
         var previousDate: java.time.LocalDate? = null
         finiteValues.forEach { (date, value) ->
             val x = dateXFraction(date, start, end) ?: return@forEach
-            if (previousDate?.plusDays(1) != date) segments += mutableListOf()
-            segments.last() += TimelineChartPoint(x, valueYFraction(value, minimum, maximum), value)
+            if (previousDate?.plusDays(1) != date) segments.add(mutableListOf())
+            segments.last().add(TimelineChartPoint(x, valueYFraction(value, minimum, maximum), value))
             previousDate = date
         }
         return segments.map { it.toList() }
