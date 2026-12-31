@@ -11,6 +11,11 @@ data class MusicGenreShare(
     val share: Double
 )
 
+data class MusicUnknownGenreItem(
+    val label: String,
+    val eventCount: Int
+)
+
 data class MusicDiversityProfile(
     val eventCount: Int,
     val activeDays: Int,
@@ -38,6 +43,10 @@ data class MusicFingerprintAnalysis(
     val genres: List<MusicGenreShare>,
     val unknownGenreEventCount: Int,
     val unknownGenreShare: Double,
+    val unknownGenreTrackCount: Int,
+    val unknownGenreArtistCount: Int,
+    val unknownGenreTracks: List<MusicUnknownGenreItem>,
+    val unknownGenreArtists: List<MusicUnknownGenreItem>,
     val diversity: MusicDiversityProfile,
     val comparison: MusicDiversityComparison?,
     val comparisonUnavailableReason: String?
@@ -55,6 +64,8 @@ object MusicFingerprintEngine {
         val datedEvents: List<ListeningEventEntity>,
         val genres: Map<String, Pair<String, Int>>,
         val unknownGenreEvents: Int,
+        val unknownGenreTracks: Map<String, Pair<String, Int>>,
+        val unknownGenreArtists: Map<String, Pair<String, Int>>,
         val artistCounts: Map<String, Int>,
         val artistEventCount: Int,
         val uniqueTracks: Int,
@@ -81,6 +92,12 @@ object MusicFingerprintEngine {
 
         val previous = if (compareWithPrevious) aggregate(previousEvents) else null
         val comparison = previous?.let { buildComparison(current, it) }
+        val unknownTracks = current.unknownGenreTracks.values
+            .map { (label, count) -> MusicUnknownGenreItem(label, count) }
+            .sortedWith(compareByDescending<MusicUnknownGenreItem> { it.eventCount }.thenBy { it.label.lowercase(Locale.ROOT) })
+        val unknownArtists = current.unknownGenreArtists.values
+            .map { (label, count) -> MusicUnknownGenreItem(label, count) }
+            .sortedWith(compareByDescending<MusicUnknownGenreItem> { it.eventCount }.thenBy { it.label.lowercase(Locale.ROOT) })
         val unavailableReason = when {
             !compareWithPrevious -> null
             previous == null || previous.datedEvents.isEmpty() ->
@@ -98,6 +115,10 @@ object MusicFingerprintEngine {
             unknownGenreEventCount = current.unknownGenreEvents,
             unknownGenreShare = if (current.datedEvents.isEmpty()) 0.0
                 else current.unknownGenreEvents.toDouble() / current.datedEvents.size,
+            unknownGenreTrackCount = current.unknownGenreTracks.size,
+            unknownGenreArtistCount = current.unknownGenreArtists.size,
+            unknownGenreTracks = unknownTracks,
+            unknownGenreArtists = unknownArtists,
             diversity = currentDiversity,
             comparison = comparison,
             comparisonUnavailableReason = unavailableReason
@@ -110,12 +131,15 @@ object MusicFingerprintEngine {
         }
         val genreCounts = linkedMapOf<String, Pair<String, Int>>()
         var unknownGenres = 0
+        val unknownTrackCounts = linkedMapOf<String, Pair<String, Int>>()
+        val unknownArtistCounts = linkedMapOf<String, Pair<String, Int>>()
         val artistCounts = linkedMapOf<String, Int>()
         var artistEvents = 0
 
         dated.forEach { event ->
             val genre = event.genre?.trim().orEmpty()
-            if (genre.isBlank()) {
+            val genreUnknown = genre.isBlank()
+            if (genreUnknown) {
                 unknownGenres++
             } else {
                 val key = genre.lowercase(Locale.ROOT)
@@ -131,17 +155,23 @@ object MusicFingerprintEngine {
             if (artists.isNotEmpty()) artistEvents++
             artists.forEach { artist ->
                 artistCounts[artist] = (artistCounts[artist] ?: 0) + 1
+                if (genreUnknown) {
+                    val previous = unknownArtistCounts[artist]
+                    unknownArtistCounts[artist] = if (previous == null) artist to 1
+                    else previous.first to (previous.second + 1)
+                }
+            }
+            if (genreUnknown) {
+                val trackKey = trackIdentityKey(event)
+                val title = event.trackTitle.trim().ifBlank { "Композиция без названия" }
+                val label = title + event.artist.takeIf { it.isNotBlank() }?.let { " — " + it } .orEmpty()
+                val previous = unknownTrackCounts[trackKey]
+                unknownTrackCounts[trackKey] = if (previous == null) label to 1
+                else previous.first to (previous.second + 1)
             }
         }
 
-        val uniqueTrackKeys = dated.map { event ->
-            event.trackId?.takeIf { it.isNotBlank() }
-                ?: if (event.trackTitle.isNotBlank() || event.artist.isNotBlank()) {
-                    event.trackTitle.trim() + "|" + event.artist.trim()
-                } else {
-                    "unknown:" + event.id
-                }
-        }.toSet()
+        val uniqueTrackKeys = dated.map(::trackIdentityKey).toSet()
 
         val activeDays = dated.mapNotNull { event ->
             event.occurredDate?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
@@ -151,12 +181,22 @@ object MusicFingerprintEngine {
             datedEvents = dated,
             genres = genreCounts,
             unknownGenreEvents = unknownGenres,
+            unknownGenreTracks = unknownTrackCounts,
+            unknownGenreArtists = unknownArtistCounts,
             artistCounts = artistCounts,
             artistEventCount = artistEvents,
             uniqueTracks = uniqueTrackKeys.size,
             activeDays = activeDays
         )
     }
+
+    private fun trackIdentityKey(event: ListeningEventEntity): String =
+        event.trackId?.takeIf { it.isNotBlank() }
+            ?: if (event.trackTitle.isNotBlank() || event.artist.isNotBlank()) {
+                event.trackTitle.trim() + "|" + event.artist.trim()
+            } else {
+                "unknown:" + event.id
+            }
 
     private fun Aggregate.toDiversityProfile(): MusicDiversityProfile {
         val eventCount = datedEvents.size

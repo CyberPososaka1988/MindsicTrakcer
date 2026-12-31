@@ -33,6 +33,24 @@ class MusicFingerprintEngineTest {
     }
 
     @Test
+    fun unknownGenreEventsListTracksAndArtistsSeparately() {
+        val events = listOf(
+            event("1", "2026-01-01", "Artist A, Artist B", "Track A", null, trackId = "track-a"),
+            event("2", "2026-01-02", "Artist A, Artist B", "Track A", null, trackId = "track-a"),
+            event("3", "2026-01-03", "Artist C", "Track C", "Rock", trackId = "track-c")
+        )
+
+        val result = MusicFingerprintEngine.analyze(events)
+
+        assertEquals(1, result.unknownGenreTrackCount)
+        assertEquals("Track A — Artist A, Artist B", result.unknownGenreTracks.single().label)
+        assertEquals(2, result.unknownGenreTracks.single().eventCount)
+        assertEquals(2, result.unknownGenreArtistCount)
+        assertEquals(listOf("Artist A", "Artist B"), result.unknownGenreArtists.map { it.label }.sorted())
+        assertTrue(result.unknownGenreArtists.all { it.eventCount == 2 })
+    }
+
+    @Test
     fun diversityCountsDistinctTracksArtistsAndRepeatOccurrences() {
         val events = listOf(
             event("1", "2026-01-01", "Artist A", "Track 1", "Rock", trackId = "track-1"),

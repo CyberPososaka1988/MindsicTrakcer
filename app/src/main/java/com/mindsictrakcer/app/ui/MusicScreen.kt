@@ -599,6 +599,24 @@ private fun MusicFingerprintCard(analysis: MusicFingerprintAnalysis, periodDays:
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
+            if (analysis.unknownGenreTrackCount > 0) {
+                Text("Композиции без жанра (" + analysis.unknownGenreTrackCount + "):", fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                analysis.unknownGenreTracks.take(5).forEach { track ->
+                    Text(track.label + " · " + track.eventCount + " событий", fontSize = 11.sp)
+                }
+                if (analysis.unknownGenreTrackCount > 5) {
+                    Text("Ещё " + (analysis.unknownGenreTrackCount - 5) + " композиций без жанра", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            if (analysis.unknownGenreArtistCount > 0) {
+                Text("Исполнители без жанровых данных (" + analysis.unknownGenreArtistCount + "):", fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                analysis.unknownGenreArtists.take(5).forEach { artist ->
+                    Text(artist.label + " · " + artist.eventCount + " событий", fontSize = 11.sp)
+                }
+                if (analysis.unknownGenreArtistCount > 5) {
+                    Text("Ещё " + (analysis.unknownGenreArtistCount - 5) + " исполнителей без жанра", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
             if (analysis.genres.isEmpty()) {
                 Hint("Источник не передал жанры для этих датированных событий. Жанры не выводятся из названий или исполнителей.")
             }
