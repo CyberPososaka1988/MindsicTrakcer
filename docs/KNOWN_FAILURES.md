@@ -93,7 +93,7 @@ The unofficial API response does not establish an immutable play-event identifie
 
 ### Large-dataset performance — P1 validation gap
 
-Mood entries, markers, insights, reports, rules, experiments and import batches include collection-wide `observeAll()` subscriptions in the app orchestration. Music history is page-based (50 rows). A new Android instrumentation scale smoke test now seeds 10,000 synthetic mood rows in an in-memory Room database and verifies both the full-history Flow result and a bounded single-day query. Push Run #1185 and PR Run #1186 passed; the API 26 diagnostic log measured insert 3,282 ms, full `observeAll().first()` query 145 ms, and a 28-row single-day query 2 ms. This is a DAO/in-memory baseline only: it does not measure file-backed I/O, Compose recomposition, process memory or cold-start behavior. It has no timing threshold and does not prove the UI remains responsive on real user datasets. This is a scaling risk, not a reproduced crash. Any Paging/aggregate-query redesign should be separately scoped and preserve current analytics semantics.
+Mood entries, markers, insights, reports, rules, experiments and import batches include collection-wide `observeAll()` subscriptions in the app orchestration. Music history is page-based (50 rows). Android instrumentation now seeds 10,000 synthetic mood rows in both in-memory and file-backed Room databases, verifies the complete history and a bounded single-day query, and checks stable date/source-row ordering. Push Run #1188 and PR Run #1189 passed; API 26 push timings (insert/full-history/single-day) were 2,919/152/2 ms in-memory and 3,128/99/2 ms file-backed; PR reproduced 3,275/150/2 ms and 2,947/98/2 ms. The 28-row single-day query took 2 ms in each run. This is a DAO-level baseline only: it does not measure Compose recomposition, process memory, cold-start behavior or real user datasets. It has no timing threshold and does not prove the UI remains responsive on real user datasets. This is a scaling risk, not a reproduced crash. Any Paging/aggregate-query redesign should be separately scoped and preserve current analytics semantics.
 
 ### UI integration scope
 
@@ -194,3 +194,11 @@ Run #1131 logs contain transient `adb: device offline` messages during emulator 
 - The 10,000-row in-memory Room scale smoke test passed. API 26 diagnostic log: insert 3,282 ms; full-history query 145 ms; 28-row single-day query 2 ms. This is not a file-backed/UI performance benchmark; keep the large-dataset risk open.
 - Push APK: 21,212,660 bytes, SHA-256 `adb62de22afbb0a519049c0e867739dd8d89e00730b432f77e28788dd1923011`; beta asset `beta-8b9a8758f9f2`. PR APK SHA-256 `ccd1e4a5d7676001be40401ffee2316b6920b5ada37e000952bb02b59019dedf`.
 - Chart screenshot visual acceptance remains open because no screenshots were generated or inspected. CI success does not establish pixel-level visual correctness.
+
+
+## File-backed mood-history scale verification — 2026-12-31
+
+- Commit `9e57df2a1de9d70245eed261c4f3036bf371eadc` extended the 10,000-row DAO test to exercise a temporary file-backed Room/SQLite database as well as the in-memory database. The test closes and deletes its temporary database; production schema and data contracts are unchanged.
+- Push Run [#1188](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52922730424) and PR Run [#1189](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52922737964) both completed successfully. Each passed 194 JVM tests, 19 API 36 instrumentation tests, API 28/26 backup/restore steps, Debug APK build and upload. Push beta publication succeeded; PR publication was skipped.
+- API 26 test report: 19 tests, 0 failures, 0 skipped. Both scale scenarios passed. Push timings (insert/full-history/single-day): in-memory 2,919/152/2 ms; file-backed 3,128/99/2 ms. PR timings: 3,275/150/2 ms and 2,947/98/2 ms. Timings are diagnostic and have no threshold.
+- File-backed DAO validation is now complete for this synthetic fixture. UI recomposition, process memory, cold-start, physical-device and real-dataset performance remain unverified; keep the P1 scaling risk open.
