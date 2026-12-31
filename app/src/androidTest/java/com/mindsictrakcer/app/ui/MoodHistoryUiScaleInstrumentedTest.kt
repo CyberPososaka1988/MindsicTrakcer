@@ -23,7 +23,8 @@ import java.util.concurrent.TimeUnit
 
 /**
  * Diagnostic UI scale smoke test. It measures startup and journal navigation with a synthetic
- * 10,000-row history, but deliberately has no emulator-dependent timing threshold.
+ * 10,000-row history, verifies that the selected-day UI exposes the full row count, and exercises
+ * the lazy list. It deliberately has no emulator-dependent timing or memory threshold.
  *
  * Rows use a unique ID prefix and are deleted in finally so existing application data is retained.
  */
@@ -40,12 +41,15 @@ class MoodHistoryUiScaleInstrumentedTest {
             val database = MindsicDatabase.get(context)
             val fixturePrefix = "ui-scale-${SystemClock.elapsedRealtimeNanos()}"
             val rowCount = 10_000
+            val today = LocalDate.now()
+            val existingTodayRows = database.moodEntryDao().getAll()
+                .count { it.occurredAtLocal.take(10) == today.toString() }
+            val expectedTodayRows = existingTodayRows + rowCount
             val entries = (0 until rowCount).map { index ->
-                val day = LocalDate.of(2025, 1, 1).plusDays((index % 365).toLong())
                 MoodEntryEntity(
                     id = "$fixturePrefix-$index",
                     sourceKey = "$fixturePrefix-source-$index",
-                    occurredAtLocal = "$day 12:00",
+                    occurredAtLocal = "${today}T12:00",
                     timeZoneId = "UTC",
                     mood = 5.0,
                     energy = 5.0,
@@ -72,13 +76,32 @@ class MoodHistoryUiScaleInstrumentedTest {
                     assertTextVisible("Журнал")
                     waitForIdle()
                     val journalReadyMillis = elapsedMillis(journalStarted)
+
+                    clickText("Календарь")
+                    clickText("Сегодня")
+                    assertTextVisible(expectedTodayRows.toString())
+                    assertTextVisible("Mind Tracker")
+                    waitForIdle()
+
+                    val root = instrumentation.uiAutomation.rootInActiveWindow
+                    assertNotNull("Нет активного окна журнала после загрузки 10 000 записей.", root)
+                    val visibleMoodRows = countTextNodes(root!!, "Mind Tracker")
+                    assertTrue(
+                        "The selected-day LazyColumn must compose at least one mood row.",
+                        visibleMoodRows > 0
+                    )
+                    val scrolled = scrollForward(root)
+                    assertTrue("The selected-day mood list must be scrollable.", scrolled)
+                    waitForIdle()
+
                     var appPssKb = -1L
                     it.onActivity { appPssKb = Debug.getPss() }
-
                     Log.i(
                         TAG,
-                        "rows=$rowCount home_ready_ms=$homeReadyMillis " +
-                            "journal_ready_ms=$journalReadyMillis app_pss_kb=$appPssKb"
+                        "rows=$rowCount expected_today_rows=$expectedTodayRows " +
+                            "visible_mood_rows=$visibleMoodRows scrolled=$scrolled " +
+                            "home_ready_ms=$homeReadyMillis journal_ready_ms=$journalReadyMillis " +
+                            "app_pss_kb=$appPssKb"
                     )
                 }
             } finally {
@@ -145,6 +168,28 @@ class MoodHistoryUiScaleInstrumentedTest {
             findTextNode(child, expected)?.let { return it }
         }
         return null
+    }
+
+    private fun countTextNodes(node: AccessibilityNodeInfo, expected: String): Int {
+        val matches = node.text?.toString()?.contains(expected, ignoreCase = true) == true ||
+            node.contentDescription?.toString()?.contains(expected, ignoreCase = true) == true
+        var count = if (matches) 1 else 0
+        for (index in 0 until node.childCount) {
+            val child = node.getChild(index) ?: continue
+            count += countTextNodes(child, expected)
+        }
+        return count
+    }
+
+    private fun scrollForward(node: AccessibilityNodeInfo): Boolean {
+        if (node.isScrollable && node.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD)) {
+            return true
+        }
+        for (index in 0 until node.childCount) {
+            val child = node.getChild(index) ?: continue
+            if (scrollForward(child)) return true
+        }
+        return false
     }
 
     private fun waitForIdle() {
