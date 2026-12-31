@@ -2,8 +2,8 @@
   "schema_version": 2,
   "updated_at": "2026-12-31T16:17:17Z",
   "branch": "fix/p1-human-readable-correlations-2026-12-31",
-  "head_sha": "06add8c4e110d04867b672004f82bbe3243691bb",
-  "head_sha_semantics": "Documentation state snapshot parent is this verified working-branch head. Application/test source SHA is recorded separately as application_source_sha. Main remains unchanged.",
+  "head_sha": "b2778d8a93c432b6c1c7af0f8040bea0eac3eb69",
+  "head_sha_semantics": "State snapshot is committed on top of this verified working-branch parent. application_source_sha records the exact app/test SHA verified by CI; later commits after that SHA are documentation-only.",
   "pull_request": {
     "number": 17,
     "state": "open",
@@ -11,7 +11,7 @@
     "merged": false,
     "head": "fix/p1-human-readable-correlations-2026-12-31",
     "base": "main",
-    "head_sha": "b6a6bedad8388d3631c67257a38290e667ee1480",
+    "head_sha": "b2778d8a93c432b6c1c7af0f8040bea0eac3eb69",
     "base_sha": "e296d10ce615dfbea46bfe2c445cc72b3f00cf5f",
     "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/pull/17",
     "note": "P1 correlation UX implemented and CI verified; deliberately not merged. Merge requires explicit user authorization."
@@ -456,11 +456,12 @@
       "merged": false,
       "head": "fix/p1-human-readable-correlations-2026-12-31",
       "base": "main",
-      "head_sha": "b6a6bedad8388d3631c67257a38290e667ee1480",
-      "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/pull/17"
+      "head_sha": "b2778d8a93c432b6c1c7af0f8040bea0eac3eb69",
+      "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/pull/17",
+      "base_sha": "e296d10ce615dfbea46bfe2c445cc72b3f00cf5f"
     }
   ],
-  "snapshot_parent_sha": "06add8c4e110d04867b672004f82bbe3243691bb",
+  "snapshot_parent_sha": "b2778d8a93c432b6c1c7af0f8040bea0eac3eb69",
   "last_report": "docs/TECHNICAL_AUDIT_2026-12-31_CORRELATION_UX_FOLLOW_UP.md",
   "branches": {
     "default_branch": "main",
@@ -471,19 +472,19 @@
       },
       {
         "name": "fix/p1-human-readable-correlations-2026-12-31",
-        "head_sha": "06add8c4e110d04867b672004f82bbe3243691bb"
+        "head_sha": "b2778d8a93c432b6c1c7af0f8040bea0eac3eb69"
       }
     ]
   },
   "main_comparison": {
     "base": "main",
-    "base_head": "c011ada00a2196b8a605378317452410c8a9810b",
-    "working_branch": "feature/yandex-music-history",
-    "working_head": "e87680b531efc22f9bb85aeab3610b26d2db761d",
-    "merge_base": "0c80228dab699d64f0b549c7adf37e6f92f1de31",
-    "working_ahead_by": 12,
-    "working_behind_by": 32,
-    "decision": "Keep the existing feature branch and PR #2 preserved. Main is authoritative for the completed product increments; do not merge/rebase the divergent branch wholesale."
+    "base_head": "e296d10ce615dfbea46bfe2c445cc72b3f00cf5f",
+    "working_branch": "fix/p1-human-readable-correlations-2026-12-31",
+    "working_head": "b2778d8a93c432b6c1c7af0f8040bea0eac3eb69",
+    "merge_base": "e296d10ce615dfbea46bfe2c445cc72b3f00cf5f",
+    "working_ahead_by": 23,
+    "working_behind_by": 0,
+    "decision": "PR #17 is clean and mergeable, but intentionally remains open. Do not merge into main without explicit user authorization."
   },
   "beta_integration": {
     "branch": "beta/artist-mood-exploration",
