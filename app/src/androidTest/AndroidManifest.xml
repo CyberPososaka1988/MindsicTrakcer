@@ -6,10 +6,8 @@
             android:authorities="com.mindsictrakcer.app.test.backup"
             android:exported="true" />
         <provider
-            android:name="com.mindsictrakcer.app.data.importer.CsvFolderTestDocumentsProvider"
+            android:name="com.mindsictrakcer.app.data.importer.CsvFolderTestContentProvider"
             android:authorities="com.mindsictrakcer.app.test.csv"
-            android:exported="true"
-            android:grantUriPermissions="true"
-            android:permission="android.permission.MANAGE_DOCUMENTS" />
+            android:exported="true" />
     </application>
 </manifest>

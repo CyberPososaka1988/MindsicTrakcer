@@ -1,79 +1,72 @@
 package com.mindsictrakcer.app.data.importer
 
+import android.content.ContentProvider
+import android.content.ContentValues
 import android.database.Cursor
 import android.database.MatrixCursor
-import android.os.CancellationSignal
+import android.net.Uri
 import android.os.ParcelFileDescriptor
 import android.provider.DocumentsContract
-import android.provider.DocumentsProvider
 import java.io.File
 
-/** Deterministic provider fixture for the worker's real SAF query and document-open path. */
-class CsvFolderTestDocumentsProvider : DocumentsProvider() {
+/**
+ * Deterministic ContentProvider fixture that serves the DocumentsContract tree/document URI
+ * shapes used by CsvFolderScanWorker. System picker and persisted-grant acquisition are tested
+ * separately from the worker's query/read/import path.
+ */
+class CsvFolderTestContentProvider : ContentProvider() {
     override fun onCreate(): Boolean = true
 
-    override fun queryRoots(projection: Array<out String>?): Cursor =
-        cursor(projection, mapOf(
-            DocumentsContract.Root.COLUMN_ROOT_ID to ROOT_ID,
-            DocumentsContract.Root.COLUMN_DOCUMENT_ID to ROOT_ID,
-            DocumentsContract.Root.COLUMN_TITLE to "CSV test folder",
-            DocumentsContract.Root.COLUMN_FLAGS to 0,
-            DocumentsContract.Root.COLUMN_MIME_TYPES to "text/csv"
-        ), ROOT_COLUMNS)
-
-    override fun queryDocument(documentId: String, projection: Array<out String>?): Cursor {
-        require(documentId == FILE_ID || documentId == ROOT_ID)
-        return cursor(projection, documentValues(documentId), DOCUMENT_COLUMNS)
-    }
-
-    override fun queryChildDocuments(
-        parentDocumentId: String,
+    override fun query(
+        uri: Uri,
         projection: Array<out String>?,
+        selection: String?,
+        selectionArgs: Array<out String>?,
         sortOrder: String?
     ): Cursor {
-        require(parentDocumentId == ROOT_ID)
-        return MatrixCursor(projection?.map { it }?.toTypedArray() ?: DOCUMENT_COLUMNS).apply {
-            val values = documentValues(FILE_ID)
-            val row = newRow()
-            (0 until columnCount).forEach { index -> row.add(values[getColumnName(index)]) }
+        val values = if (uri.lastPathSegment == "children") {
+            documentValues(FILE_ID)
+        } else {
+            documentValues(DocumentsContract.getDocumentId(uri))
         }
+        return cursor(projection, values)
     }
 
-    override fun openDocument(
-        documentId: String,
-        mode: String,
-        signal: CancellationSignal?
-    ): ParcelFileDescriptor {
-        require(documentId == FILE_ID)
+    override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor {
+        require(DocumentsContract.getDocumentId(uri) == FILE_ID)
         require(mode == "r")
         val file = File(requireNotNull(context).cacheDir, FIXTURE_FILE)
         file.writeText(CSV_CONTENT)
         return ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
     }
 
-    private fun documentValues(documentId: String): Map<String, Any?> =
-        if (documentId == ROOT_ID) mapOf(
-            DocumentsContract.Document.COLUMN_DOCUMENT_ID to ROOT_ID,
-            DocumentsContract.Document.COLUMN_DISPLAY_NAME to "CSV test folder",
-            DocumentsContract.Document.COLUMN_MIME_TYPE to DocumentsContract.Document.MIME_TYPE_DIR,
-            DocumentsContract.Document.COLUMN_FLAGS to 0,
-            DocumentsContract.Document.COLUMN_SIZE to 0L,
-            DocumentsContract.Document.COLUMN_LAST_MODIFIED to 0L
-        ) else mapOf(
-            DocumentsContract.Document.COLUMN_DOCUMENT_ID to FILE_ID,
-            DocumentsContract.Document.COLUMN_DISPLAY_NAME to "mood.csv",
-            DocumentsContract.Document.COLUMN_MIME_TYPE to "text/csv",
-            DocumentsContract.Document.COLUMN_FLAGS to 0,
-            DocumentsContract.Document.COLUMN_SIZE to CSV_CONTENT.toByteArray(Charsets.UTF_8).size.toLong(),
-            DocumentsContract.Document.COLUMN_LAST_MODIFIED to 1L
-        )
+    override fun getType(uri: Uri): String = "text/csv"
+
+    override fun insert(uri: Uri, values: ContentValues?): Uri? = null
+
+    override fun delete(uri: Uri, selection: String?, selectionArgs: Array<out String>?): Int = 0
+
+    override fun update(
+        uri: Uri,
+        values: ContentValues?,
+        selection: String?,
+        selectionArgs: Array<out String>?
+    ): Int = 0
+
+    private fun documentValues(documentId: String): Map<String, Any?> = mapOf(
+        DocumentsContract.Document.COLUMN_DOCUMENT_ID to documentId,
+        DocumentsContract.Document.COLUMN_DISPLAY_NAME to "mood.csv",
+        DocumentsContract.Document.COLUMN_MIME_TYPE to "text/csv",
+        DocumentsContract.Document.COLUMN_FLAGS to 0,
+        DocumentsContract.Document.COLUMN_SIZE to CSV_CONTENT.toByteArray(Charsets.UTF_8).size.toLong(),
+        DocumentsContract.Document.COLUMN_LAST_MODIFIED to 1L
+    )
 
     private fun cursor(
         projection: Array<out String>?,
-        values: Map<String, Any?>,
-        fallback: Array<String>
+        values: Map<String, Any?>
     ): Cursor {
-        val columns = projection?.map { it }?.toTypedArray() ?: fallback
+        val columns = projection?.map { it }?.toTypedArray() ?: DOCUMENT_COLUMNS
         return MatrixCursor(columns).apply {
             val row = newRow()
             columns.forEach { column -> row.add(values[column]) }
@@ -87,13 +80,6 @@ class CsvFolderTestDocumentsProvider : DocumentsProvider() {
         const val FIXTURE_FILE = "csv-folder-worker-fixture.csv"
         private const val CSV_CONTENT =
             "Дата;Время;Настроение;Энергия;Стресс\n26.12.2026;09:15;5;4;2\n"
-        private val ROOT_COLUMNS = arrayOf(
-            DocumentsContract.Root.COLUMN_ROOT_ID,
-            DocumentsContract.Root.COLUMN_DOCUMENT_ID,
-            DocumentsContract.Root.COLUMN_TITLE,
-            DocumentsContract.Root.COLUMN_FLAGS,
-            DocumentsContract.Root.COLUMN_MIME_TYPES
-        )
         private val DOCUMENT_COLUMNS = arrayOf(
             DocumentsContract.Document.COLUMN_DOCUMENT_ID,
             DocumentsContract.Document.COLUMN_DISPLAY_NAME,

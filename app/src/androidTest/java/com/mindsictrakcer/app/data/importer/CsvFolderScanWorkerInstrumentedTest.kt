@@ -1,7 +1,6 @@
 package com.mindsictrakcer.app.data.importer
 
 import android.content.Context
-import android.content.Intent
 import android.provider.DocumentsContract
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -68,20 +67,18 @@ class CsvFolderScanWorkerInstrumentedTest {
     }
 
     @Test
-    fun scansDocumentsProviderAndImportsCsvOnlyOncePerFingerprint() = runBlocking {
+    fun scansDocumentsContractProviderAndImportsCsvOnlyOncePerFingerprint() = runBlocking {
         val environment = isolatedEnvironment()
         val database = Room.inMemoryDatabaseBuilder(
             environment.context,
             MindsicDatabase::class.java
         ).build()
         val treeUri = DocumentsContract.buildTreeDocumentUri(
-            CsvFolderTestDocumentsProvider.AUTHORITY,
-            CsvFolderTestDocumentsProvider.ROOT_ID
+            CsvFolderTestContentProvider.AUTHORITY,
+            CsvFolderTestContentProvider.ROOT_ID
         )
         val providerContext = InstrumentationRegistry.getInstrumentation().context
-        val grantFlags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PREFIX_URI_PERMISSION
         try {
-            providerContext.grantUriPermission(environment.context.packageName, treeUri, grantFlags)
             environment.settings.setCsvExportFolderUri(treeUri.toString())
             environment.settings.setCsvFolderAccessNeedsReauthorization(false)
 
@@ -101,7 +98,7 @@ class CsvFolderScanWorkerInstrumentedTest {
             assertEquals(1, batches.size)
             assertEquals(1, batches.single().insertedRows)
             assertTrue(
-                environment.settings.processedCsvFingerprint(CsvFolderTestDocumentsProvider.FILE_ID) != null
+                environment.settings.processedCsvFingerprint(CsvFolderTestContentProvider.FILE_ID) != null
             )
 
             val secondResult = createWorker(
@@ -115,9 +112,8 @@ class CsvFolderScanWorkerInstrumentedTest {
             assertEquals(1, database.moodEntryDao().getAll().size)
             assertEquals(1, database.importBatchDao().observeAll().first().size)
         } finally {
-            providerContext.revokeUriPermission(treeUri, grantFlags)
             database.close()
-            File(environment.context.cacheDir, CsvFolderTestDocumentsProvider.FIXTURE_FILE).delete()
+            File(providerContext.cacheDir, CsvFolderTestContentProvider.FIXTURE_FILE).delete()
             environment.scope.cancel()
             environment.root.deleteRecursively()
         }
