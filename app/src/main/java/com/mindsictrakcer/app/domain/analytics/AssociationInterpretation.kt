@@ -6,7 +6,6 @@ package com.mindsictrakcer.app.domain.analytics
  * significance, causality, or a clinical meaning for the measured scale.
  */
 fun describeAssociationDirection(pearson: Double?, predictor: String): String {
-    require(predictor.isNotBlank())
     return when {
         pearson == null -> "Направление не оценивается: недостаточно данных или вариации."
         !pearson.isFinite() -> "Направление не оценивается: коэффициент некорректен."
@@ -33,8 +32,7 @@ data class AssociationPresentation(
 fun presentDailyAssociation(
     pearson: Double?,
     sampleSize: Int,
-    metric: String,
-    predictor: String = "музыкальная активность"
+    metric: String
 ): AssociationPresentation {
     require(metric.isNotBlank())
     require(predictor.isNotBlank())
@@ -66,11 +64,11 @@ fun presentDailyAssociation(
     when {
         kotlin.math.abs(pearson) < 0.10 -> {
             headline = "Заметной линейной связи не видно"
-            explanation = "Изменение ${predictor} почти не совпадало с изменением оценки «${metric}»."
+            explanation = "Изменение музыкальной активности почти не совпадало с изменением оценки «${metric}»."
         }
         pearson > 0.0 -> {
             headline = "Положительное соответствие"
-            explanation = "В дни с большей ${predictor} оценка «${metric}» в этой выборке чаще была выше."
+            explanation = "В дни с более высокой музыкальной активностью оценка «${metric}» в этой выборке чаще была выше."
         }
         else -> {
             headline = "Обратное соответствие"
