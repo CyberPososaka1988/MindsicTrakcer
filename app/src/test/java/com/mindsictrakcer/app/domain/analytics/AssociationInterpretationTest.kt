@@ -100,4 +100,23 @@ class AssociationInterpretationTest {
         )
     }
 
+
+    @Test
+    fun reportsInsufficientSamplesSeparatelyForMoodEnergyAndStress() {
+        listOf("настроение", "энергия", "стресс").forEach { metric ->
+            val presentation = presentDailyAssociation(0.8, 3, metric)
+            assertEquals("Недостаточно наблюдений", presentation.headline)
+            assertEquals(false, presentation.coefficientsVisible)
+            assertEquals(true, presentation.explanation.contains("3 совпавших календарных дней"))
+        }
+    }
+
+    @Test
+    fun keepsWeakValidAssociationsVisibleOnceSampleGuardIsMet() {
+        val presentation = presentDailyAssociation(-0.01, 8, "стресс")
+        assertEquals("Заметной линейной связи не видно", presentation.headline)
+        assertEquals(true, presentation.coefficientsVisible)
+        assertEquals("Предварительное наблюдение · 8 совпавших дней", presentation.evidenceLabel)
+    }
+
 }
