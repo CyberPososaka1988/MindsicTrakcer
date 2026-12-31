@@ -114,6 +114,7 @@ import com.mindsictrakcer.app.domain.music.MusicEraEngine
 import com.mindsictrakcer.app.domain.analytics.CrossDomainAnalysis
 import com.mindsictrakcer.app.domain.analytics.CrossDomainInsightsEngine
 import com.mindsictrakcer.app.domain.analytics.presentDailyAssociation
+import com.mindsictrakcer.app.domain.analytics.presentCalendarLag
 import com.mindsictrakcer.app.domain.analytics.DescriptiveAnalytics
 import com.mindsictrakcer.app.domain.analytics.PersonalBaselineEngine
 import com.mindsictrakcer.app.domain.analytics.PersonalBaselineInsightDetector
@@ -2120,16 +2121,7 @@ private fun CrossDomainInsightsCard(analysis: CrossDomainAnalysis) {
                     HorizontalDivider()
                     Text(metric, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                     analysis.associations.filter { it.metric == metric }.forEach { association ->
-                        val lagDescription = when (association.lagDays) {
-                            0 -> "Музыка и оценка относятся к одному календарному дню."
-                            1 -> "Дата музыки предшествует дате оценки на один календарный день."
-                            else -> "Дата музыки предшествует дате оценки на ${association.lagDays} полных календарных дня."
-                        }
-                        val lagLabel = when (association.lagDays) {
-                            0 -> "тот же день"
-                            1 -> "оценка на следующий день"
-                            else -> "оценка через ${association.lagDays} дня"
-                        }
+                        val lagPresentation = presentCalendarLag(association.lagDays)
                         val presentation = presentDailyAssociation(
                             pearson = association.pearson,
                             sampleSize = association.sampleSize,
@@ -2139,8 +2131,8 @@ private fun CrossDomainInsightsCard(analysis: CrossDomainAnalysis) {
                             Modifier.fillMaxWidth().padding(vertical = 4.dp),
                             verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
-                            Text("Музыка → $metric · $lagLabel", fontWeight = FontWeight.Medium, fontSize = 12.sp)
-                            Text(lagDescription, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text("Музыка → $metric · ${lagPresentation.label}", fontWeight = FontWeight.Medium, fontSize = 12.sp)
+                            Text(lagPresentation.explanation, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Text(presentation.headline, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
                             Text(presentation.explanation, fontSize = 12.sp)
                             Text(
