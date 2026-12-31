@@ -2,8 +2,8 @@
   "schema_version": 2,
   "updated_at": "2026-12-31T15:12:00Z",
   "branch": "feature/yandex-music-history",
-  "head_sha": "13463662344d8c12d90f778ee263f18f72dcc7f0",
-  "head_sha_semantics": "Documentation handoff commit parent is the verified feature branch application/test head e256dca07f8fb8d9cd1127bf7261d87011802776. Main is independently at e296d10ce615dfbea46bfe2c445cc72b3f00cf5f. Re-check live refs before resuming.",
+  "head_sha": "4b1530740cf90375e3fe561a196f5e797d746553",
+  "head_sha_semantics": "This state snapshot is being committed on top of the verified branch HEAD recorded here; application_source_sha remains e256dca07f8fb8d9cd1127bf7261d87011802776. Main is independently at e296d10ce615dfbea46bfe2c445cc72b3f00cf5f. Re-check live refs before resuming.",
   "pull_request": {
     "number": 2,
     "state": "closed",
@@ -450,7 +450,7 @@
       "merge_commit_sha": "e296d10ce615dfbea46bfe2c445cc72b3f00cf5f"
     }
   ],
-  "snapshot_parent_sha": "e256dca07f8fb8d9cd1127bf7261d87011802776",
+  "snapshot_parent_sha": "4b1530740cf90375e3fe561a196f5e797d746553",
   "last_report": "docs/agent_runs/stop_2026-12-31T15-12-00Z.json",
   "branches": {
     "default_branch": "main",
