@@ -2,8 +2,8 @@
   "schema_version": 2,
   "updated_at": "2026-12-31T16:17:17Z",
   "branch": "fix/p1-human-readable-correlations-2026-12-31",
-  "head_sha": "b2778d8a93c432b6c1c7af0f8040bea0eac3eb69",
-  "head_sha_semantics": "State snapshot is committed on top of this verified working-branch parent. application_source_sha records the exact app/test SHA verified by CI; later commits after that SHA are documentation-only.",
+  "head_sha": "43ae5001e9317a4960e5e38dc5f824945b86106f",
+  "head_sha_semantics": "State snapshot is committed on top of this verified working-branch parent. application_source_sha records the exact app/test SHA verified by CI; subsequent commits are documentation-only.",
   "pull_request": {
     "number": 17,
     "state": "open",
@@ -11,7 +11,7 @@
     "merged": false,
     "head": "fix/p1-human-readable-correlations-2026-12-31",
     "base": "main",
-    "head_sha": "b2778d8a93c432b6c1c7af0f8040bea0eac3eb69",
+    "head_sha": "43ae5001e9317a4960e5e38dc5f824945b86106f",
     "base_sha": "e296d10ce615dfbea46bfe2c445cc72b3f00cf5f",
     "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/pull/17",
     "note": "P1 correlation UX implemented and CI verified; deliberately not merged. Merge requires explicit user authorization."
@@ -456,12 +456,12 @@
       "merged": false,
       "head": "fix/p1-human-readable-correlations-2026-12-31",
       "base": "main",
-      "head_sha": "b2778d8a93c432b6c1c7af0f8040bea0eac3eb69",
+      "head_sha": "43ae5001e9317a4960e5e38dc5f824945b86106f",
       "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/pull/17",
       "base_sha": "e296d10ce615dfbea46bfe2c445cc72b3f00cf5f"
     }
   ],
-  "snapshot_parent_sha": "b2778d8a93c432b6c1c7af0f8040bea0eac3eb69",
+  "snapshot_parent_sha": "43ae5001e9317a4960e5e38dc5f824945b86106f",
   "last_report": "docs/TECHNICAL_AUDIT_2026-12-31_CORRELATION_UX_FOLLOW_UP.md",
   "branches": {
     "default_branch": "main",
@@ -472,7 +472,7 @@
       },
       {
         "name": "fix/p1-human-readable-correlations-2026-12-31",
-        "head_sha": "b2778d8a93c432b6c1c7af0f8040bea0eac3eb69"
+        "head_sha": "43ae5001e9317a4960e5e38dc5f824945b86106f"
       }
     ]
   },
@@ -480,11 +480,11 @@
     "base": "main",
     "base_head": "e296d10ce615dfbea46bfe2c445cc72b3f00cf5f",
     "working_branch": "fix/p1-human-readable-correlations-2026-12-31",
-    "working_head": "b2778d8a93c432b6c1c7af0f8040bea0eac3eb69",
+    "working_head": "43ae5001e9317a4960e5e38dc5f824945b86106f",
     "merge_base": "e296d10ce615dfbea46bfe2c445cc72b3f00cf5f",
     "working_ahead_by": 23,
     "working_behind_by": 0,
-    "decision": "PR #17 is clean and mergeable, but intentionally remains open. Do not merge into main without explicit user authorization."
+    "decision": "Working branch descends directly from main and is 23 commits ahead / 0 behind. PR #17 remains open and unmerged; GitHub's latest mergeable calculation is unknown after documentation-only commits. Do not merge without explicit user authorization."
   },
   "beta_integration": {
     "branch": "beta/artist-mood-exploration",
