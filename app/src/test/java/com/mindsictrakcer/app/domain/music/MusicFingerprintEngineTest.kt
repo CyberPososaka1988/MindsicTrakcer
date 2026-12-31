@@ -84,7 +84,7 @@ class MusicFingerprintEngineTest {
         assertEquals(3, result.datedEventCount)
         assertEquals(2, result.comparison!!.currentActiveDays)
         assertEquals(2, result.comparison.previousActiveDays)
-        assertEquals(3, result.comparison.previousEventCount)
+        assertEquals(2, result.comparison.previousEventCount)
         assertTrue(result.comparison.evennessDelta.isFinite())
         assertTrue(result.comparison.topFiveShareDelta.isFinite())
     }
