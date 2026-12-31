@@ -152,7 +152,7 @@ Current source inspection at PR head `d72370ba851258a537baee9615d36030532ed777` 
 
 Run #1131 logs contain transient `adb: device offline` messages during emulator startup, followed by successful test execution on the emulator. The terminal failure was the UI navigation assertion documented above, not an independently established emulator-startup failure. Do not classify the transient startup messages as the root cause.
 
-## Open analytics chart rendering integrity issue — P1, unresolved (2026-12-31)
+## Analytics chart rendering integrity — P1; code correction verified, visual acceptance pending (2026-12-31)
 
 **Impact:** the Analysis area is a core user-facing feature. Distorted or misleading chart geometry can cause users to misread the direction, spacing or timing of mood/energy/stress observations. Track as a high-priority analytics correctness/UX defect; do not label it a confirmed crash or data-corruption issue.
 
@@ -166,3 +166,13 @@ Run #1131 logs contain transient `adb: device offline` messages during emulator 
 
 **Required resolution evidence:** add focused geometry/series tests for constant values, one point, null/non-finite gaps, sparse and unsorted dates, one-day ranges, and chart bounds; correct the affected rendering without changing the data model or storage architecture; then run the Android UI/instrumentation workflow and inspect screenshots at representative screen sizes. Do not mark resolved on JVM/CI success alone; retain physical/UI visual verification as a separate acceptance check.
 
+**Source-level correction and CI verification — 2026-12-31:**
+
+- Added the shared pure geometry contract `TimelineChartGeometry` in `TimelineGapPolicy.kt`. It maps values to finite normalized coordinates in [0, 1], centers constant-valued series, centers a single index/date in a one-point domain, and rejects out-of-range dates.
+- `Sparkline` now renders isolated points as well as line segments and retains index gaps for null/non-finite observations. `MarkerOverlayTimelineChart` and `DashboardMetricTimeline` now use date-based normalized geometry; date inputs are sorted, sparse calendar gaps are not connected, and marker dates are clipped to the selected range.
+- Added five JVM geometry tests in `TimelineGapPolicyTest.kt`: constant/single-point centering, null/non-finite index gaps and bounds, unordered/sparse date series, one-day date ranges, and sorted/clipped marker dates.
+- Exact source SHA `64e0b23f41a2252f024af9c8bde4e5eb1b60b57c`: push Run [#1174](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52908779450) completed successfully. Verified 194 JVM tests (0 failures, 0 ignored), 17 API 36 instrumentation tests (0 failures/errors/skips), API 28 and API 26 backup/restore instrumentation steps, Debug APK assembly and artifact upload. The push-only beta publication also succeeded.
+- PR Run [#1175](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52908784028) was still in progress at the time of this documentation update; do not claim the PR event has completed.
+- Debug artifact ID `18307009044`, ZIP size 20,415,638 bytes, SHA-256 `ecf479827a22ebf33ab3f6802b9ccf01a76509b11450ce58bacb380d3e78ba01`. Extracted `app-debug.apk`: 21,212,660 bytes, Android package archive, SHA-256 `4436b3dcc9c2e3f5f6fdb393214c2ece835ca91710b20814ff4d955878319f5f`. Published prerelease tag `beta-64e0b23f41a2`: [release](https://github.com/CyberPososaka1988/MindsicTrakcer/releases/tag/beta-64e0b23f41a2), [app-debug.apk](https://github.com/CyberPososaka1988/MindsicTrakcer/releases/download/beta-64e0b23f41a2/app-debug.apk). This is a Debug build, not a production-signed Release.
+
+**Acceptance status:** the code-level geometry defects and their regression tests are verified by the exact-SHA push CI. The current Android workflow does not produce chart screenshots, and no multi-size visual inspection or physical-device chart review was performed. Keep this P1 item open until screenshots at representative screen sizes are inspected; do not equate successful CI with visual acceptance.
