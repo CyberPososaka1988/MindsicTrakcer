@@ -72,7 +72,7 @@ class MoodHistoryUiScaleInstrumentedTest {
                     assertTextVisible("Журнал")
                     waitForIdle()
                     val journalReadyMillis = elapsedMillis(journalStarted)
-                    var appPssKb = -1
+                    var appPssKb = -1L
                     it.onActivity { appPssKb = Debug.getPss() }
 
                     Log.i(
