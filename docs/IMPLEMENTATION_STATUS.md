@@ -273,3 +273,7 @@ The CSV correction identity still uses source filename + row number + local time
 - No Room schema, DAO, persistence, import/export, backup/restore, navigation or external API contract changed.
 - Exact source SHA `64e0b23f41a2252f024af9c8bde4e5eb1b60b57c` passed push Run #1174: 194 JVM tests (0 failures/ignored); 17 API 36 instrumentation tests (0 failures/errors/skips); API 28 and API 26 backup/restore instrumentation steps; Debug APK build/upload; direct beta prerelease publication.
 - PR Run #1175 was still running at the time of this update. Visual screenshot inspection at representative sizes remains outstanding because the current workflow does not generate chart screenshot artifacts.
+
+### PR CI environment retry — 2026-12-31
+
+PR Run #1175 attempt 1 failed at API 28 before tests started: emulator console startup failed and ddmlib could not install the already-built `app-debug.apk` (`Failed to install split APK(s)`). Diagnostics confirm 0 tests started. The exact same source SHA passed API 28 in push Run #1174. Only the failed PR build job was rerun; attempt 2 was in progress at handoff. No application-code change is indicated by this failure.
