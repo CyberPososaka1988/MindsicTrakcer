@@ -50,7 +50,7 @@ fun presentDailyAssociation(
             coefficientsVisible = false
         )
     }
-    if (pearson == null || !pearson.isFinite()) {
+    if (pearson == null || !pearson.isFinite() || pearson !in -1.0..1.0) {
         return AssociationPresentation(
             headline = "Связь не оценивается",
             explanation = "За выбранный период один из показателей не менялся или данные некорректны.",
