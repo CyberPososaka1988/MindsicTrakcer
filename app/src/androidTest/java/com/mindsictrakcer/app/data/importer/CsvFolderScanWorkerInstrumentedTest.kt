@@ -144,7 +144,18 @@ class CsvFolderScanWorkerInstrumentedTest {
             assertNotNull("The app must receive a persisted read grant from the system picker", selectedTreeUri)
             val treeUri = selectedTreeUri!!
             assertEquals(CsvFolderTestContentProvider.AUTHORITY, treeUri.authority)
-            assertEquals(treeUri.toString(), defaultSettings.csvExportFolderUri.first())
+
+            // The picker callback persists the grant synchronously, then writes DataStore
+            // from the app's coroutine scope. Wait for that second half of the callback.
+            val settingsDeadline = SystemClock.uptimeMillis() + 15_000
+            var savedFolderUri = defaultSettings.csvExportFolderUri.first()
+            while (savedFolderUri != treeUri.toString() &&
+                SystemClock.uptimeMillis() < settingsDeadline
+            ) {
+                SystemClock.sleep(250)
+                savedFolderUri = defaultSettings.csvExportFolderUri.first()
+            }
+            assertEquals(treeUri.toString(), savedFolderUri)
             assertFalse(defaultSettings.csvFolderAccessNeedsReauthorization.first())
 
             environment.settings.setCsvExportFolderUri(treeUri.toString())
