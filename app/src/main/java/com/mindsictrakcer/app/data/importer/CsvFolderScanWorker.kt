@@ -13,15 +13,20 @@ import kotlinx.coroutines.withContext
 import java.security.MessageDigest
 
 /** Scans the selected SAF directory. Files are marked processed only after transactional import. */
-class CsvFolderScanWorker(appContext: Context, params: WorkerParameters) :
+class CsvFolderScanWorker @JvmOverloads constructor(
+    appContext: Context,
+    params: WorkerParameters,
+    private val settings: SettingsRepository = SettingsRepository(appContext),
+    private val database: MindsicDatabase? = null,
+    private val hasPersistedReadGrant: ((String) -> Boolean)? = null
+) :
     CoroutineWorker(appContext, params) {
 
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
-        val settings = SettingsRepository(applicationContext)
         val rawUri = settings.csvExportFolderUri.first() ?: return@withContext Result.success()
         val treeUri = runCatching { Uri.parse(rawUri) }.getOrNull()
             ?: return@withContext Result.success()
-        val hasReadGrant = CsvFolderPermissionPolicy.hasReadGrant(
+        val hasReadGrant = hasPersistedReadGrant?.invoke(rawUri) ?: CsvFolderPermissionPolicy.hasReadGrant(
             rawUri,
             applicationContext.contentResolver.persistedUriPermissions.map { it.uri.toString() to it.isReadPermission }
         )
@@ -54,7 +59,7 @@ class CsvFolderScanWorker(appContext: Context, params: WorkerParameters) :
                 }
             } ?: return@withContext Result.retry()
 
-            val importer = MoodImportRepository(MindsicDatabase.get(applicationContext))
+            val importer = MoodImportRepository(database ?: MindsicDatabase.get(applicationContext))
             for ((documentId, name) in candidates) {
                 val documentUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, documentId)
                 val bytes = resolver.openInputStream(documentUri)?.use { it.readBytes() } ?: continue
