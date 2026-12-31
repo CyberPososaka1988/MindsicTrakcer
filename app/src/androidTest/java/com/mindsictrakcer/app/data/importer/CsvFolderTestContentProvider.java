@@ -1,41 +1,32 @@
 package com.mindsictrakcer.app.data.importer;
 
-import android.content.ContentProvider;
 import android.content.ContentValues;
 import android.database.Cursor;
 import android.database.MatrixCursor;
 import android.net.Uri;
+import android.os.CancellationSignal;
 import android.os.ParcelFileDescriptor;
 import android.provider.DocumentsContract;
+import android.provider.DocumentsProvider;
 
 import java.io.File;
 import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
-/**
- * Java-only DocumentsContract fixture. Android instantiates this provider from the isolated
- * instrumentation APK, so it must not depend on Kotlin runtime classes.
- */
-public final class CsvFolderTestContentProvider extends ContentProvider {
+/** Real platform DocumentsProvider used by the SAF instrumentation flow. */
+public final class CsvFolderTestContentProvider extends DocumentsProvider {
     public static final String AUTHORITY = "com.mindsictrakcer.app.test.csv";
     public static final String ROOT_ID = "csv-root";
     public static final String FILE_ID = "csv-document";
     public static final String FIXTURE_FILE = "csv-folder-worker-fixture.csv";
+    public static final String ROOT_TITLE = "Mindsic CSV Test Provider";
 
     private static final String CSV_CONTENT =
             "Дата;Время;Настроение;Энергия;Стресс\n26.12.2026;09:15;5;4;2\n";
-    private static final String[] DOCUMENT_COLUMNS = new String[] {
-            DocumentsContract.Document.COLUMN_DOCUMENT_ID,
-            DocumentsContract.Document.COLUMN_DISPLAY_NAME,
-            DocumentsContract.Document.COLUMN_MIME_TYPE,
-            DocumentsContract.Document.COLUMN_FLAGS,
-            DocumentsContract.Document.COLUMN_SIZE,
-            DocumentsContract.Document.COLUMN_LAST_MODIFIED
-    };
 
     @Override
     public boolean onCreate() {
@@ -43,34 +34,48 @@ public final class CsvFolderTestContentProvider extends ContentProvider {
     }
 
     @Override
-    public Cursor query(
-            Uri uri,
-            String[] projection,
-            String selection,
-            String[] selectionArgs,
-            String sortOrder
-    ) {
-        String documentId = "children".equals(uri.getLastPathSegment())
-                ? FILE_ID
-                : DocumentsContract.getDocumentId(uri);
-        Map<String, Object> values = documentValues(documentId);
-        String[] columns = projection != null ? projection : DOCUMENT_COLUMNS;
-        MatrixCursor cursor = new MatrixCursor(columns);
-        Object[] row = new Object[columns.length];
-        for (int index = 0; index < columns.length; index++) {
-            row[index] = values.get(columns[index]);
-        }
-        cursor.addRow(row);
-        return cursor;
+    public Cursor queryRoots(String[] projection) {
+        Map<String, Object> values = new LinkedHashMap<>();
+        values.put(DocumentsContract.Root.COLUMN_ROOT_ID, ROOT_ID);
+        values.put(DocumentsContract.Root.COLUMN_FLAGS,
+                DocumentsContract.Root.FLAG_SUPPORTS_IS_CHILD);
+        values.put(DocumentsContract.Root.COLUMN_TITLE, ROOT_TITLE);
+        values.put(DocumentsContract.Root.COLUMN_DOCUMENT_ID, ROOT_ID);
+        values.put(DocumentsContract.Root.COLUMN_MIME_TYPES, "*/*");
+        values.put(DocumentsContract.Root.COLUMN_AVAILABLE_BYTES, 1024L);
+        return cursor(projection, values);
     }
 
     @Override
-    public ParcelFileDescriptor openFile(Uri uri, String mode) throws FileNotFoundException {
-        if (!FILE_ID.equals(DocumentsContract.getDocumentId(uri)) || !"r".equals(mode)) {
-            throw new FileNotFoundException("Unsupported test document request: " + uri);
+    public Cursor queryDocument(String documentId, String[] projection) throws FileNotFoundException {
+        if (!ROOT_ID.equals(documentId) && !FILE_ID.equals(documentId)) {
+            throw new FileNotFoundException("Unknown test document: " + documentId);
         }
-        if (getContext() == null) {
-            throw new FileNotFoundException("Provider context is unavailable");
+        return cursor(projection, documentValues(documentId));
+    }
+
+    @Override
+    public Cursor queryChildDocuments(String parentDocumentId, String[] projection, String sortOrder)
+            throws FileNotFoundException {
+        if (!ROOT_ID.equals(parentDocumentId)) {
+            throw new FileNotFoundException("Unknown test directory: " + parentDocumentId);
+        }
+        MatrixCursor result = new MatrixCursor(projection != null ? projection : documentColumns());
+        addRow(result, documentValues(FILE_ID));
+        return result;
+    }
+
+    @Override
+    public boolean isChildDocument(String parentDocumentId, String documentId) {
+        return ROOT_ID.equals(parentDocumentId) && FILE_ID.equals(documentId);
+    }
+
+    @Override
+    public ParcelFileDescriptor openDocument(
+            String documentId, String mode, CancellationSignal signal
+    ) throws FileNotFoundException {
+        if (!FILE_ID.equals(documentId) || !"r".equals(mode)) {
+            throw new FileNotFoundException("Unsupported test document request: " + documentId);
         }
         File file = new File(getContext().getCacheDir(), FIXTURE_FILE);
         try (FileOutputStream output = new FileOutputStream(file, false)) {
@@ -83,37 +88,48 @@ public final class CsvFolderTestContentProvider extends ContentProvider {
         return ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY);
     }
 
-    @Override
-    public String getType(Uri uri) {
-        return "text/csv";
-    }
-
-    @Override
-    public Uri insert(Uri uri, ContentValues values) {
-        return null;
-    }
-
-    @Override
-    public int delete(Uri uri, String selection, String[] selectionArgs) {
-        return 0;
-    }
-
-    @Override
-    public int update(Uri uri, ContentValues values, String selection, String[] selectionArgs) {
-        return 0;
-    }
-
     private Map<String, Object> documentValues(String documentId) {
-        Map<String, Object> values = new HashMap<>();
+        Map<String, Object> values = new LinkedHashMap<>();
         values.put(DocumentsContract.Document.COLUMN_DOCUMENT_ID, documentId);
-        values.put(DocumentsContract.Document.COLUMN_DISPLAY_NAME, "mood.csv");
-        values.put(DocumentsContract.Document.COLUMN_MIME_TYPE, "text/csv");
-        values.put(DocumentsContract.Document.COLUMN_FLAGS, 0);
-        values.put(
-                DocumentsContract.Document.COLUMN_SIZE,
-                CSV_CONTENT.getBytes(StandardCharsets.UTF_8).length
-        );
+        values.put(DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+                ROOT_ID.equals(documentId) ? "Mind Tracker exports" : "mood.csv");
+        values.put(DocumentsContract.Document.COLUMN_MIME_TYPE,
+                ROOT_ID.equals(documentId)
+                        ? DocumentsContract.Document.MIME_TYPE_DIR
+                        : "text/csv");
+        values.put(DocumentsContract.Document.COLUMN_FLAGS,
+                ROOT_ID.equals(documentId)
+                        ? DocumentsContract.Document.FLAG_DIR_SUPPORTS_CREATE
+                        : 0);
+        values.put(DocumentsContract.Document.COLUMN_SIZE,
+                CSV_CONTENT.getBytes(StandardCharsets.UTF_8).length);
         values.put(DocumentsContract.Document.COLUMN_LAST_MODIFIED, 1L);
         return values;
+    }
+
+    private Cursor cursor(String[] projection, Map<String, Object> values) {
+        MatrixCursor result = new MatrixCursor(projection != null ? projection : documentColumns());
+        addRow(result, values);
+        return result;
+    }
+
+    private void addRow(MatrixCursor cursor, Map<String, Object> values) {
+        String[] columns = cursor.getColumnNames();
+        Object[] row = new Object[columns.length];
+        for (int index = 0; index < columns.length; index++) {
+            row[index] = values.get(columns[index]);
+        }
+        cursor.addRow(row);
+    }
+
+    private String[] documentColumns() {
+        return new String[] {
+                DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+                DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+                DocumentsContract.Document.COLUMN_MIME_TYPE,
+                DocumentsContract.Document.COLUMN_FLAGS,
+                DocumentsContract.Document.COLUMN_SIZE,
+                DocumentsContract.Document.COLUMN_LAST_MODIFIED
+        };
     }
 }
