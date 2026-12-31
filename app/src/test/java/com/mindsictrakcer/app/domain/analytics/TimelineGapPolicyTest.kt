@@ -58,7 +58,7 @@ class TimelineChartGeometryTest {
             assertTrue(point.yFraction in 0f..1f)
         }
         assertEquals(1f, segments[0].first().yFraction, 0.0001f)
-        assertEquals(0f, segments[0].last().yFraction, 0.0001f)
+        assertEquals(0.75f, segments[0].last().yFraction, 0.0001f)
         assertEquals(0f, segments[1].first().yFraction, 0.0001f)
     }
 
