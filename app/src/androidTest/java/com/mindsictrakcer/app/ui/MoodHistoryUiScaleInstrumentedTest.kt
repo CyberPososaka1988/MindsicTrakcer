@@ -1,0 +1,151 @@
+package com.mindsictrakcer.app.ui
+
+import android.content.Context
+import android.os.SystemClock
+import android.util.Log
+import android.view.accessibility.AccessibilityNodeInfo
+import androidx.test.core.app.ActivityScenario
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.mindsictrakcer.app.MainActivity
+import com.mindsictrakcer.app.data.db.MindsicDatabase
+import com.mindsictrakcer.app.data.db.MoodEntryEntity
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.time.LocalDate
+import java.util.concurrent.TimeUnit
+
+/**
+ * Diagnostic UI scale smoke test. It measures startup and journal navigation with a synthetic
+ * 10,000-row history, but deliberately has no emulator-dependent timing threshold.
+ *
+ * Rows use a unique ID prefix and are deleted in finally so existing application data is retained.
+ */
+@RunWith(AndroidJUnit4::class)
+class MoodHistoryUiScaleInstrumentedTest {
+
+    private val instrumentation
+        get() = InstrumentationRegistry.getInstrumentation()
+
+    @Test
+    fun launchesAndOpensJournalWithTenThousandMoodEntries() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val database = MindsicDatabase.get(context)
+        val fixturePrefix = "ui-scale-${SystemClock.elapsedRealtimeNanos()}"
+        val rowCount = 10_000
+        val entries = (0 until rowCount).map { index ->
+            val day = LocalDate.of(2025, 1, 1).plusDays((index % 365).toLong())
+            MoodEntryEntity(
+                id = "$fixturePrefix-$index",
+                sourceKey = "$fixturePrefix-source-$index",
+                occurredAtLocal = "$day 12:00",
+                timeZoneId = "UTC",
+                mood = 5.0,
+                energy = 5.0,
+                stress = 5.0,
+                sourceRowNumber = index,
+                sourceBatchId = fixturePrefix,
+                importedAtEpochMs = index.toLong()
+            )
+        }
+
+        try {
+            val inserted = database.moodEntryDao().insertIgnore(entries)
+            assertEquals("The UI fixture must insert all unique rows.", rowCount, inserted.size)
+            assertTrue("No UI fixture row may be ignored as a conflict.", inserted.all { it != -1L })
+
+            val launchStarted = SystemClock.elapsedRealtimeNanos()
+            ActivityScenario.launch(MainActivity::class.java).use {
+                assertTextVisible("Главная")
+                waitForIdle()
+                val homeReadyMillis = elapsedMillis(launchStarted)
+
+                val journalStarted = SystemClock.elapsedRealtimeNanos()
+                clickText("Журнал")
+                assertTextVisible("Журнал")
+                waitForIdle()
+                val journalReadyMillis = elapsedMillis(journalStarted)
+
+                Log.i(
+                    TAG,
+                    "rows=$rowCount home_ready_ms=$homeReadyMillis journal_ready_ms=$journalReadyMillis"
+                )
+            }
+        } finally {
+            database.openHelper.writableDatabase.execSQL(
+                "DELETE FROM mood_entries WHERE id LIKE ?",
+                arrayOf("$fixturePrefix-%")
+            )
+        }
+    }
+
+    private fun clickText(text: String) {
+        val node = awaitText(text)
+        assertNotNull("Не найден доступный элемент: $text", node)
+        val root = instrumentation.uiAutomation.rootInActiveWindow
+        assertNotNull("Нет активного окна приложения при нажатии: $text", root)
+        assertTrue("Не удалось нажать элемент с текстом: $text", clickMatchingNode(root!!, text))
+        waitForIdle()
+    }
+
+    private fun assertTextVisible(text: String) {
+        assertNotNull("Не отображается текст: $text", awaitText(text))
+    }
+
+    private fun awaitText(text: String, timeoutMs: Long = 30_000): AccessibilityNodeInfo? {
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        do {
+            val root = instrumentation.uiAutomation.rootInActiveWindow
+            if (root != null) {
+                root.refresh()
+                findTextNode(root, text)?.let { return it }
+            }
+            SystemClock.sleep(100)
+        } while (SystemClock.uptimeMillis() < deadline)
+        return null
+    }
+
+    private fun clickMatchingNode(node: AccessibilityNodeInfo, expected: String): Boolean {
+        val matches = node.text?.toString()?.contains(expected, ignoreCase = true) == true ||
+            node.contentDescription?.toString()?.contains(expected, ignoreCase = true) == true
+        if (matches) {
+            var target: AccessibilityNodeInfo? = node
+            while (target != null) {
+                if (target.performAction(AccessibilityNodeInfo.ACTION_CLICK)) return true
+                target = target.parent
+            }
+        }
+        for (index in 0 until node.childCount) {
+            val child = node.getChild(index) ?: continue
+            if (clickMatchingNode(child, expected)) return true
+        }
+        return false
+    }
+
+    private fun findTextNode(node: AccessibilityNodeInfo, expected: String): AccessibilityNodeInfo? {
+        if (node.text?.toString()?.contains(expected, ignoreCase = true) == true ||
+            node.contentDescription?.toString()?.contains(expected, ignoreCase = true) == true
+        ) return node
+        for (index in 0 until node.childCount) {
+            val child = node.getChild(index) ?: continue
+            findTextNode(child, expected)?.let { return it }
+        }
+        return null
+    }
+
+    private fun waitForIdle() {
+        instrumentation.uiAutomation.waitForIdle(1_000, 30_000)
+    }
+
+    private fun elapsedMillis(startedAtNanos: Long): Long =
+        TimeUnit.NANOSECONDS.toMillis(SystemClock.elapsedRealtimeNanos() - startedAtNanos)
+
+    private companion object {
+        const val TAG = "MoodHistoryUiScale"
+    }
+}
