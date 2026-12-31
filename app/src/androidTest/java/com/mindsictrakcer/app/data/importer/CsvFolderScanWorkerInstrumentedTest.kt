@@ -1,9 +1,11 @@
 package com.mindsictrakcer.app.data.importer
 
 import android.content.Context
+import android.content.Intent
 import android.provider.DocumentsContract
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import androidx.room.Room
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.work.ListenableWorker
@@ -76,7 +78,10 @@ class CsvFolderScanWorkerInstrumentedTest {
             CsvFolderTestDocumentsProvider.AUTHORITY,
             CsvFolderTestDocumentsProvider.ROOT_ID
         )
+        val providerContext = InstrumentationRegistry.getInstrumentation().context
+        val grantFlags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PREFIX_URI_PERMISSION
         try {
+            providerContext.grantUriPermission(environment.context.packageName, treeUri, grantFlags)
             environment.settings.setCsvExportFolderUri(treeUri.toString())
             environment.settings.setCsvFolderAccessNeedsReauthorization(false)
 
@@ -110,6 +115,7 @@ class CsvFolderScanWorkerInstrumentedTest {
             assertEquals(1, database.moodEntryDao().getAll().size)
             assertEquals(1, database.importBatchDao().observeAll().first().size)
         } finally {
+            providerContext.revokeUriPermission(treeUri, grantFlags)
             database.close()
             File(environment.context.cacheDir, CsvFolderTestDocumentsProvider.FIXTURE_FILE).delete()
             environment.scope.cancel()
