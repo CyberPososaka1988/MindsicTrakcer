@@ -63,7 +63,10 @@ class YandexApiException(
  * Calls api.music.yandex.net directly. No token is written to logs or URLs.
  * The API is unofficial and may change without notice.
  */
-class HttpYandexMusicDataSource(initialToken: String? = null) : YandexMusicDataSource {
+class HttpYandexMusicDataSource(
+    initialToken: String? = null,
+    private val baseUrl: String = BASE_URL
+) : YandexMusicDataSource {
     @Volatile private var accessToken: String? = initialToken?.takeIf { it.isNotBlank() }
 
     override suspend fun validateToken(token: String): YandexConnectionState {
@@ -125,7 +128,7 @@ class HttpYandexMusicDataSource(initialToken: String? = null) : YandexMusicDataS
         method: String = "GET",
         body: JSONObject? = null
     ): JSONObject {
-        val connection = (URL("$BASE_URL$path").openConnection() as HttpURLConnection).apply {
+        val connection = (URL("$baseUrl$path").openConnection() as HttpURLConnection).apply {
             requestMethod = method
             connectTimeout = CONNECT_TIMEOUT_MS
             readTimeout = READ_TIMEOUT_MS
