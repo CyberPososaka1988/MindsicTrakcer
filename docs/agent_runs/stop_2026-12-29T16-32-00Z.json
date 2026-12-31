@@ -1,0 +1,62 @@
+{
+  "timestamp": "2026-12-29T16:32:00Z",
+  "branch": "main",
+  "head_sha": "8a678a8885964b24c0a0e4837cb930969930ea70",
+  "stop_class": "SESSION_LIMIT",
+  "legitimate": true,
+  "last_action": "Completed two product increments: latest Yandex sync status visibility and configurable Mind Tracker CSV export reminders; added tests and verified each exact source SHA in push CI.",
+  "next_step_available": "Implement optional SAF folder selection/new-export detection and automatic CSV import only where a reliable existing mapping is available; keep explicit share/open import as fallback. Then reassess Yandex event identity without altering persistent data contracts without approval.",
+  "ci": {
+    "status": "success",
+    "latest": {
+      "run_number": 976,
+      "run_id": 52562019484,
+      "event": "push",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "8a678a8885964b24c0a0e4837cb930969930ea70",
+      "build_job_id": 162631437932,
+      "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52562019484"
+    },
+    "previous_verified": {
+      "run_number": 975,
+      "run_id": 52558585756,
+      "head_sha": "5eae59246b2253bfcd137833387cdfc58bc084db",
+      "conclusion": "success",
+      "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52558585756"
+    }
+  },
+  "artifacts": [
+    {
+      "id": 18161423628,
+      "name": "MindsicTrakcer-debug",
+      "archive_size_bytes": 20383592,
+      "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52562019484/artifacts/18161423628"
+    },
+    {
+      "id": 18163540914,
+      "name": "MindsicTrakcer-build-diagnostics",
+      "archive_size_bytes": 120655,
+      "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52562019484/artifacts/18163540914"
+    },
+    {
+      "id": 18163305890,
+      "name": "MindsicTrakcer-ui-review",
+      "archive_size_bytes": 7813850,
+      "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52562019484/artifacts/18163305890"
+    }
+  ],
+  "notes": [
+    "PR #13 was merged into main as commit 7ca2cf0c51bacf7fc019d0ff7c3a00c5012352ab; no repeated UI integration was performed.",
+    "Yandex sync status display uses persisted sync history and avoids rendering raw exception text or secrets.",
+    "CSV reminder schedule defaults to 09:00,15:00,22:00; user can configure up to eight HH:mm times or disable reminders with an empty value.",
+    "CSV reminders are emitted only if no successful Mind Tracker CSV import is recorded for the local calendar day. They use the existing notification history and notification channel.",
+    "WorkManager timing is inexact and may be deferred by Doze or OEM battery management.",
+    "SAF folder monitoring and automatic import of newly appearing files are not implemented; reminders do not claim to detect file presence.",
+    "Reminder times are not yet included in backup/restore settings.",
+    "Room schema, listening-event identity, CSV row identity, backup archive format and existing user data were not changed.",
+    "Run #975 verified the Yandex status increment; Run #976 verified the reminder increment. No tests were weakened.",
+    "Debug artifact ID 18161423628, archive size 20,383,592 bytes. This is an Actions artifact; no direct Release APK or production-signed build is claimed.",
+    "Physical-device validation on TECNO CAMON 30 / Android 16 remains unverified."
+  ]
+}

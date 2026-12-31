@@ -154,6 +154,9 @@ import com.mindsictrakcer.app.data.yandex.YandexMusicArchiveImporter
 import com.mindsictrakcer.app.data.yandex.YandexConnectionState
 import com.mindsictrakcer.app.data.yandex.YandexSyncRepository
 import com.mindsictrakcer.app.data.yandex.YandexSyncScheduler
+import com.mindsictrakcer.app.data.yandex.summarizeYandexSync
+import com.mindsictrakcer.app.data.notifications.CsvReminderScheduler
+import com.mindsictrakcer.app.data.importer.CsvReminderSchedule
 import com.mindsictrakcer.app.data.yandex.YandexSyncScheduleInfo
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -339,6 +342,8 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
     val tokenVault = remember { TokenVault(context) }
     val settingsRepository = remember { SettingsRepository(context) }
     val syncInterval by settingsRepository.syncInterval.collectAsState(initial = SettingsRepository.DEFAULT_SYNC_INTERVAL)
+    val csvReminderTimes by settingsRepository.csvReminderTimes.collectAsState(initial = SettingsRepository.DEFAULT_CSV_REMINDER_TIMES)
+    var previousCsvReminderTimes by remember { mutableStateOf<String?>(null) }
     val csvExportFolderUri by settingsRepository.csvExportFolderUri.collectAsState(initial = null)
     val csvFolderAccessNeedsReauthorization by settingsRepository.csvFolderAccessNeedsReauthorization.collectAsState(initial = false)
 
@@ -373,6 +378,13 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
         if (!savedYandexToken.isNullOrBlank()) {
             yandexState = yandexSource.validateToken(savedYandexToken)
         }
+    }
+
+    LaunchedEffect(csvReminderTimes) {
+        val policy = if (previousCsvReminderTimes == null) androidx.work.ExistingWorkPolicy.KEEP else androidx.work.ExistingWorkPolicy.REPLACE
+        runCatching { CsvReminderScheduler.schedule(context, csvReminderTimes, policy) }
+            .onFailure { toast(context, it.message ?: "Не удалось обновить расписание напоминаний.") }
+        previousCsvReminderTimes = csvReminderTimes
     }
 
     LaunchedEffect(savedYandexToken, syncInterval, yandexState) {
@@ -704,6 +716,7 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
                     settings = settingsRepository,
                     entryCount = entries.size,
                     latestBatch = batches.firstOrNull(),
+                    latestYandexSync = latestYandexSync,
                     preview = preview,
                     csvExportFolderUri = csvExportFolderUri,
                     csvFolderAccessNeedsReauthorization = csvFolderAccessNeedsReauthorization,
@@ -854,6 +867,17 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
                                 toast(context, "Интервал синхронизации сохранён.")
                             } catch (error: Exception) {
                                 toast(context, error.message ?: "Некорректный интервал.")
+                            }
+                        }
+                    },
+                    csvReminderTimes = csvReminderTimes,
+                    onSaveCsvReminderTimes = { value ->
+                        scope.launch {
+                            try {
+                                settingsRepository.setCsvReminderTimes(value)
+                                toast(context, if (value.isBlank()) "Напоминания об экспорте выключены." else "Расписание напоминаний сохранено.")
+                            } catch (error: Exception) {
+                                toast(context, error.message ?: "Некорректное расписание напоминаний.")
                             }
                         }
                     },
@@ -1925,21 +1949,28 @@ private fun AnalyticsScreen(
     onDismissInsight: (String) -> Unit
 ) {
     val nav = LocalNav.current
+    var selectedPeriod by rememberSaveable {
+        mutableStateOf(com.mindsictrakcer.app.domain.analytics.AnalyticsPeriodPreset.LAST_30_DAYS)
+    }
+    val today = LocalDate.now()
+    val periodEntries = remember(entries, selectedPeriod, today) {
+        com.mindsictrakcer.app.domain.analytics.AnalyticsPeriodFilter.filter(entries, selectedPeriod, today)
+    }
     val moodAssociation = remember(moodMusicDays) { StatisticalAnalysis.assess(moodMusicDays.mapNotNull { day -> day.averageMood?.let { day.eventCount.toDouble() to it } }) }
     val energyAssociation = remember(moodMusicDays) { StatisticalAnalysis.assess(moodMusicDays.mapNotNull { day -> day.averageEnergy?.let { day.eventCount.toDouble() to it } }) }
     val stressAssociation = remember(moodMusicDays) { StatisticalAnalysis.assess(moodMusicDays.mapNotNull { day -> day.averageStress?.let { day.eventCount.toDouble() to it } }) }
-    val summary = remember(entries) { DescriptiveAnalytics.summarize(entries) }
-    val observedDays = remember(entries) { DescriptiveAnalytics.observedDayCount(entries) }
-    val baseline = remember(entries) { PersonalBaselineEngine.analyze(entries, LocalDate.now()) }
-        val moodTimeline = remember(entries, markers) {
-            MarkerPeriodComparisonEngine.buildTimelineOverlay(entries, markers, MoodEntryEntity::mood)
-        }
-        val energyTimeline = remember(entries, markers) {
-            MarkerPeriodComparisonEngine.buildTimelineOverlay(entries, markers, MoodEntryEntity::energy)
-        }
-        val stressTimeline = remember(entries, markers) {
-            MarkerPeriodComparisonEngine.buildTimelineOverlay(entries, markers, MoodEntryEntity::stress)
-        }
+    val summary = remember(periodEntries) { DescriptiveAnalytics.summarize(periodEntries) }
+    val observedDays = remember(periodEntries) { DescriptiveAnalytics.observedDayCount(periodEntries) }
+    val baseline = remember(entries) { PersonalBaselineEngine.analyze(entries, today) }
+    val moodTimeline = remember(periodEntries, markers) {
+        MarkerPeriodComparisonEngine.buildTimelineOverlay(periodEntries, markers, MoodEntryEntity::mood)
+    }
+    val energyTimeline = remember(periodEntries, markers) {
+        MarkerPeriodComparisonEngine.buildTimelineOverlay(periodEntries, markers, MoodEntryEntity::energy)
+    }
+    val stressTimeline = remember(periodEntries, markers) {
+        MarkerPeriodComparisonEngine.buildTimelineOverlay(periodEntries, markers, MoodEntryEntity::stress)
+    }
     Feed {
         item {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
@@ -1952,9 +1983,30 @@ private fun AnalyticsScreen(
         }
         item {
             Panel {
-                Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    Hint("Всего записей")
-                    Subhead(summary.totalEntries.toString())
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Subhead("Период показателей")
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        com.mindsictrakcer.app.domain.analytics.AnalyticsPeriodPreset.values().forEach { period ->
+                            val selected = selectedPeriod == period
+                            if (selected) {
+                                Button(
+                                    onClick = { selectedPeriod = period },
+                                    modifier = Modifier.weight(1f)
+                                ) { Text(period.label) }
+                            } else {
+                                OutlinedButton(
+                                    onClick = { selectedPeriod = period },
+                                    modifier = Modifier.weight(1f)
+                                ) { Text(period.label) }
+                            }
+                        }
+                    }
+                    Hint("Сводка и графики используют выбранные календарные дни. Личный базовый уровень и сравнение меток рассчитываются по всей истории.")
+                    HorizontalDivider()
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Hint("Записей за период")
+                        Subhead(summary.totalEntries.toString())
+                    }
                 }
             }
         }
@@ -1965,10 +2017,13 @@ private fun AnalyticsScreen(
                 Jump(Page.LINKS, "Связи с музыкой", "Исследовательские сопоставления")
             }
         }
-        if (entries.isEmpty()) item { EmptyCard("Недостаточно данных", "После импорта здесь появятся средние, медианы и динамика.") }
-        item { MetricAnalyticsCard(summary.mood, entries.map { it.mood }, moodTimeline) }
-        item { MetricAnalyticsCard(summary.energy, entries.map { it.energy }, energyTimeline) }
-        item { MetricAnalyticsCard(summary.stress, entries.map { it.stress }, stressTimeline) }
+        if (periodEntries.isEmpty()) {
+            item { EmptyCard("Нет записей за период", "Для выбранного диапазона нет эмоциональных записей. Выбери более широкий период или «Всё».") }
+        } else {
+            item { MetricAnalyticsCard(summary.mood, periodEntries.map { it.mood }, moodTimeline) }
+            item { MetricAnalyticsCard(summary.energy, periodEntries.map { it.energy }, energyTimeline) }
+            item { MetricAnalyticsCard(summary.stress, periodEntries.map { it.stress }, stressTimeline) }
+        }
         item { PersonalBaselineCard(baseline) }
         item {
             Subhead("Сравнение периодов вокруг меток")
@@ -4362,6 +4417,7 @@ internal fun ToolScreen(
     settings: SettingsRepository,
     entryCount: Int,
     latestBatch: com.mindsictrakcer.app.data.db.ImportBatchEntity?,
+    latestYandexSync: com.mindsictrakcer.app.data.db.SyncHistoryEntity?,
     preview: CsvImportPreview?,
     csvExportFolderUri: String?,
     csvFolderAccessNeedsReauthorization: Boolean,
@@ -4400,6 +4456,8 @@ internal fun ToolScreen(
     hasSavedYandexToken: Boolean,
     syncInterval: String,
     onSaveSyncInterval: (String) -> Unit,
+    csvReminderTimes: String,
+    onSaveCsvReminderTimes: (String) -> Unit,
     onRetryYandexValidation: () -> Unit,
     onConnectYandex: (String) -> Unit,
     onSyncYandex: () -> Unit,
@@ -4410,6 +4468,8 @@ internal fun ToolScreen(
     var replaceToken by rememberSaveable { mutableStateOf(false) }
     var intervalInput by rememberSaveable(syncInterval) { mutableStateOf(syncInterval) }
     var intervalError by remember { mutableStateOf<String?>(null) }
+    var csvReminderTimesInput by rememberSaveable(csvReminderTimes) { mutableStateOf(csvReminderTimes) }
+    var csvReminderTimesError by remember { mutableStateOf<String?>(null) }
     var showColumnMappingEditor by remember(preview) { mutableStateOf(preview?.mappingError != null) }
     var columnMappingDraft by remember(preview) { mutableStateOf(preview?.columnMapping ?: CsvColumnMapping()) }
     var errorDescription by rememberSaveable { mutableStateOf("") }
@@ -4506,20 +4566,51 @@ internal fun ToolScreen(
                 }
             }
         }
+        item { Panel {
+                Subhead("Напоминания об экспорте Mind Tracker")
+                Hint("Укажите время в формате HH:mm через запятую. По умолчанию: 09:00,15:00,22:00. Пустое поле выключает напоминания. Android может задерживать фоновую доставку.")
+                OutlinedTextField(
+                    value = csvReminderTimesInput,
+                    onValueChange = { csvReminderTimesInput = it; csvReminderTimesError = null },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    label = { Text("Время напоминаний") }
+                )
+                csvReminderTimesError?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 14.sp) }
+                Button(
+                    onClick = {
+                        runCatching { CsvReminderSchedule.parse(csvReminderTimesInput) }
+                            .onSuccess { onSaveCsvReminderTimes(csvReminderTimesInput.trim()) }
+                            .onFailure { csvReminderTimesError = it.message ?: "Некорректное расписание." }
+                    },
+                    enabled = !busy,
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("Сохранить расписание напоминаний") }
+                Text("Сейчас: ${if (csvReminderTimes.isBlank()) "выключены" else csvReminderTimes}", fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            } }
         }
         Page.AUTOMATION -> Feed {
-        item {
-            RedesignedRuleAutomationSettingsCard(
-                automaticEnabled = automaticRuleChecksEnabled,
-                interval = ruleCheckInterval,
-                quietHoursEnabled = notificationQuietHoursEnabled,
-                quietStart = notificationQuietHoursStart,
-                quietEnd = notificationQuietHoursEnd,
-                systemNotificationsAllowed = systemNotificationsAllowed,
-                onSave = onSaveRuleAutomationSettings,
-                onRequestPermission = onRequestNotificationPermission
-            )
-        }
+            item {
+                RedesignedRuleAutomationSettingsCard(
+                    automaticEnabled = automaticRuleChecksEnabled,
+                    interval = ruleCheckInterval,
+                    quietHoursEnabled = notificationQuietHoursEnabled,
+                    quietStart = notificationQuietHoursStart,
+                    quietEnd = notificationQuietHoursEnd,
+                    systemNotificationsAllowed = systemNotificationsAllowed,
+                    onSave = onSaveRuleAutomationSettings,
+                    onRequestPermission = onRequestNotificationPermission
+                )
+            }
+            item {
+                Panel {
+                    Subhead("Управление автоматизацией")
+                    Hint("Правила определяют условия для локальных уведомлений, а эксперименты помогают сравнивать периоды и проверять гипотезы.")
+                    Jump(Page.RULES, "Создание, настройка и запуск пользовательских правил")
+                    HorizontalDivider()
+                    Jump(Page.EXPERIMENTS, "Создание и выполнение экспериментов")
+                }
+            }
         }
         Page.RULES ->
             RulesManagerCard(
@@ -4713,6 +4804,19 @@ internal fun ToolScreen(
             item { Panel {
                 Glyph(Page.ACCOUNT.icon, blue = true)
                 Subhead("Подключение")
+                val syncSummary = summarizeYandexSync(latestYandexSync)
+                if (syncSummary == null) {
+                    Hint("Синхронизация ещё не выполнялась.")
+                } else {
+                    Text(
+                        syncSummary.statusText,
+                        color = if (syncSummary.failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium
+                    )
+                    Hint("Время: ${syncSummary.completedAtText} · ${syncSummary.countsText}")
+                    if (syncSummary.failed) Hint("Подробности последней ошибки доступны в техническом отчёте.")
+                }
                     when (val state = yandexState) {
                         YandexConnectionState.NotConfigured -> Text("Аккаунт не подключён.", fontSize = 14.sp)
                         YandexConnectionState.NeedsAuthorization -> Text("Токен недействителен или доступ отозван. Введите новый токен.", fontSize = 14.sp, color = MaterialTheme.colorScheme.error)

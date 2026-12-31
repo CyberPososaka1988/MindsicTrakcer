@@ -100,7 +100,18 @@ jobs:
           arch: x86_64
           profile: pixel_2
           disable-animations: true
-          script: gradle --no-daemon --stacktrace --console=plain :app:connectedDebugAndroidTest
+          script: |
+            gradle --no-daemon --stacktrace --console=plain :app:connectedDebugAndroidTest
+            if [ "$GITHUB_REF" = "refs/heads/main" ]; then gradle --no-daemon --stacktrace --console=plain :app:assembleDebug && bash .github/scripts/ui-review.sh; fi
+
+      - name: Upload UI review from the API 36 emulator
+        if: always() && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v4
+        with:
+          name: MindsicTrakcer-ui-review
+          path: build/ui-review
+          if-no-files-found: warn
+          retention-days: 14
 
       - name: Run backup/restore instrumentation tests (API 28 legacy WAL snapshot)
         uses: ReactiveCircus/android-emulator-runner@v2
@@ -125,6 +136,16 @@ jobs:
       - name: Build Debug APK
         id: build-debug
         run: gradle --no-daemon --stacktrace --console=plain :app:assembleDebug
+
+      - name: Verify APK package and signature
+        if: github.ref == 'refs/heads/main'
+        shell: bash
+        run: |
+          apk=app/build/outputs/apk/debug/app-debug.apk
+          test -s "$apk"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$apk"
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$apk" | grep -E "^(package:|sdkVersion:|targetSdkVersion:|launchable-activity:)"
+          sha256sum "$apk"
 
       - name: Upload diagnostics
         if: always()
