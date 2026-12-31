@@ -253,4 +253,32 @@ class MindTrackerCsvImporterTest {
         assertEquals(6, preview.headers.size)
     }
 
+ 
+    @Test
+    fun rejectsQuotesInsideUnquotedFieldsInsteadOfSilentlyImportingMalformedRows() {
+        val csv = "Дата,Время,Энергия,Стресс,Настроение\n01.02.2026,09:10,5\"ошибка,2,4"
+
+        org.junit.Assert.assertThrows(CsvImportException::class.java) {
+            MindTrackerCsvImporter.parse(csv.toByteArray(Charsets.UTF_8), "malformed-quote.csv")
+        }
+    }
+
+    @Test
+    fun rejectsCharactersAfterAClosingQuote() {
+        val csv = "Дата,Время,Энергия,Стресс,Настроение,Заметка\n01.02.2026,09:10,5,2,4,\"заметка\"лишнее"
+
+        org.junit.Assert.assertThrows(CsvImportException::class.java) {
+            MindTrackerCsvImporter.parse(csv.toByteArray(Charsets.UTF_8), "trailing-data.csv")
+        }
+    }
+
+    @Test
+    fun rejectsUnclosedQuotedFields() {
+        val csv = "Дата,Время,Энергия,Стресс,Настроение,Заметка\n01.02.2026,09:10,5,2,4,\"незакрыто"
+
+        org.junit.Assert.assertThrows(CsvImportException::class.java) {
+            MindTrackerCsvImporter.parse(csv.toByteArray(Charsets.UTF_8), "unclosed-quote.csv")
+        }
+    }
+
 }

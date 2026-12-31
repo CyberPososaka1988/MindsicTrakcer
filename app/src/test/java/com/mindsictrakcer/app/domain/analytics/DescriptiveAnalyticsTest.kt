@@ -65,6 +65,36 @@ class DescriptiveAnalyticsTest {
         assertNull(result.mood.changeFromPreviousSeven)
     }
 
+
+    @Test
+    fun excludesNonFiniteValuesFromEverySummaryStatistic() {
+        val entries = listOf(
+            entry("nan", mood = Double.NaN, energy = Double.POSITIVE_INFINITY, stress = null),
+            entry("latest", mood = 10.0, energy = 5.0, stress = null),
+            entry("positive-infinity", mood = Double.POSITIVE_INFINITY, energy = Double.NaN, stress = null),
+            entry("eight", mood = 8.0, energy = 3.0, stress = null),
+            entry("six", mood = 6.0, energy = 2.0, stress = null),
+            entry("four", mood = 4.0, energy = 1.0, stress = null),
+            entry("two", mood = 2.0, energy = Double.NEGATIVE_INFINITY, stress = null)
+        ) + (1..7).map { value ->
+            entry("previous-$value", mood = 4.0, energy = 4.0, stress = null)
+        }
+
+        val result = DescriptiveAnalytics.summarize(entries)
+
+        assertEquals(12, result.mood.count)
+        assertEquals(58.0 / 12.0, result.mood.average!!, 0.000001)
+        assertEquals(4.0, result.mood.median!!, 0.0)
+        assertEquals(2.0, result.mood.minimum!!, 0.0)
+        assertEquals(10.0, result.mood.maximum!!, 0.0)
+        assertEquals(10.0, result.mood.latest!!, 0.0)
+        assertEquals(2.0, result.mood.changeFromPreviousSeven!!, 0.0)
+
+        assertEquals(11, result.energy.count)
+        assertEquals(5.0, result.energy.latest!!, 0.0)
+        assertEquals(1.0, result.energy.minimum!!, 0.0)
+    }
+
     private fun entry(id: String, mood: Double?, energy: Double?, stress: Double?, occurredAtLocal: String = "2026-01-01T09:00") = MoodEntryEntity(
         id = id,
         sourceKey = id,

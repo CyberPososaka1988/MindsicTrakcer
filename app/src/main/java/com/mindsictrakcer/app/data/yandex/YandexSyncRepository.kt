@@ -12,64 +12,94 @@ data class YandexSyncResult(
     val inserted: Int,
     val duplicates: Int,
     val sourceDescription: String
-)
+) {
+    /** Exposes source completeness and unresolved-item warnings in the immediate UI feedback. */
+    fun toUserMessage(): String = buildString {
+        append("Элементов обработано: $received; добавлено: $inserted; дубликатов: $duplicates.")
+        if (sourceDescription.isNotBlank()) {
+            append(" ")
+            append(sourceDescription)
+        }
+    }
+}
 
 class YandexSyncRepository(private val database: MindsicDatabase) {
-    suspend fun sync(source: YandexMusicDataSource): YandexSyncResult {
+    suspend fun sync(source: YandexMusicDataSource): YandexSyncResult =
+        syncPage(sourceName = "YANDEX_MUSIC") { source.fetchHistory() }
+
+    suspend fun importArchive(page: YandexHistoryPage): YandexSyncResult =
+        syncPage(sourceName = "YANDEX_MUSIC_ARCHIVE") { page }
+
+    private suspend fun syncPage(
+        sourceName: String,
+        fetchPage: suspend () -> YandexHistoryPage
+    ): YandexSyncResult {
         val startedAt = System.currentTimeMillis()
         val syncId = UUID.randomUUID().toString()
         return try {
-            val page = source.fetchHistory()
+            val page = fetchPage()
             val receivedAt = System.currentTimeMillis()
-            val entities = page.tracks.mapNotNull { track ->
-                val key = track.eventId ?: fallbackKey(track)
-                if (key.isBlank()) return@mapNotNull null
-                ListeningEventEntity(
-                    id = key,
-                    trackId = track.trackId,
-                    trackTitle = track.title,
-                    artist = track.artists.joinToString(", "),
-                    album = track.albumTitle,
-                    genre = track.genre,
-                    occurredAtEpochMs = track.exactPlayedAtEpochMs,
-                    occurredDate = track.historyDate,
-                    trackDurationMs = track.trackDurationMs,
-                    playedDurationMs = null,
-                    source = "YANDEX_MUSIC",
-                    receivedAtEpochMs = receivedAt,
-                    deduplicationKey = key,
-                    eventTimePrecision = track.timePrecision.name
-                )
-            }
-            val insertedCount = database.withTransaction {
+            val (effectivePage, insertedCount) = database.withTransaction {
+                // A preview may remain open while the background API sync extends the local
+                // history. Re-read its oldest API date and apply the overlap guard atomically
+                // with insertion, so archive rows cannot race past a newly moved boundary.
+                val checkedPage = if (sourceName == "YANDEX_MUSIC_ARCHIVE") {
+                    YandexMusicArchiveImporter.revalidateForCurrentApiBoundary(
+                        page,
+                        database.listeningEventDao().getEarliestYandexApiDate()
+                    )
+                } else {
+                    page
+                }
+                val entities = checkedPage.tracks.mapNotNull { track ->
+                    val key = track.eventId ?: fallbackKey(track)
+                    if (key.isBlank()) return@mapNotNull null
+                    ListeningEventEntity(
+                        id = key,
+                        trackId = track.trackId,
+                        trackTitle = track.title,
+                        artist = track.artists.joinToString(", "),
+                        album = track.albumTitle,
+                        genre = track.genre,
+                        occurredAtEpochMs = track.exactPlayedAtEpochMs,
+                        occurredDate = track.historyDate,
+                        trackDurationMs = track.trackDurationMs,
+                        playedDurationMs = null,
+                        source = sourceName,
+                        receivedAtEpochMs = receivedAt,
+                        deduplicationKey = key,
+                        eventTimePrecision = track.timePrecision.name
+                    )
+                }
                 val ids = if (entities.isEmpty()) emptyList() else database.listeningEventDao().insertIgnore(entities)
                 val inserted = ids.count { it != -1L }
                 database.syncHistoryDao().insert(
                     SyncHistoryEntity(
                         id = syncId,
-                        source = "YANDEX_MUSIC",
+                        source = sourceName,
                         status = "SUCCESS",
                         startedAtEpochMs = startedAt,
                         finishedAtEpochMs = System.currentTimeMillis(),
                         newRecords = inserted,
                         duplicateRecords = entities.size - inserted,
-                        message = page.sourceDescription
+                        message = checkedPage.sourceDescription
                     )
                 )
-                inserted
+                checkedPage to inserted
             }
+            val received = effectivePage.tracks.size
             YandexSyncResult(
-                received = entities.size,
+                received = received,
                 inserted = insertedCount,
-                duplicates = entities.size - insertedCount,
-                sourceDescription = page.sourceDescription
+                duplicates = received - insertedCount,
+                sourceDescription = effectivePage.sourceDescription
             )
         } catch (error: Exception) {
             database.withTransaction {
                 database.syncHistoryDao().insert(
                     SyncHistoryEntity(
                         id = syncId,
-                        source = "YANDEX_MUSIC",
+                        source = sourceName,
                         status = "FAILED",
                         startedAtEpochMs = startedAt,
                         finishedAtEpochMs = System.currentTimeMillis(),

@@ -96,8 +96,10 @@ import com.mindsictrakcer.app.data.db.MoodEntryEntity
 import com.mindsictrakcer.app.data.db.MarkerEntity
 import com.mindsictrakcer.app.data.importer.CsvImportPreview
 import com.mindsictrakcer.app.data.importer.CsvColumnMapping
+import com.mindsictrakcer.app.data.importer.CsvPreviewReplacementPolicy
 import com.mindsictrakcer.app.data.importer.MindTrackerCsvImporter
 import com.mindsictrakcer.app.data.importer.MoodImportRepository
+import com.mindsictrakcer.app.data.importer.CsvFolderScanScheduler
 import com.mindsictrakcer.app.data.importer.SyncInterval
 import com.mindsictrakcer.app.data.settings.SettingsRepository
 import com.mindsictrakcer.app.data.settings.DashboardWidget
@@ -105,11 +107,13 @@ import com.mindsictrakcer.app.data.settings.DashboardWidgetConfig
 import com.mindsictrakcer.app.domain.calendar.RecordsCalendarEngine
 import com.mindsictrakcer.app.domain.calendar.InsightCalendarOverlayEngine
 import com.mindsictrakcer.app.domain.analytics.DashboardTimelineEngine
+import com.mindsictrakcer.app.domain.analytics.TimelineGapPolicy
 import com.mindsictrakcer.app.domain.analytics.ArtistMoodAnalysisEngine
 import com.mindsictrakcer.app.domain.music.MusicEraAnalysis
 import com.mindsictrakcer.app.domain.music.MusicEraEngine
 import com.mindsictrakcer.app.domain.analytics.CrossDomainAnalysis
 import com.mindsictrakcer.app.domain.analytics.CrossDomainInsightsEngine
+import com.mindsictrakcer.app.domain.analytics.describeAssociationDirection
 import com.mindsictrakcer.app.domain.analytics.DescriptiveAnalytics
 import com.mindsictrakcer.app.domain.analytics.PersonalBaselineEngine
 import com.mindsictrakcer.app.domain.analytics.PersonalBaselineInsightDetector
@@ -145,12 +149,15 @@ import com.mindsictrakcer.app.domain.experiments.ExperimentSnapshot
 import com.mindsictrakcer.app.domain.experiments.ExperimentSnapshotCodec
 import com.mindsictrakcer.app.security.TokenVault
 import com.mindsictrakcer.app.data.yandex.HttpYandexMusicDataSource
+import com.mindsictrakcer.app.data.yandex.YandexArchivePreview
+import com.mindsictrakcer.app.data.yandex.YandexMusicArchiveImporter
 import com.mindsictrakcer.app.data.yandex.YandexConnectionState
 import com.mindsictrakcer.app.data.yandex.YandexSyncRepository
 import com.mindsictrakcer.app.data.yandex.YandexSyncScheduler
 import com.mindsictrakcer.app.data.yandex.summarizeYandexSync
 import com.mindsictrakcer.app.data.notifications.CsvReminderScheduler
 import com.mindsictrakcer.app.data.importer.CsvReminderSchedule
+import com.mindsictrakcer.app.data.yandex.YandexSyncScheduleInfo
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -337,6 +344,13 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
     val syncInterval by settingsRepository.syncInterval.collectAsState(initial = SettingsRepository.DEFAULT_SYNC_INTERVAL)
     val csvReminderTimes by settingsRepository.csvReminderTimes.collectAsState(initial = SettingsRepository.DEFAULT_CSV_REMINDER_TIMES)
     var previousCsvReminderTimes by remember { mutableStateOf<String?>(null) }
+    val csvExportFolderUri by settingsRepository.csvExportFolderUri.collectAsState(initial = null)
+    val csvFolderAccessNeedsReauthorization by settingsRepository.csvFolderAccessNeedsReauthorization.collectAsState(initial = false)
+
+    LaunchedEffect(csvExportFolderUri) {
+        if (csvExportFolderUri.isNullOrBlank()) CsvFolderScanScheduler.cancel(context)
+        else CsvFolderScanScheduler.schedule(context)
+    }
     val automaticRuleChecksEnabled by settingsRepository.automaticRuleChecksEnabled.collectAsState(initial = false)
     val ruleCheckInterval by settingsRepository.ruleCheckInterval.collectAsState(initial = SettingsRepository.DEFAULT_RULE_CHECK_INTERVAL)
     val notificationQuietHoursEnabled by settingsRepository.notificationQuietHoursEnabled.collectAsState(initial = true)
@@ -424,11 +438,13 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
     val nav = rememberNavigator()
     var preview by remember { mutableStateOf<CsvImportPreview?>(null) }
     var pendingCsvUri by remember { mutableStateOf<Uri?>(null) }
+    var pendingCsvReplacementUri by remember { mutableStateOf<Uri?>(null) }
     var pendingReportCsv by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     var statusMessage by remember { mutableStateOf<String?>(null) }
     var pendingRestoreUri by remember { mutableStateOf<Uri?>(null) }
     var restorePreview by remember { mutableStateOf<com.mindsictrakcer.app.data.backup.BackupRestorePreview?>(null) }
+    var yandexArchivePreview by remember { mutableStateOf<YandexArchivePreview?>(null) }
 
     LaunchedEffect(nav.page) {
         if (nav.page !in setOf(Page.HOME, Page.MUSIC, Page.JOURNAL, Page.ANALYSIS, Page.REPORTS)) {
@@ -437,8 +453,6 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
     }
 
     fun loadCsv(uri: Uri, mapping: CsvColumnMapping? = null) {
-        pendingCsvUri = uri
-        preview = null
         scope.launch {
             busy = true
             statusMessage = null
@@ -449,6 +463,7 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
                     val name = queryDisplayName(context, uri) ?: uri.lastPathSegment?.substringAfterLast('/') ?: "mind-tracker.csv"
                     MindTrackerCsvImporter.parse(bytes, name, mapping)
                 }
+                pendingCsvUri = uri
                 preview = parsed
                 nav.open(Page.SETTINGS)
                 statusMessage = "Файл проверен. Данные ещё не сохранены."
@@ -460,8 +475,32 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
         }
     }
 
+    fun requestCsvLoad(uri: Uri) {
+        val requiresConfirmation = CsvPreviewReplacementPolicy.requiresConfirmation(
+            hasPreview = preview != null,
+            currentUri = pendingCsvUri?.toString(),
+            selectedUri = uri.toString()
+        )
+        if (requiresConfirmation) {
+            pendingCsvReplacementUri = uri
+        } else {
+            loadCsv(uri)
+        }
+    }
+
+    val csvFolderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri != null) scope.launch {
+            try {
+                context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                settingsRepository.setCsvExportFolderUri(uri.toString())
+                toast(context, "Каталог экспортов сохранён. Новые однозначно распознанные CSV будут проверяться автоматически.")
+            } catch (error: Exception) {
+                toast(context, "Не удалось сохранить доступ к каталогу: ${error.message}")
+            }
+        }
+    }
     val importPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) loadCsv(uri)
+        if (uri != null) requestCsvLoad(uri)
     }
     val backupPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/zip")
@@ -509,8 +548,29 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
         }
     }
 
+    val yandexArchivePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            yandexArchivePreview = null
+            scope.launch {
+                busy = true
+                try {
+                    val checked = withContext(Dispatchers.IO) {
+                        val bytes = readYandexArchiveJson(context, uri)
+                        val apiOldestDate = listeningDao.getEarliestYandexApiDate()
+                        YandexMusicArchiveImporter.parse(bytes, apiOldestDate)
+                    }
+                    yandexArchivePreview = checked
+                } catch (error: Exception) {
+                    toast(context, "Не удалось проверить JSON-архив Яндекса: ${error.message}")
+                } finally {
+                    busy = false
+                }
+            }
+        }
+    }
+
     LaunchedEffect(initialSharedUri, importRequestId) {
-        if (initialSharedUri != null) loadCsv(initialSharedUri)
+        if (initialSharedUri != null) requestCsvLoad(initialSharedUri)
     }
 
     AppShell(nav, notificationHistory.count { !it.read }) { page ->
@@ -548,7 +608,7 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
                             busy = true
                             try {
                                 val result = withContext(Dispatchers.IO) { YandexSyncRepository(database).sync(yandexSource) }
-                                toast(context, "История получена: ${result.received}; добавлено: ${result.inserted}; дубликатов: ${result.duplicates}.")
+                                toast(context, result.toUserMessage())
                             } catch (error: Exception) {
                                 if (error is com.mindsictrakcer.app.data.yandex.YandexApiException && error.httpStatus == 401) yandexState = YandexConnectionState.NeedsAuthorization
                                 toast(context, error.message ?: "Ошибка синхронизации.")
@@ -658,6 +718,16 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
                     latestBatch = batches.firstOrNull(),
                     latestYandexSync = latestYandexSync,
                     preview = preview,
+                    csvExportFolderUri = csvExportFolderUri,
+                    csvFolderAccessNeedsReauthorization = csvFolderAccessNeedsReauthorization,
+                    onChooseCsvFolder = { csvFolderPicker.launch(null) },
+                    onClearCsvFolder = {
+                        scope.launch {
+                            settingsRepository.setCsvExportFolderUri(null)
+                            CsvFolderScanScheduler.cancel(context)
+                            toast(context, "Автоматическое обнаружение CSV выключено.")
+                        }
+                    },
                     customRules = customRules,
                     notificationHistory = notificationHistory,
                     experiments = experiments,
@@ -704,7 +774,12 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
                             } finally { busy = false }
                         }
                     },
-                    onCancelPreview = { preview = null; pendingCsvUri = null; statusMessage = null },
+                    onCancelPreview = {
+                        preview = null
+                        pendingCsvUri = null
+                        pendingCsvReplacementUri = null
+                        statusMessage = null
+                    },
                     onApplyColumnMapping = { mapping ->
                         pendingCsvUri?.let { uri -> loadCsv(uri, mapping) }
                     },
@@ -841,7 +916,7 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
                             busy = true
                             try {
                                 val result = withContext(Dispatchers.IO) { YandexSyncRepository(database).sync(yandexSource) }
-                                toast(context, "История получена: ${result.received}; добавлено: ${result.inserted}; дубликатов: ${result.duplicates}.")
+                                toast(context, result.toUserMessage())
                             } catch (error: Exception) {
                                 if (error is com.mindsictrakcer.app.data.yandex.YandexApiException && error.httpStatus == 401) {
                                     yandexState = YandexConnectionState.NeedsAuthorization
@@ -850,12 +925,38 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
                             } finally { busy = false }
                         }
                     },
+                    onImportYandexArchive = {
+                        yandexArchivePicker.launch(arrayOf("application/json", "text/json", "application/octet-stream", "*/*"))
+                    },
                     onDisconnectYandex = {
                         tokenVault.clearYandexToken()
                         YandexSyncScheduler.cancel(context)
                         yandexSource.clearToken()
                         yandexState = YandexConnectionState.NotConfigured
                         toast(context, "Токен удалён с устройства.")
+                    }
+                )
+            }
+            val selectedCsvReplacement = pendingCsvReplacementUri
+            if (selectedCsvReplacement != null) {
+                AlertDialog(
+                    onDismissRequest = { pendingCsvReplacementUri = null },
+                    title = { Text("Заменить текущий предпросмотр?") },
+                    text = {
+                        Text(
+                            "Новый CSV будет разобран отдельно. Текущий предпросмотр и несохранённые данные останутся доступны, если чтение нового файла завершится ошибкой."
+                        )
+                    },
+                    confirmButton = {
+                        TextButton(
+                            onClick = {
+                                pendingCsvReplacementUri = null
+                                loadCsv(selectedCsvReplacement)
+                            }
+                        ) { Text("Заменить") }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { pendingCsvReplacementUri = null }) { Text("Оставить текущий") }
                     }
                 )
             }
@@ -907,6 +1008,54 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
                     }
                 )
             }
+            val checkedYandexArchive = yandexArchivePreview
+            if (checkedYandexArchive != null) {
+                AlertDialog(
+                    onDismissRequest = { yandexArchivePreview = null },
+                    title = { Text("Проверка архива Яндекс ID") },
+                    text = {
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text("Диапазон UTC: ${checkedYandexArchive.archiveFirstDate ?: "не определён"} — ${checkedYandexArchive.archiveLastDate ?: "не определён"}.")
+                            Text("Строк: ${checkedYandexArchive.totalRows}; распознано: ${checkedYandexArchive.recognizedRows}.")
+                            Text("Можно импортировать: ${checkedYandexArchive.importableTracks.size}.")
+                            Text("Исключено из-за пересечения с API: ${checkedYandexArchive.excludedOverlapRows}; точные дубли архива: ${checkedYandexArchive.duplicateRows}.")
+                            Text("Некорректных строк: ${checkedYandexArchive.malformedRows}; неподдерживаемых типов: ${checkedYandexArchive.unsupportedRows}.")
+                            Text("Самая ранняя дата API: ${checkedYandexArchive.apiOldestDate ?: "не найдена"}.")
+                            Text("Импортировать можно только раньше: ${checkedYandexArchive.safeImportBeforeDate ?: "граница не определена"}.")
+                            if (checkedYandexArchive.blockedWithoutApiBoundaryRows > 0) {
+                                Text("Импорт заблокирован: сначала нужна сохранённая API-история с корректной датой.")
+                            }
+                            Text("Выгрузка не содержит имени исполнителя в распознанном формате; оно останется пустым. Полнота архива не подтверждена.")
+                            Text("Существующая история и контракт API-дедупликации не меняются. Один день дополнительно исключён как буфер часовых поясов.")
+                        }
+                    },
+                    confirmButton = {
+                        TextButton(
+                            onClick = {
+                                val selected = yandexArchivePreview
+                                yandexArchivePreview = null
+                                if (selected != null && selected.canImport) scope.launch {
+                                    busy = true
+                                    try {
+                                        val result = withContext(Dispatchers.IO) {
+                                            YandexSyncRepository(database).importArchive(selected.page)
+                                        }
+                                        toast(context, result.toUserMessage())
+                                    } catch (error: Exception) {
+                                        toast(context, "Ошибка импорта архива Яндекса: ${error.message}")
+                                    } finally {
+                                        busy = false
+                                    }
+                                }
+                            },
+                            enabled = checkedYandexArchive.canImport && !busy
+                        ) { Text("Импортировать ${checkedYandexArchive.importableTracks.size}") }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { yandexArchivePreview = null }) { Text("Отмена") }
+                    }
+                )
+            }
             if (busy) {
                 Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.18f)), contentAlignment = Alignment.Center) {
                     Surface(shape = RoundedCornerShape(20.dp), shadowElevation = 6.dp, color = MaterialTheme.colorScheme.surface) {
@@ -918,6 +1067,28 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
                 }
             }
         }
+    }
+}
+
+private const val MAX_YANDEX_ARCHIVE_JSON_BYTES = 64 * 1024 * 1024
+
+private fun readYandexArchiveJson(context: Context, uri: Uri): ByteArray {
+    val input = context.contentResolver.openInputStream(uri)
+        ?: error("Не удалось открыть выбранный JSON-файл.")
+    return input.use { stream ->
+        val output = java.io.ByteArrayOutputStream()
+        val buffer = ByteArray(8 * 1024)
+        var total = 0
+        while (true) {
+            val read = stream.read(buffer)
+            if (read < 0) break
+            total += read
+            require(total <= MAX_YANDEX_ARCHIVE_JSON_BYTES) {
+                "JSON-файл превышает лимит 64 МБ."
+            }
+            output.write(buffer, 0, read)
+        }
+        output.toByteArray()
     }
 }
 
@@ -1173,30 +1344,39 @@ private fun DashboardMetricTimeline(
     label: String,
     dailyValues: List<Pair<LocalDate, Double?>>
 ) {
-    val points = dailyValues.mapIndexedNotNull { index, (date, value) ->
-        value?.takeIf(Double::isFinite)?.let { Triple(index, date, it) }
+    val startDate = dailyValues.minOfOrNull { it.first }
+    val endDate = dailyValues.maxOfOrNull { it.first }
+    val segments = if (startDate != null && endDate != null) {
+        com.mindsictrakcer.app.domain.analytics.TimelineChartGeometry.dateSegments(
+            dailyValues, startDate, endDate
+        )
+    } else {
+        emptyList()
     }
-    Text("$label · ${points.size}/${dailyValues.size} дней", fontSize = 12.sp, fontWeight = FontWeight.Medium)
-    if (points.isEmpty()) {
+    val pointCount = segments.sumOf { it.size }
+    Text("$label · $pointCount/${dailyValues.size} дней", fontSize = 12.sp, fontWeight = FontWeight.Medium)
+    if (pointCount == 0) {
         Text("Нет значений за выбранный период.", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         return
     }
     val lineColor = MaterialTheme.colorScheme.primary
     Canvas(Modifier.fillMaxWidth().height(38.dp)) {
-        val minimum = points.minOf { it.third }
-        val maximum = points.maxOf { it.third }
-        val valueSpan = (maximum - minimum).takeIf { it > 0.0 } ?: 1.0
-        val indexSpan = (dailyValues.size - 1).coerceAtLeast(1).toFloat()
-        fun x(index: Int) = size.width * index / indexSpan
-        fun y(value: Double) = size.height - 4.dp.toPx() -
-            (((value - minimum) / valueSpan).toFloat() * (size.height - 8.dp.toPx()))
-        points.forEachIndexed { pointIndex, point ->
-            val current = Offset(x(point.first), y(point.third))
-            val previous = points.getOrNull(pointIndex - 1)
-            if (previous != null && previous.first + 1 == point.first) {
-                drawLine(lineColor, Offset(x(previous.first), y(previous.third)), current, strokeWidth = 2.dp.toPx())
+        val verticalInset = 4.dp.toPx()
+        val drawableHeight = (size.height - verticalInset * 2).coerceAtLeast(0f)
+        fun position(point: com.mindsictrakcer.app.domain.analytics.TimelineChartPoint) =
+            Offset(point.xFraction * size.width, verticalInset + point.yFraction * drawableHeight)
+        segments.forEach { segment ->
+            if (segment.size >= 2) {
+                val path = Path()
+                segment.forEachIndexed { index, point ->
+                    val offset = position(point)
+                    if (index == 0) path.moveTo(offset.x, offset.y) else path.lineTo(offset.x, offset.y)
+                }
+                drawPath(path, lineColor, style = Stroke(width = 2.dp.toPx()))
             }
-            drawCircle(lineColor, radius = 2.5.dp.toPx(), center = current)
+            segment.forEach { point ->
+                drawCircle(lineColor, radius = 2.5.dp.toPx(), center = position(point))
+            }
         }
     }
 }
@@ -1899,16 +2079,21 @@ private fun CrossDomainInsightsCard(analysis: CrossDomainAnalysis) {
     Card(shape = RoundedCornerShape(18.dp)) {
         Column(
             Modifier.fillMaxWidth().padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Text("Междоменный анализ по задержке", fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+            Text("Как музыка соотносится с оценками", fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
             Text(
-                "Окно: ${analysis.periodStart} — ${analysis.periodEnd}. Сравнивается число музыкальных событий с дневными оценками в тот же день и через 1–3 дня. Положительная задержка означает, что дата музыки предшествует дате оценки.",
+                "${analysis.datedMusicEventCount} музыкальных событий · ${analysis.datedMusicDays} датированных дней",
+                fontWeight = FontWeight.Medium,
+                fontSize = 12.sp
+            )
+            Text(
+                "Сравниваются дневное число событий и средние оценки за календарный день. Задержка 0 — тот же день; 1 — следующий день и далее. Положительная задержка означает, что музыка предшествует оценке на указанное число полных дней.",
                 fontSize = 11.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Text(
-                "В расчёт входят только даты с явно указанными музыкальными событиями и доступной оценкой. Даты без событий не считаются нулевой активностью; полнота истории источника неизвестна.",
+                "В анализ входят только дни с явно датированными музыкальными событиями. Отсутствие записи не считается нулевой активностью: полнота истории неизвестна.",
                 fontSize = 11.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -1917,35 +2102,57 @@ private fun CrossDomainInsightsCard(analysis: CrossDomainAnalysis) {
             } else {
                 metricOrder.forEach { metric ->
                     HorizontalDivider()
-                    Text(metric, fontWeight = FontWeight.Medium, fontSize = 13.sp)
+                    Text(metric, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                     analysis.associations.filter { it.metric == metric }.forEach { association ->
-                        val evidence = when (association.evidenceLevel) {
-                            com.mindsictrakcer.app.domain.analytics.EvidenceLevel.INSUFFICIENT -> "Блин, маловато: n=${association.sampleSize}. Нужно хотя бы 8 совпавших дней. Пока не будем строить теории по двум случайным совпадениям 😅"
-                            com.mindsictrakcer.app.domain.analytics.EvidenceLevel.PRELIMINARY -> "предварительный уровень"
-                            com.mindsictrakcer.app.domain.analytics.EvidenceLevel.EXPLORATORY -> "исследовательский уровень"
-                            com.mindsictrakcer.app.domain.analytics.EvidenceLevel.STABILITY_REVIEW -> "допускает отдельную проверку устойчивости"
+                        val lagLabel = when (association.lagDays) {
+                            0 -> "в тот же день"
+                            1 -> "на следующий день"
+                            else -> "через ${association.lagDays} дня"
                         }
-                        Text(
-                            "Музыка → оценка через ${association.lagDays} дн.: n=${association.sampleSize} · r=${association.pearson?.let(::formatNumber) ?: "—"} · ρ=${association.spearman?.let(::formatNumber) ?: "—"}",
-                            fontSize = 12.sp
-                        )
-                        Text(
-                            evidence,
-                            fontSize = 10.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                        val evidence = when {
+                            association.pearson == null || association.spearman == null ->
+                                if (association.sampleSize < 2) {
+                                    "Коэффициенты не рассчитываются: нужно не менее 2 совпавших дней (n=${association.sampleSize})."
+                                } else {
+                                    "Коэффициенты не рассчитываются: один из показателей не имеет вариации."
+                                }
+                            association.evidenceLevel == com.mindsictrakcer.app.domain.analytics.EvidenceLevel.INSUFFICIENT ->
+                                "Недостаточно наблюдений для обычной интерпретации (n=${association.sampleSize}; требуется не менее 8 совпавших дней). Коэффициенты предварительные и нестабильные."
+                            association.evidenceLevel == com.mindsictrakcer.app.domain.analytics.EvidenceLevel.PRELIMINARY -> "Предварительное наблюдение"
+                            association.evidenceLevel == com.mindsictrakcer.app.domain.analytics.EvidenceLevel.EXPLORATORY -> "Исследовательское наблюдение"
+                            else -> "Выборка допускает отдельную проверку устойчивости"
+                        }
+                        Column(
+                            Modifier.fillMaxWidth().padding(vertical = 3.dp),
+                            verticalArrangement = Arrangement.spacedBy(3.dp)
+                        ) {
+                            Text("Музыка → оценка $lagLabel", fontWeight = FontWeight.Medium, fontSize = 12.sp)
+                            Text(
+                                describeAssociationDirection(association.pearson, "Число музыкальных событий"),
+                                fontSize = 12.sp
+                            )
+                            Text(
+                                "${association.sampleSize} совпавших дней · ${association.datedMusicDays} дней с музыкой · ${association.moodObservedDays} дней с оценкой",
+                                fontSize = 10.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Text(
+                                "Pearson r = ${association.pearson?.let(::formatNumber) ?: "—"} · Spearman ρ = ${association.spearman?.let(::formatNumber) ?: "—"}",
+                                fontSize = 11.sp
+                            )
+                            Text(evidence, fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
                     }
                 }
             }
             Text(
-                "Это описательные корреляции, а не прогноз, статистическая значимость или доказательство влияния музыки на состояние. Коэффициенты показываются от 8 совпавших дней; при меньшей выборке приложение не притворяется статистическим оракулом 😅 Анализ ограничен датами с импортированными музыкальными событиями.",
+                "Это описательные ассоциации, не прогноз и не доказательство влияния музыки на состояние. Коэффициенты не являются p-value или оценкой статистической значимости; при малой выборке они нестабильны.",
                 fontSize = 10.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }
 }
-
 
 @Composable
 private fun MarkerPeriodComparisonCard(
@@ -3990,49 +4197,61 @@ private fun MarkerOverlayTimelineChart(
 ) {
     val lineColor = MaterialTheme.colorScheme.primary
     val markerColor = MaterialTheme.colorScheme.tertiary
-    val points = timeline.dailyValues.entries.sortedBy { it.key }
+    val segments = com.mindsictrakcer.app.domain.analytics.TimelineChartGeometry.dateSegments(
+        timeline.dailyValues.entries.map { it.key to it.value },
+        timeline.startDate,
+        timeline.endDate
+    )
+    val markerPositions = com.mindsictrakcer.app.domain.analytics.TimelineChartGeometry.markerXFractions(
+        timeline.markerDates, timeline.startDate, timeline.endDate
+    )
     Canvas(Modifier.fillMaxWidth().height(64.dp)) {
-        if (points.isEmpty()) return@Canvas
-        val minimum = points.minOf { it.value }
-        val maximum = points.maxOf { it.value }
-        val valueSpan = (maximum - minimum).takeIf { it > 0.0 } ?: 1.0
-        val daySpan = java.time.temporal.ChronoUnit.DAYS.between(timeline.startDate, timeline.endDate).coerceAtLeast(1L)
-        fun x(date: LocalDate): Float =
-            size.width * java.time.temporal.ChronoUnit.DAYS.between(timeline.startDate, date).toFloat() / daySpan.toFloat()
-        fun y(value: Double): Float =
-            size.height - 6.dp.toPx() - (((value - minimum) / valueSpan).toFloat() * (size.height - 12.dp.toPx()))
-
-        timeline.markerDates.forEach { date ->
-            val markerX = x(date)
+        val verticalInset = 6.dp.toPx()
+        val drawableHeight = (size.height - verticalInset * 2).coerceAtLeast(0f)
+        fun position(point: com.mindsictrakcer.app.domain.analytics.TimelineChartPoint) =
+            Offset(point.xFraction * size.width, verticalInset + point.yFraction * drawableHeight)
+        markerPositions.forEach { fraction ->
+            val markerX = fraction * size.width
             drawLine(markerColor, Offset(markerX, 0f), Offset(markerX, size.height), strokeWidth = 1.dp.toPx())
         }
-        points.forEachIndexed { index, point ->
-            val current = Offset(x(point.key), y(point.value))
-            val previous = points.getOrNull(index - 1)
-            if (previous != null && previous.key.plusDays(1) == point.key) {
-                drawLine(lineColor, Offset(x(previous.key), y(previous.value)), current, strokeWidth = 2.dp.toPx())
+        segments.forEach { segment ->
+            if (segment.size >= 2) {
+                val path = Path()
+                segment.forEachIndexed { index, point ->
+                    val offset = position(point)
+                    if (index == 0) path.moveTo(offset.x, offset.y) else path.lineTo(offset.x, offset.y)
+                }
+                drawPath(path, lineColor, style = Stroke(width = 2.dp.toPx()))
             }
-            drawCircle(lineColor, radius = 2.5.dp.toPx(), center = current)
+            segment.forEach { point ->
+                drawCircle(lineColor, radius = 2.5.dp.toPx(), center = position(point))
+            }
         }
     }
 }
 
 @Composable
 private fun Sparkline(values: List<Double?>) {
-    val points = values.mapIndexedNotNull { index, value -> value?.let { index to it } }
+    val segments = com.mindsictrakcer.app.domain.analytics.TimelineChartGeometry.indexSegments(values)
     val lineColor = MaterialTheme.colorScheme.primary
     Canvas(Modifier.fillMaxWidth().height(48.dp)) {
-        if (points.size < 2) return@Canvas
-        val min = points.minOf { it.second }
-        val max = points.maxOf { it.second }
-        val span = (max - min).takeIf { it > 0.0 } ?: 1.0
-        val path = Path()
-        points.forEachIndexed { index, point ->
-            val x = if (values.size <= 1) 0f else size.width * point.first / (values.size - 1).toFloat()
-            val y = size.height - (((point.second - min) / span).toFloat() * (size.height - 8.dp.toPx())) - 4.dp.toPx()
-            if (index == 0) path.moveTo(x, y) else path.lineTo(x, y)
+        val verticalInset = 4.dp.toPx()
+        val drawableHeight = (size.height - verticalInset * 2).coerceAtLeast(0f)
+        fun position(point: com.mindsictrakcer.app.domain.analytics.TimelineChartPoint) =
+            Offset(point.xFraction * size.width, verticalInset + point.yFraction * drawableHeight)
+        segments.forEach { segment ->
+            if (segment.size >= 2) {
+                val path = Path()
+                segment.forEachIndexed { index, point ->
+                    val offset = position(point)
+                    if (index == 0) path.moveTo(offset.x, offset.y) else path.lineTo(offset.x, offset.y)
+                }
+                drawPath(path, lineColor, style = Stroke(width = 2.dp.toPx()))
+            }
+            segment.forEach { point ->
+                drawCircle(lineColor, radius = 2.5.dp.toPx(), center = position(point))
+            }
         }
-        drawPath(path, lineColor, style = Stroke(width = 2.dp.toPx()))
     }
 }
 
@@ -4167,12 +4386,12 @@ private fun buildDiagnosticReport(
             generatedAt = java.time.Instant.now().toString(),
             appVersion = version,
             device = "${Build.MANUFACTURER} ${Build.MODEL}",
+            androidVersion = Build.VERSION.RELEASE,
             androidApi = Build.VERSION.SDK_INT,
             moodEntryCount = moodEntryCount,
             musicEventCount = musicEventCount,
             latestSyncStatus = latestSync?.status,
             latestSyncSource = latestSync?.source,
-            latestSyncMessage = latestSync?.message,
             latestImportStatus = latestImport?.status,
             latestImportInserted = latestImport?.insertedRows,
             latestImportDuplicates = latestImport?.duplicateRows,
@@ -4200,6 +4419,10 @@ internal fun ToolScreen(
     latestBatch: com.mindsictrakcer.app.data.db.ImportBatchEntity?,
     latestYandexSync: com.mindsictrakcer.app.data.db.SyncHistoryEntity?,
     preview: CsvImportPreview?,
+    csvExportFolderUri: String?,
+    csvFolderAccessNeedsReauthorization: Boolean,
+    onChooseCsvFolder: () -> Unit,
+    onClearCsvFolder: () -> Unit,
     customRules: List<CustomRuleEntity>,
     notificationHistory: List<NotificationHistoryEntity>,
     experiments: List<ExperimentEntity>,
@@ -4238,6 +4461,7 @@ internal fun ToolScreen(
     onRetryYandexValidation: () -> Unit,
     onConnectYandex: (String) -> Unit,
     onSyncYandex: () -> Unit,
+    onImportYandexArchive: () -> Unit,
     onDisconnectYandex: () -> Unit
 ) {
     var tokenInput by remember { mutableStateOf("") }
@@ -4268,6 +4492,8 @@ internal fun ToolScreen(
             }
         }
     }
+    val yandexScheduleFlow = remember(context) { YandexSyncScheduler.observeSchedule(context) }
+    val yandexScheduleInfo by yandexScheduleFlow.collectAsState(initial = YandexSyncScheduleInfo.EMPTY)
     var confirmDisconnect by remember { mutableStateOf(false) }
     if (confirmDisconnect) Confirm("Отключить Яндекс Музыку?",
         "Токен будет удалён с устройства. Сохранённая история останется доступной.",
@@ -4336,6 +4562,7 @@ internal fun ToolScreen(
                     intervalError?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 14.sp) }
                     Button(onClick = { runCatching { SyncInterval.parse(intervalInput) }.onSuccess { onSaveSyncInterval(intervalInput.trim()) }.onFailure { intervalError = it.message ?: "Некорректный интервал." } }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text("Сохранить интервал") }
                     Text("Сейчас: $syncInterval", fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    YandexSyncScheduleStatus(yandexScheduleInfo)
                 }
             }
         }
@@ -4417,6 +4644,27 @@ internal fun ToolScreen(
                     Text("Mind Tracker", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                     Text("Выберите CSV из Mind Tracker. Сохраняются только настроение, энергия и стресс. Перед импортом можно проверить колонки.", fontSize = 14.sp)
                     Button(onClick = onChooseCsv, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text("Выбрать CSV") }
+                    HorizontalDivider()
+                    Text("Автоматическое обнаружение экспортов", fontWeight = FontWeight.SemiBold)
+                    Text(
+                        when {
+                            csvExportFolderUri.isNullOrBlank() -> "Каталог не выбран. Можно предоставить постоянный доступ к папке с экспортами Mind Tracker."
+                            csvFolderAccessNeedsReauthorization -> "Доступ к выбранному каталогу отозван или недоступен. Выберите папку повторно; уже импортированные файлы не будут загружены повторно."
+                            else -> "Каталог выбран. Приложение ежедневно проверяет CSV и автоматически импортирует только файлы с однозначным сопоставлением колонок."
+                        },
+                        fontSize = 13.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Button(onClick = onChooseCsvFolder, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
+                        Text(when {
+                            csvExportFolderUri.isNullOrBlank() -> "Выбрать папку экспортов"
+                            csvFolderAccessNeedsReauthorization -> "Повторно предоставить доступ"
+                            else -> "Изменить папку экспортов"
+                        })
+                    }
+                    if (!csvExportFolderUri.isNullOrBlank()) OutlinedButton(
+                        onClick = onClearCsvFolder, enabled = !busy, modifier = Modifier.fillMaxWidth()
+                    ) { Text("Отключить автоматическое обнаружение") }
                     if (entryCount > 0) Text("В базе: $entryCount записей", fontSize = 14.sp, color = MaterialTheme.colorScheme.primary)
                 }
             }
@@ -4609,6 +4857,14 @@ internal fun ToolScreen(
                         }
                     }
                     if (replaceToken) TextButton(onClick = { tokenInput = ""; replaceToken = false }) { Text("Отмена") }
+                    OutlinedButton(
+                        onClick = {
+                            onImportYandexArchive()
+                        },
+                        enabled = !busy,
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("Проверить JSON из архива данных Яндекса") }
+                    Hint("Импортируются только события раньше дня, предшествующего самой ранней сохранённой API-дате. Этот день-буфер и все более поздние даты исключаются из-за возможной разницы часовых поясов. Нужна распакованная JSON-выгрузка.")
                     if (hasSavedYandexToken || yandexState is YandexConnectionState.Ready) TextButton(
                         onClick = { confirmDisconnect = true }, enabled = !busy
                     ) { Text("Отключить и удалить токен", color = MaterialTheme.colorScheme.error) }
@@ -4644,12 +4900,14 @@ internal fun ToolScreen(
         Page.DIAGNOSTIC -> Feed {
             item { Panel {
                 Subhead("Что произошло?")
-                Hint("Не вставляйте токен и личные записи. Перед копированием, сохранением и отправкой секреты и контактные данные маскируются.")
+                Hint("Не вставляйте токены, личные записи, названия треков, исполнителей или содержимое CSV. Секреты и контактные данные маскируются.")
                 OutlinedTextField(errorDescription, { errorDescription = it }, Modifier.fillMaxWidth(),
                     minLines = 4, label = { Text("Описание проблемы") })
             } }
             item {
-                val report = diagnostic(errorDescription)
+                val report = runCatching { diagnostic(errorDescription) }.getOrElse {
+                    "Не удалось сформировать технический отчёт. Попробуйте повторить действие."
+                }
                 Panel {
                     Subhead("Предпросмотр отчёта")
                     Hint(report)
@@ -4665,7 +4923,7 @@ internal fun ToolScreen(
                     OutlinedButton(
                         onClick = {
                             pendingDiagnosticReport = report
-                            diagnosticFileLauncher.launch("mindsic-diagnostic-${LocalDate.now()}.txt")
+                            diagnosticFileLauncher.launch("mindsic-diagnostic-${java.time.LocalDate.now()}.txt")
                         },
                         enabled = !busy,
                         modifier = Modifier.fillMaxWidth()
@@ -4768,4 +5026,21 @@ private fun AnalyticsDetailScreen(
         }
         else -> Unit
     }
+}
+
+
+@Composable
+private fun YandexSyncScheduleStatus(info: YandexSyncScheduleInfo) {
+    val message = when {
+        info.isRunning -> "Фоновая синхронизация сейчас выполняется."
+        info.nextEligibleAtEpochMs != null -> {
+            val next = java.time.Instant.ofEpochMilli(info.nextEligibleAtEpochMs)
+                .atZone(java.time.ZoneId.systemDefault())
+                .format(DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm", Locale.forLanguageTag("ru")))
+            "Следующее допустимое время по WorkManager: $next. Фактический запуск может быть позже."
+        }
+        info.isScheduled -> "Задача запланирована; ближайшее допустимое время пока не рассчитано."
+        else -> "Фоновая синхронизация не запланирована."
+    }
+    Text(message, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }

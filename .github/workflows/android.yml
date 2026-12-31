@@ -154,6 +154,7 @@ jobs:
           name: MindsicTrakcer-build-diagnostics
           path: |
             build/ci-audit/
+            app/schemas/
             app/build/reports/androidTests/connected/
             app/build/outputs/androidTest-results/connected/
             app/build/reports/tests/

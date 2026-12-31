@@ -1,0 +1,81 @@
+{
+  "timestamp": "2026-12-31T05:48:00Z",
+  "branch": "feature/yandex-music-history",
+  "branch_head_before_report": "61bb6dec0f0a292ef62dc60f645cd61857266bf9",
+  "application_source_sha": "64e0b23f41a2252f024af9c8bde4e5eb1b60b57c",
+  "stop_class": "REAL_BLOCKER",
+  "legitimate": true,
+  "last_action": "Implemented normalized chart geometry and five regression tests; verified push Run #1174 on exact application source SHA 64e0b23, including all unit/instrumentation steps, Debug APK assembly/upload and beta publication; inspected and hashed the APK; updated implementation/build/failure documentation and continuity state.",
+  "next_step_available": "Wait for PR Run #1175 attempt 2 to reach a terminal result, then perform screenshot-based visual inspection of chart rendering at representative phone and wider-screen sizes. The current Android workflow does not emit chart screenshots; changing CI workflow policy to add screenshots requires explicit authorization. PR #2 remains Open + Draft and must not be merged or closed without separate authorization.",
+  "ci": {
+    "status": "push_success_pr_retry_in_progress",
+    "runs": [
+      {
+        "run_number": 1174,
+        "run_id": 52908779450,
+        "event": "push",
+        "attempt": 1,
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "64e0b23f41a2252f024af9c8bde4e5eb1b60b57c",
+        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52908779450",
+        "checks": {
+          "aar_metadata": "success",
+          "androidx_compose_audit": "success",
+          "jvm_unit_tests": "success (194; 0 failures; 0 ignored)",
+          "api36_instrumentation": "success (17; 0 failures; 0 errors; 0 skipped)",
+          "api28_instrumentation": "success",
+          "api26_instrumentation": "success",
+          "debug_apk_assembly": "success",
+          "apk_upload": "success",
+          "beta_publication": "success"
+        }
+      },
+      {
+        "run_number": 1175,
+        "run_id": 52908784028,
+        "event": "pull_request",
+        "attempt": 1,
+        "status": "completed",
+        "conclusion": "failure",
+        "head_sha": "64e0b23f41a2252f024af9c8bde4e5eb1b60b57c",
+        "failed_step": "Run backup/restore instrumentation tests (API 28 legacy WAL snapshot)",
+        "reason": "Emulator console failed to start; 0 tests started; ddmlib failed to install app-debug.apk (Failed to install split APK(s), Failed to install-write all apks). Diagnostics artifact 18307356428 confirms device-install failure before test execution.",
+        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52908784028"
+      },
+      {
+        "run_number": 1175,
+        "run_id": 52908784028,
+        "event": "pull_request",
+        "attempt": 2,
+        "status": "in_progress",
+        "conclusion": null,
+        "head_sha": "64e0b23f41a2252f024af9c8bde4e5eb1b60b57c",
+        "retry": "Only failed build job rerun after the API 28 emulator installation failure."
+      },
+      {
+        "run_number": 1177,
+        "run_id": 52910455076,
+        "event": "pull_request",
+        "attempt": 1,
+        "status": "completed",
+        "conclusion": "cancelled",
+        "head_sha": "61bb6dec0f0a292ef62dc60f645cd61857266bf9",
+        "reason": "Superseded/cancelled by the PR rerun concurrency group; no source/test conclusion."
+      }
+    ]
+  },
+  "notes": [
+    "Working branch source SHA 64e0b23f41a2252f024af9c8bde4e5eb1b60b57c; documentation-only commits 534de07ee4e0233a8b920041cf02587fd801de1e, 6fd469ae86aa596963984a5f974af822c53d17a9, 277d232b449b6e5409ed9e10639f40efc3db09ac and 61bb6dec0f0a292ef62dc60f645cd61857266bf9 are on top.",
+    "Production chart changes: TimelineChartGeometry supplies finite normalized [0,1] coordinates, centers flat and single-point series, sorts date input, preserves calendar gaps, and clips markers. Sparkline, MarkerOverlayTimelineChart and DashboardMetricTimeline use the shared geometry. Five JVM tests cover constant/single-point centering, null/non-finite gaps, sparse/unsorted dates, one-day ranges and marker bounds.",
+    "No Room schema, DAO, persistence, import/export, backup/restore, navigation or external API contract changed.",
+    "Push Run #1174 on source SHA 64e0b23 passed 194 JVM tests, 17 API36 instrumentation tests, API28 and API26 instrumentation steps, Debug APK assembly/upload and beta publication.",
+    "PR Run #1175 attempt 1 failed before API28 test execution: emulator console startup failed and ddmlib could not install app-debug.apk; the report says 0 tests started. The same exact source SHA passed API28 in push Run #1174, so this is classified as a PR-run emulator/environment failure rather than a chart-code failure. Attempt 2 is running.",
+    "Debug artifact ID 18307009044, ZIP size 20415638 bytes, archive SHA-256 ecf479827a22ebf33ab3f6802b9ccf01a76509b11450ce58bacb380d3e78ba01. Extracted app-debug.apk is 21212660 bytes, Android package archive, SHA-256 4436b3dcc9c2e3f5f6fdb393214c2ece835ca91710b20814ff4d955878319f5f.",
+    "Beta prerelease beta-64e0b23f41a2 published successfully: https://github.com/CyberPososaka1988/MindsicTrakcer/releases/tag/beta-64e0b23f41a2. APK: https://github.com/CyberPososaka1988/MindsicTrakcer/releases/download/beta-64e0b23f41a2/app-debug.apk. This is Debug, not production-signed Release.",
+    "Visual screenshot acceptance remains unverified: current workflow diagnostics contains test HTML/XML and logs but no chart screenshots; no physical-device chart review was performed. Keep P1 open until representative-size screenshots are inspected.",
+    "Default branch main HEAD 4622b4e8638f9843a8c66850ebfcf9841d8b7776. Working branch feature/yandex-music-history HEAD before this report 61bb6dec0f0a292ef62dc60f645cd61857266bf9; it is 154 commits ahead and 48 behind main, merge base 0c80228dab699d64f0b549c7adf37e6f92f1de31. Preserve the branch; do not merge/rebase.",
+    "UI branch feature/full-ui-ux-redesign HEAD 83b7426b8627255dfc392cc9326ce4eb7a367dd6 is an ancestor of main; main is 197 commits ahead and 0 behind. PR #10 is closed unmerged, but the branch history is already in main. No redundant merge is needed.",
+    "PR #2 is Open + Draft; current head 61bb6dec0f0a292ef62dc60f645cd61857266bf9, base fix/androidx-api36-aar-metadata. No merge or close was performed; main was not modified."
+  ]
+}

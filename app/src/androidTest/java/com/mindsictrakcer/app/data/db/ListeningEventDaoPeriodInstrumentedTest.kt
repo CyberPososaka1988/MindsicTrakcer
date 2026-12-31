@@ -74,6 +74,31 @@ class ListeningEventDaoPeriodInstrumentedTest {
         }
     }
 
+    @Test
+    fun pagedEventsUseIdAsStableTieBreakerWhenDateAndReceiveTimeMatch() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val database = Room.inMemoryDatabaseBuilder(
+            context,
+            MindsicDatabase::class.java
+        ).allowMainThreadQueries().build()
+
+        try {
+            val dao = database.listeningEventDao()
+            dao.insertIgnore(
+                listOf(
+                    event("event-a", "2026-12-27", "Track A", "Artist"),
+                    event("event-b", "2026-12-27", "Track B", "Artist")
+                )
+            )
+
+            val page = dao.observePage(limit = 10, offset = 0).first()
+
+            assertEquals(listOf("event-b", "event-a"), page.map { it.id })
+        } finally {
+            database.close()
+        }
+    }
+
     private fun event(
         id: String,
         date: String?,

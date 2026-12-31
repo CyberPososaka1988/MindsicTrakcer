@@ -29,6 +29,8 @@ class CrossDomainInsightsEngineTest {
         val moodSameDay = result.associations.single { it.metric == "Настроение" && it.lagDays == 0 }
         val moodNextDay = result.associations.single { it.metric == "Настроение" && it.lagDays == 1 }
 
+        assertEquals(55, result.datedMusicEventCount)
+        assertEquals(10, result.datedMusicDays)
         assertEquals(10, moodSameDay.sampleSize)
         assertEquals(10, moodNextDay.sampleSize)
         assertEquals(1.0, moodSameDay.pearson!!, 1e-9)
@@ -58,6 +60,7 @@ class CrossDomainInsightsEngineTest {
             }
         )
 
+        assertEquals(36, result.datedMusicEventCount)
         assertEquals(8, result.datedMusicDays)
         assertEquals(8, association.sampleSize)
         assertEquals(8, association.moodObservedDays)
@@ -65,8 +68,33 @@ class CrossDomainInsightsEngineTest {
     }
 
     @Test
-    fun suppressesCoefficientsWhenFewerThanEightMatchedDatesExist() {
-        val events = (0L..6L).map { day -> event("event-$day", start.plusDays(day).toString()) }
+    fun showsPreliminaryCoefficientsAtTwoMatchedDates() {
+        val events = listOf(
+            event("day-1-event", start.toString()),
+            event("day-2-event-1", start.plusDays(1).toString()),
+            event("day-2-event-2", start.plusDays(1).toString())
+        )
+        val moods = listOf(
+            mood("mood-1", start, 1.0),
+            mood("mood-2", start.plusDays(1), 2.0)
+        )
+
+        val association = CrossDomainInsightsEngine.analyze(moods, events, start, end, listOf(0))
+            .associations.single { it.metric == "Настроение" }
+
+        assertEquals(2, association.sampleSize)
+        assertEquals(EvidenceLevel.INSUFFICIENT, association.evidenceLevel)
+        assertEquals(1.0, association.pearson!!, 1e-9)
+        assertEquals(1.0, association.spearman!!, 1e-9)
+    }
+
+    @Test
+    fun showsPreliminaryCoefficientsButKeepsInsufficientEvidenceBelowEightMatchedDates() {
+        val events = buildList {
+            for (day in 0L..6L) repeat((day + 1).toInt()) { occurrence ->
+                add(event("event-$day-$occurrence", start.plusDays(day).toString()))
+            }
+        }
         val moods = (0L..6L).map { day -> mood("mood-$day", start.plusDays(day), day.toDouble()) }
 
         val association = CrossDomainInsightsEngine.analyze(moods, events, start, end, listOf(0))
@@ -74,8 +102,8 @@ class CrossDomainInsightsEngineTest {
 
         assertEquals(7, association.sampleSize)
         assertEquals(EvidenceLevel.INSUFFICIENT, association.evidenceLevel)
-        assertNull(association.pearson)
-        assertNull(association.spearman)
+        assertEquals(1.0, association.pearson!!, 1e-9)
+        assertEquals(1.0, association.spearman!!, 1e-9)
     }
 
     @Test

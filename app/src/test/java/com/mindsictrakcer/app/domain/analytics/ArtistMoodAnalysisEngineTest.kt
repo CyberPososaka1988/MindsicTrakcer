@@ -15,9 +15,26 @@ class ArtistMoodAnalysisEngineTest {
         assertEquals(3, artist.activeDays)
         assertEquals(3, artist.eventCount)
         assertEquals(8, artist.matchedMoodDays)
+        assertEquals(3, artist.mood.daysWhenRecorded)
+        assertEquals(5, artist.mood.daysWhenNotRecorded)
         assertEquals(2.0, artist.mood.averageWhenRecorded!!, 0.0)
         assertEquals(6.0, artist.mood.averageWhenNotRecorded!!, 0.0)
         assertNotNull(artist.mood.association.pearson)
+    }
+
+    @Test fun showsPreliminaryAssociationAtTwoMatchedMoodDays() {
+        val moods = listOf(
+            mood("m1", "2026-12-01", 1.0),
+            mood("m2", "2026-12-02", 2.0)
+        )
+        val events = listOf(event("e1", "2026-12-01", "Artist A"))
+
+        val artist = ArtistMoodAnalysisEngine.analyze(events, moods).single()
+
+        assertEquals(2, artist.mood.association.sampleSize)
+        assertEquals(EvidenceLevel.INSUFFICIENT, artist.mood.association.evidenceLevel)
+        assertEquals(-1.0, artist.mood.association.pearson!!, 1e-9)
+        assertEquals(-1.0, artist.mood.association.spearman!!, 1e-9)
     }
 
     @Test fun doesNotInventAssociationWhenArtistAppearsEveryMoodDay() {
@@ -26,6 +43,31 @@ class ArtistMoodAnalysisEngineTest {
         val result = ArtistMoodAnalysisEngine.analyze(events, moods).single()
         assertNull(result.mood.association.pearson)
         assertEquals(3, result.activeDays)
+    }
+
+    @Test fun cardSampleCountsUnionOfDaysWhileEachMetricKeepsItsOwnSampleSize() {
+        val moods = buildList {
+            (1..8).forEach { day ->
+                add(mood("mood-$day", "2026-12-%02d".format(day), day.toDouble()).copy(energy = null, stress = null))
+            }
+            (9..10).forEach { day ->
+                add(mood("energy-$day", "2026-12-%02d".format(day), day.toDouble()).copy(mood = null, stress = null))
+            }
+            (11..12).forEach { day ->
+                add(mood("stress-$day", "2026-12-%02d".format(day), day.toDouble()).copy(mood = null, energy = null))
+            }
+        }
+        val insight = ArtistMoodAnalysisEngine.analyze(
+            events = listOf(event("e1", "2026-12-01", "Artist A")),
+            moodEntries = moods
+        ).single()
+
+        assertEquals(12, insight.matchedMoodDays)
+        assertEquals(8, insight.mood.association.sampleSize)
+        assertEquals(2, insight.energy.association.sampleSize)
+        assertEquals(2, insight.stress.association.sampleSize)
+        assertEquals(1, insight.mood.daysWhenRecorded)
+        assertEquals(7, insight.mood.daysWhenNotRecorded)
     }
 
     @Test fun ignoresUndatedEvents() {

@@ -12,8 +12,10 @@ data class AssociationResult(
 )
 
 object StatisticalAnalysis {
-    /** The original specification suppresses numeric associations below eight matched days. */
+    /** Minimum matched days for the result to leave the insufficient-evidence category. */
     const val MINIMUM_ASSOCIATION_DAYS = 8
+    /** Two points are the mathematical minimum for a Pearson/Spearman coefficient. */
+    const val MINIMUM_COEFFICIENT_DAYS = 2
 
     fun assess(points: List<Pair<Double, Double>>): AssociationResult {
         val valid = points.filter { it.first.isFinite() && it.second.isFinite() }
@@ -24,7 +26,7 @@ object StatisticalAnalysis {
             n < 30 -> EvidenceLevel.EXPLORATORY
             else -> EvidenceLevel.STABILITY_REVIEW
         }
-        if (n < MINIMUM_ASSOCIATION_DAYS) return AssociationResult(n, null, null, level)
+        if (n < MINIMUM_COEFFICIENT_DAYS) return AssociationResult(n, null, null, level)
         return AssociationResult(
             sampleSize = n,
             pearson = correlation(valid.map { it.first }, valid.map { it.second }),

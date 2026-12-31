@@ -2,7 +2,7 @@
 
 Этот реестр задаёт правила проверки и сохранения аудитов проекта. Аудит — это снимок конкретного состояния репозитория, привязанный к полному commit SHA. Он не заменяет исходное техническое задание и не меняет долгосрочную цель продукта.
 
-## Реестр аудитов
+## Реестр аудитов\n\n| 2026-12-30 | Continuity/state refresh and exact-head CI review | `feature/yandex-music-history` | `d72370ba851258a537baee9615d36030532ed777` | [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) / [KNOWN_FAILURES.md](KNOWN_FAILURES.md) | Reconciled live PR #2 and exact-head CI. Runs #1131/#1132 both fail one API 36 UI navigation assertion for “Версия и диагностика”; current source contains the label. Root cause remains open; no app-code fix or APK claim. |\n
 
 | Дата | Тип проверки | Ветка | Проверенный commit SHA | Документ | Статус |
 | 2026-12-27 | Follow-up: marker-linked period comparisons | `feature/yandex-music-history` | `499783400a2473cabaf6320af93b6852f146aab2` | [TECHNICAL_AUDIT_2026-12-27_MARKER_PERIOD_COMPARISONS.md](TECHNICAL_AUDIT_2026-12-27_MARKER_PERIOD_COMPARISONS.md) | Calendar-day pre/post comparisons added without Room schema changes; unit tests and push #634 / PR #635 passed. Initial compile failure on commit `168c85e` corrected in `4997834`; recorded in KNOWN_FAILURES.md. |
