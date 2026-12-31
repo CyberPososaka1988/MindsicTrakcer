@@ -2,6 +2,7 @@ package com.mindsictrakcer.app.data.importer
 
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.SystemClock
 import android.provider.DocumentsContract
@@ -95,7 +96,12 @@ class CsvFolderScanWorkerInstrumentedTest {
             scenario = ActivityScenario.launch(MainActivity::class.java)
             clickWhenVisible(device, By.desc("Настройки"))
             clickWhenVisible(device, By.textStartsWith("Mind Tracker"))
-            clickWhenVisible(device, By.text("Выбрать папку экспортов"))
+            val registeredProvider = context.packageManager.resolveContentProvider(
+                CsvFolderTestContentProvider.AUTHORITY,
+                PackageManager.GET_META_DATA
+            )
+            assertNotNull("The test DocumentsProvider must be installed and exported", registeredProvider)
+            clickWhenVisible(device, By.text(Pattern.compile("(?i)(выбрать|изменить) папку экспортов")))
 
             val providerItem = device.wait(
                 Until.findObject(By.text(CsvFolderTestContentProvider.ROOT_TITLE)),
@@ -130,13 +136,19 @@ class CsvFolderScanWorkerInstrumentedTest {
             val permissionDeadline = SystemClock.uptimeMillis() + 15_000
             while (SystemClock.uptimeMillis() < permissionDeadline && selectedTreeUri == null) {
                 selectedTreeUri = context.contentResolver.persistedUriPermissions
-                    .firstOrNull { it.isReadPermission && DocumentsContract.isTreeUri(it.uri) }
+                    .firstOrNull {
+                        it.isReadPermission &&
+                            it.uri.authority == CsvFolderTestContentProvider.AUTHORITY &&
+                            DocumentsContract.isTreeUri(it.uri)
+                    }
                     ?.uri
                 if (selectedTreeUri == null) SystemClock.sleep(250)
             }
             assertNotNull("The app must receive a persisted read grant from the system picker", selectedTreeUri)
             val treeUri = selectedTreeUri!!
             assertEquals(CsvFolderTestContentProvider.AUTHORITY, treeUri.authority)
+            assertEquals(treeUri.toString(), defaultSettings.csvExportFolderUri.first())
+            assertFalse(defaultSettings.csvFolderAccessNeedsReauthorization.first())
 
             environment.settings.setCsvExportFolderUri(treeUri.toString())
             environment.settings.setCsvFolderAccessNeedsReauthorization(false)
@@ -160,9 +172,26 @@ class CsvFolderScanWorkerInstrumentedTest {
             assertEquals(ListenableWorker.Result.success(), secondResult)
             assertEquals(1, database.moodEntryDao().getAll().size)
             assertEquals(1, database.importBatchDao().observeAll().first().size)
+
+            if (previousFolderUri != treeUri.toString()) {
+                clickWhenVisible(device, By.text("Отключить автоматическое обнаружение"))
+                val clearDeadline = SystemClock.uptimeMillis() + 15_000
+                var cleared = false
+                while (SystemClock.uptimeMillis() < clearDeadline && !cleared) {
+                    val storedUri = defaultSettings.csvExportFolderUri.first()
+                    val permissionStillPresent = context.contentResolver.persistedUriPermissions
+                        .any { it.uri == treeUri && it.isReadPermission }
+                    cleared = storedUri == null && !permissionStillPresent
+                    if (!cleared) SystemClock.sleep(250)
+                }
+                assertTrue(
+                    "Clearing the SAF folder must remove the saved URI and persisted read grant",
+                    cleared
+                )
+            }
         } finally {
             database.close()
-            selectedTreeUri?.let { uri ->
+            selectedTreeUri?.takeIf { it.toString() != previousFolderUri }?.let { uri ->
                 runCatching {
                     context.contentResolver.releasePersistableUriPermission(
                         uri,

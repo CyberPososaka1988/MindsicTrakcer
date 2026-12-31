@@ -43,7 +43,7 @@ public final class CsvFolderTestContentProvider extends DocumentsProvider {
         values.put(DocumentsContract.Root.COLUMN_DOCUMENT_ID, ROOT_ID);
         values.put(DocumentsContract.Root.COLUMN_MIME_TYPES, "*/*");
         values.put(DocumentsContract.Root.COLUMN_AVAILABLE_BYTES, 1024L);
-        return cursor(projection, values);
+        return cursor(projection != null ? projection : rootColumns(), values);
     }
 
     @Override
@@ -120,6 +120,17 @@ public final class CsvFolderTestContentProvider extends DocumentsProvider {
             row[index] = values.get(columns[index]);
         }
         cursor.addRow(row);
+    }
+
+    private String[] rootColumns() {
+        return new String[] {
+                DocumentsContract.Root.COLUMN_ROOT_ID,
+                DocumentsContract.Root.COLUMN_FLAGS,
+                DocumentsContract.Root.COLUMN_TITLE,
+                DocumentsContract.Root.COLUMN_DOCUMENT_ID,
+                DocumentsContract.Root.COLUMN_MIME_TYPES,
+                DocumentsContract.Root.COLUMN_AVAILABLE_BYTES
+        };
     }
 
     private String[] documentColumns() {

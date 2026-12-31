@@ -202,6 +202,16 @@ private val navItems = listOf(
     NavItem("Ещё", Icons.Default.Settings)
 )
 
+private fun releaseCsvFolderReadGrant(context: Context, rawUri: String?) {
+    if (rawUri.isNullOrBlank()) return
+    runCatching {
+        context.contentResolver.releasePersistableUriPermission(
+            Uri.parse(rawUri),
+            Intent.FLAG_GRANT_READ_URI_PERMISSION
+        )
+    }
+}
+
 @Composable
 fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
     val context = LocalContext.current
@@ -491,8 +501,12 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
     val csvFolderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) scope.launch {
             try {
+                val previousFolderUri = settingsRepository.csvExportFolderUri.first()
                 context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 settingsRepository.setCsvExportFolderUri(uri.toString())
+                if (previousFolderUri != uri.toString()) {
+                    releaseCsvFolderReadGrant(context, previousFolderUri)
+                }
                 toast(context, "Каталог экспортов сохранён. Новые однозначно распознанные CSV будут проверяться автоматически.")
             } catch (error: Exception) {
                 toast(context, "Не удалось сохранить доступ к каталогу: ${error.message}")
@@ -723,7 +737,9 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
                     onChooseCsvFolder = { csvFolderPicker.launch(null) },
                     onClearCsvFolder = {
                         scope.launch {
+                            val previousFolderUri = settingsRepository.csvExportFolderUri.first()
                             settingsRepository.setCsvExportFolderUri(null)
+                            releaseCsvFolderReadGrant(context, previousFolderUri)
                             CsvFolderScanScheduler.cancel(context)
                             toast(context, "Автоматическое обнаружение CSV выключено.")
                         }
