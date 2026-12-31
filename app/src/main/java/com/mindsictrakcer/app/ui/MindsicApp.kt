@@ -2134,7 +2134,6 @@ private fun CrossDomainInsightsCard(analysis: CrossDomainAnalysis) {
                             pearson = association.pearson,
                             sampleSize = association.sampleSize,
                             metric = metric.lowercase(Locale.forLanguageTag("ru")),
-                            predictor = "числом музыкальных событий"
                         )
                         Column(
                             Modifier.fillMaxWidth().padding(vertical = 4.dp),
@@ -4311,7 +4310,6 @@ private fun AssociationRow(
         pearson = result.pearson,
         sampleSize = result.sampleSize,
         metric = label.lowercase(Locale.forLanguageTag("ru")),
-        predictor = "числом музыкальных событий"
     )
     Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
         Text(label, fontWeight = FontWeight.Medium, fontSize = 12.sp)
