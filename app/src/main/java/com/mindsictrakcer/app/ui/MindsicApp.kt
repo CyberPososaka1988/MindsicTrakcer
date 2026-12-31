@@ -113,7 +113,7 @@ import com.mindsictrakcer.app.domain.music.MusicEraAnalysis
 import com.mindsictrakcer.app.domain.music.MusicEraEngine
 import com.mindsictrakcer.app.domain.analytics.CrossDomainAnalysis
 import com.mindsictrakcer.app.domain.analytics.CrossDomainInsightsEngine
-import com.mindsictrakcer.app.domain.analytics.describeAssociationDirection
+import com.mindsictrakcer.app.domain.analytics.presentDailyAssociation
 import com.mindsictrakcer.app.domain.analytics.DescriptiveAnalytics
 import com.mindsictrakcer.app.domain.analytics.PersonalBaselineEngine
 import com.mindsictrakcer.app.domain.analytics.PersonalBaselineInsightDetector
@@ -2099,18 +2099,18 @@ private fun CrossDomainInsightsCard(analysis: CrossDomainAnalysis) {
         ) {
             Text("Как музыка соотносится с оценками", fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
             Text(
-                "${analysis.datedMusicEventCount} музыкальных событий · ${analysis.datedMusicDays} датированных дней",
+                "\${analysis.datedMusicEventCount} музыкальных событий · \${analysis.datedMusicDays} разных дней с музыкой",
                 fontWeight = FontWeight.Medium,
                 fontSize = 12.sp
             )
             Text(
-                "Сравниваются дневное число событий и средние оценки за календарный день. Задержка 0 — тот же день; 1 — следующий день и далее. Положительная задержка означает, что музыка предшествует оценке на указанное число полных дней.",
-                fontSize = 11.sp,
+                "Одна точка анализа — один календарный день, а не отдельный трек или событие. Для каждой оценки берётся среднее значение за день.",
+                fontSize = 12.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Text(
-                "В анализ входят только дни с явно датированными музыкальными событиями. Отсутствие записи не считается нулевой активностью: полнота истории неизвестна.",
-                fontSize = 11.sp,
+                "Сравниваются только даты с явно указанной музыкой и датированные эмоциональные оценки. Пропущенные и недатированные дни не считаются нулём: полнота музыкальной истории неизвестна.",
+                fontSize = 12.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             if (analysis.datedMusicDays == 0) {
@@ -2120,56 +2120,59 @@ private fun CrossDomainInsightsCard(analysis: CrossDomainAnalysis) {
                     HorizontalDivider()
                     Text(metric, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                     analysis.associations.filter { it.metric == metric }.forEach { association ->
+                        val lagDescription = when (association.lagDays) {
+                            0 -> "Музыка и оценка относятся к одному календарному дню."
+                            1 -> "Дата музыки предшествует дате оценки на один календарный день."
+                            else -> "Дата музыки предшествует дате оценки на \${association.lagDays} полных календарных дня."
+                        }
                         val lagLabel = when (association.lagDays) {
-                            0 -> "в тот же день"
-                            1 -> "на следующий день"
-                            else -> "через ${association.lagDays} дня"
+                            0 -> "тот же день"
+                            1 -> "оценка на следующий день"
+                            else -> "оценка через \${association.lagDays} дня"
                         }
-                        val evidence = when {
-                            association.pearson == null || association.spearman == null ->
-                                if (association.sampleSize < 2) {
-                                    "Коэффициенты не рассчитываются: нужно не менее 2 совпавших дней (n=${association.sampleSize})."
-                                } else {
-                                    "Коэффициенты не рассчитываются: один из показателей не имеет вариации."
-                                }
-                            association.evidenceLevel == com.mindsictrakcer.app.domain.analytics.EvidenceLevel.INSUFFICIENT ->
-                                "Недостаточно наблюдений для обычной интерпретации (n=${association.sampleSize}; требуется не менее 8 совпавших дней). Коэффициенты предварительные и нестабильные."
-                            association.evidenceLevel == com.mindsictrakcer.app.domain.analytics.EvidenceLevel.PRELIMINARY -> "Предварительное наблюдение"
-                            association.evidenceLevel == com.mindsictrakcer.app.domain.analytics.EvidenceLevel.EXPLORATORY -> "Исследовательское наблюдение"
-                            else -> "Выборка допускает отдельную проверку устойчивости"
-                        }
+                        val presentation = presentDailyAssociation(
+                            pearson = association.pearson,
+                            sampleSize = association.sampleSize,
+                            metric = metric.lowercase(Locale.forLanguageTag("ru")),
+                            predictor = "числом музыкальных событий"
+                        )
                         Column(
-                            Modifier.fillMaxWidth().padding(vertical = 3.dp),
-                            verticalArrangement = Arrangement.spacedBy(3.dp)
+                            Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
-                            Text("Музыка → оценка $lagLabel", fontWeight = FontWeight.Medium, fontSize = 12.sp)
+                            Text("Музыка → $metric · $lagLabel", fontWeight = FontWeight.Medium, fontSize = 12.sp)
+                            Text(lagDescription, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(presentation.headline, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                            Text(presentation.explanation, fontSize = 12.sp)
                             Text(
-                                describeAssociationDirection(association.pearson, "Число музыкальных событий"),
-                                fontSize = 12.sp
-                            )
-                            Text(
-                                "${association.sampleSize} совпавших дней · ${association.datedMusicDays} дней с музыкой · ${association.moodObservedDays} дней с оценкой",
+                                "Совпавших календарных дней: \${association.sampleSize} · дней с музыкой: \${association.datedMusicDays} · дней с оценкой: \${association.moodObservedDays}",
                                 fontSize = 10.sp,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
+                            if (presentation.coefficientsVisible) {
+                                Text(
+                                    "Технические детали: Pearson r = \${association.pearson?.let(::formatNumber) ?: "—"} · Spearman ρ = \${association.spearman?.let(::formatNumber) ?: "—"}",
+                                    fontSize = 11.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
                             Text(
-                                "Pearson r = ${association.pearson?.let(::formatNumber) ?: "—"} · Spearman ρ = ${association.spearman?.let(::formatNumber) ?: "—"}",
-                                fontSize = 11.sp
+                                presentation.evidenceLabel,
+                                fontSize = 10.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
-                            Text(evidence, fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }
             }
             Text(
-                "Это описательные ассоциации, не прогноз и не доказательство влияния музыки на состояние. Коэффициенты не являются p-value или оценкой статистической значимости; при малой выборке они нестабильны.",
-                fontSize = 10.sp,
+                "Это гипотеза об описательном совпадении, а не доказанный эффект или прогноз. Время известно только с точностью до дня, поэтому порядок событий внутри дня установить нельзя. p-value и доверительный интервал здесь не рассчитываются: статистическая значимость не заявляется.",
+                fontSize = 11.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }
 }
-
 @Composable
 private fun MarkerPeriodComparisonCard(
     marker: MarkerEntity,
@@ -4304,20 +4307,31 @@ private fun AssociationRow(
     label: String,
     result: com.mindsictrakcer.app.domain.analytics.AssociationResult
 ) {
-    val evidence = when (result.evidenceLevel) {
-        com.mindsictrakcer.app.domain.analytics.EvidenceLevel.INSUFFICIENT -> "недостаточно наблюдений"
-        com.mindsictrakcer.app.domain.analytics.EvidenceLevel.PRELIMINARY -> "предварительное наблюдение"
-        com.mindsictrakcer.app.domain.analytics.EvidenceLevel.EXPLORATORY -> "исследовательский анализ"
-        com.mindsictrakcer.app.domain.analytics.EvidenceLevel.STABILITY_REVIEW -> "требуется проверка устойчивости"
-    }
-    Text("$label · n=${result.sampleSize} · $evidence", fontSize = 12.sp, fontWeight = FontWeight.Medium)
-    if (result.pearson != null) {
-        Text("Pearson ${formatNumber(result.pearson)} · Spearman ${result.spearman?.let(::formatNumber) ?: "—"}", fontSize = 13.sp)
-    } else {
-        Text("Блин, маловато: n=${result.sampleSize}. Коэффициент появится после 8 совпавших дней — не будем гадать по двум точкам 😅", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    val presentation = presentDailyAssociation(
+        pearson = result.pearson,
+        sampleSize = result.sampleSize,
+        metric = label.lowercase(Locale.forLanguageTag("ru")),
+        predictor = "числом музыкальных событий"
+    )
+    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Text(label, fontWeight = FontWeight.Medium, fontSize = 12.sp)
+        Text(presentation.headline, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+        Text(presentation.explanation, fontSize = 12.sp)
+        Text(
+            "\${result.sampleSize} совпавших календарных дней",
+            fontSize = 10.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        if (presentation.coefficientsVisible) {
+            Text(
+                "Pearson r = \${result.pearson?.let(::formatNumber) ?: "—"} · Spearman ρ = \${result.spearman?.let(::formatNumber) ?: "—"}",
+                fontSize = 11.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        Text(presentation.evidenceLabel, fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
-
 private fun shareDiagnosticReport(
     context: Context,
     moodEntryCount: Int,
