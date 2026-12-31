@@ -1,0 +1,59 @@
+{
+  "timestamp": "2026-12-30T21:44:59Z",
+  "branch": "feature/yandex-music-history",
+  "head_sha": "ad19cfebbed617f0c797287c0b8711b117bc97e9",
+  "stop_class": "AUTHORIZATION_REQUIRED",
+  "legitimate": true,
+  "last_action": "Implemented A-03 low-sample display and added cross-domain/artist n=2 and n=7 regression coverage; verified exact-SHA CI runs #1151 and #1152.",
+  "next_step_available": "Obtain explicit approval to modify only app/src/androidTest/java/com/mindsictrakcer/app/ui/UiNavigationSmokeTest.kt so ClipboardManager access runs inside instrumentation.runOnMainSync; then rerun exact-SHA CI and obtain/verify the Debug APK.",
+  "ci": {
+    "status": "failure",
+    "runs": [
+      {
+        "run_number": 1151,
+        "run_id": 52844600211,
+        "event": "push",
+        "status": "completed",
+        "conclusion": "failure",
+        "head_sha": "ad19cfebbed617f0c797287c0b8711b117bc97e9",
+        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52844600211",
+        "checks": {
+          "aar_metadata": "success",
+          "androidx_compose_audit": "success",
+          "jvm_unit_tests": "189 passed, 0 failed",
+          "api36_instrumentation": "success",
+          "api28_instrumentation": "success",
+          "api26_instrumentation": "failure: UiNavigationSmokeTest ClipboardManager construction requires Looper at line 54",
+          "debug_apk": "skipped",
+          "apk_upload": "skipped"
+        }
+      },
+      {
+        "run_number": 1152,
+        "run_id": 52844606708,
+        "event": "pull_request",
+        "status": "completed",
+        "conclusion": "failure",
+        "head_sha": "ad19cfebbed617f0c797287c0b8711b117bc97e9",
+        "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52844606708",
+        "checks": {
+          "aar_metadata": "success",
+          "androidx_compose_audit": "success",
+          "jvm_unit_tests": "189 passed, 0 failed",
+          "api36_instrumentation": "success",
+          "api28_instrumentation": "success",
+          "api26_instrumentation": "failure: same UiNavigationSmokeTest ClipboardManager/Looper error",
+          "debug_apk": "skipped",
+          "apk_upload": "skipped"
+        }
+      }
+    ]
+  },
+  "notes": [
+    "A-01 and A-02 implementation remains present; A-03 now calculates Pearson/Spearman for n>=2, retains insufficient-evidence warning for n=2..7, hides coefficients for n<2, and preserves null for zero-variance inputs.",
+    "Added cross-domain tests for n=2 and n=7 with available coefficients and insufficient-evidence status; added artist-mood n=2 test. All 189 JVM tests passed on exact application/source SHA.",
+    "API26 failure is in a pre-existing instrumentation test and is unrelated to correlation code. The APK build step was skipped; no APK for this source SHA exists in the run artifacts.",
+    "Changing UiNavigationSmokeTest.kt is outside the explicitly authorized A-01/A-02/A-03 scope. No such change was made without approval.",
+    "PR #2 remains open and draft; main was not modified; no PR was merged or closed."
+  ]
+}
