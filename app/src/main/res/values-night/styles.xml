@@ -1,8 +1,0 @@
-<resources>
-    <style name="MindsicWindow" parent="android:style/Theme.Material.NoActionBar">
-        <item name="android:windowBackground">#101B1C</item>
-        <item name="android:statusBarColor">#101B1C</item>
-        <item name="android:navigationBarColor">#101B1C</item>
-        <item name="android:colorAccent">#96DACA</item>
-    </style>
-</resources>
