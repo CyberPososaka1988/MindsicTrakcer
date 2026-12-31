@@ -58,20 +58,26 @@ fun presentDailyAssociation(
             coefficientsVisible = false
         )
     }
+    val metricGenitive = when (metric.lowercase(java.util.Locale.forLanguageTag("ru"))) {
+        "настроение" -> "настроения"
+        "энергия" -> "энергии"
+        "стресс" -> "стресса"
+        else -> metric
+    }
     val headline: String
     val explanation: String
     when {
         kotlin.math.abs(pearson) < 0.10 -> {
             headline = "Заметной линейной связи не видно"
-            explanation = "Изменение музыкальной активности почти не совпадало с изменением оценки «${metric}»."
+            explanation = "Изменение музыкальной активности почти не совпадало с изменением оценки $metricGenitive."
         }
         pearson > 0.0 -> {
             headline = "Положительное соответствие"
-            explanation = "В дни с более высокой музыкальной активностью оценка «${metric}» в этой выборке чаще была выше."
+            explanation = "В дни с более высокой музыкальной активностью средняя оценка $metricGenitive в этой выборке чаще была выше."
         }
         else -> {
             headline = "Обратное соответствие"
-            explanation = "В дни с более высокой музыкальной активностью оценка «${metric}» в этой выборке чаще была ниже."
+            explanation = "В дни с более высокой музыкальной активностью средняя оценка $metricGenitive в этой выборке чаще была ниже."
         }
     }
     return AssociationPresentation(
@@ -98,5 +104,29 @@ fun describeGroupComparison(
         meanWhenPresent < meanWhenAbsent ->
             "В дни с записью исполнителя средняя оценка «${metric}» была ниже."
         else -> "Средние оценки «${metric}» в двух группах совпали."
+    }
+}
+
+data class CalendarLagPresentation(
+    val label: String,
+    val explanation: String
+)
+
+/** Positive lag means that the music calendar date precedes the mood date. */
+fun presentCalendarLag(lagDays: Int): CalendarLagPresentation {
+    require(lagDays in 0..7) { "Задержка должна быть от 0 до 7 календарных дней." }
+    return when (lagDays) {
+        0 -> CalendarLagPresentation(
+            label = "тот же календарный день",
+            explanation = "Музыка и оценка относятся к одной календарной дате; порядок внутри дня неизвестен."
+        )
+        1 -> CalendarLagPresentation(
+            label = "оценка на следующий календарный день",
+            explanation = "Дата музыки — накануне даты эмоциональной оценки."
+        )
+        else -> CalendarLagPresentation(
+            label = "оценка через $lagDays календарных дня",
+            explanation = "Дата эмоциональной оценки на $lagDays календарных дня позже даты музыки."
+        )
     }
 }
