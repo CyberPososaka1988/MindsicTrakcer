@@ -79,9 +79,12 @@ class MoodHistoryUiScaleInstrumentedTest {
                 }
             } finally {
                 database.openHelper.writableDatabase.execSQL(
-                    "DELETE FROM mood_entries WHERE id LIKE ?",
-                    arrayOf("$fixturePrefix-%")
+                    "DELETE FROM mood_entries WHERE source_batch_id = ?",
+                    arrayOf(fixturePrefix)
                 )
+                val remainingFixtureRows = database.moodEntryDao().getAll()
+                    .count { it.sourceBatchId == fixturePrefix }
+                assertEquals("The temporary UI fixture must be fully removed.", 0, remainingFixtureRows)
             }
         }
     }
