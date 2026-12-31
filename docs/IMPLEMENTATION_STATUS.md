@@ -184,3 +184,12 @@ The CSV correction identity still uses source filename + row number + local time
 - Added eight focused JVM test cases in `app/src/test/java/com/mindsictrakcer/app/domain/music/MusicFingerprintEngineTest.kt`. The domain engine compiled with local Kotlin/JVM compiler against a minimal `ListeningEventEntity` stub; this is a syntax/type check of the isolated engine, not a substitute for Gradle/JUnit or Android CI.
 - No Room schema/migration, DAO, import identity, backup format, navigation route, dependency or CI workflow changes.
 - CI remains unverified for this exact SHA. PR #18 targets the feature branch, but the workflow pull_request filter includes only `main` and `fix/androidx-api36-aar-metadata`. Changing that filter is a CI-policy change and requires explicit approval; no GitHub workflow-dispatch action is exposed by the connected repository tools. No APK was built for this revision.
+
+
+## Critical requirement added — Yandex credential in encrypted backup (2026-12-31)
+
+- The original technical specification now contains a new **P0 critical requirement**: include the Yandex Music API/OAuth credential (including a refresh token if used) in the normal full backup, encrypted only.
+- Portable encryption must use a backup-password-derived key (versioned password KDF, random per-backup salt) and AES-256-GCM with a unique random nonce. A device-bound Android Keystore key must not be the sole encryption key for a backup intended to move to another phone.
+- Backup export containing credentials requires a password; the password is never stored. Restore must authenticate/decrypt the secret before database replacement and then store the recovered credential in the app's Keystore-backed vault. Never expose plaintext secret in archive files, manifest, logs or temporary extraction paths.
+- Explicit secret-free backup remains possible only as a clearly labelled user choice with a re-authentication warning. Existing archives without a secret remain restorable.
+- This is a **specification and priority update only**. It is not implemented or tested in application code. Current backup v1 remains unencrypted and does not include the Yandex credential. The implementation is an outstanding P0 task and requires a versioned backup-format/migration design plus tests for wrong passwords, tampering, interrupted restore, legacy archives, and cross-device portability.

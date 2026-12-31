@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "updated_at": "2026-12-31T17:07:58.322Z",
+  "updated_at": "2026-12-31T17:36:05.957Z",
   "branch": "feature/music-fingerprint-diversity-2026-12-31",
   "head_sha": "d41d0f92e4b71671008b6a27106cf152a0d8cf8c",
   "head_sha_semantics": "Observed application/source commit d41d0f92e4b71671008b6a27106cf152a0d8cf8c is the parent of this documentation-only handoff commit. The final repository HEAD will be the child documentation commit; application source remains unchanged at the recorded SHA.",
@@ -150,7 +150,7 @@
     "android_build_tools": "36.0.0",
     "gradle_wrapper_present": false
   },
-  "next_step": "Obtain exact-SHA Android CI for application/source SHA d41d0f92e4b71671008b6a27106cf152a0d8cf8c. PR #18 targets feature/yandex-music-history, which is excluded by the current pull_request branch filter. The workflow supports workflow_dispatch, but the connected GitHub toolset has no dispatch action and the browser profile is not authenticated to GitHub. Connect GitHub for a manual dispatch or explicitly authorize changing the workflow trigger. Do not merge PR #18 or modify main.",
+  "next_step": "P0: implement portable encrypted Yandex credential backup/restore per amended original specification. Current backup v1 remains unencrypted and excludes the credential. Design a versioned backup format and migration path, use a password-derived key with KDF salt and AES-256-GCM, authenticate before DB swap, restore to Keystore-backed vault, and add wrong-password/tamper/rollback/legacy/cross-device tests. Do not merge PRs without explicit authorization.",
   "blockers": [
     "No real anonymized Yandex ID archive JSON fixture is available; the current accepted own-track schema is community-observed and cannot be validated as a real account export.",
     "A durable API play-event identity is not exposed by the documented upstream itemId (trackId + albumId). Changing the existing persistent deduplication contract or Room schema/migrations requires explicit approval.",
@@ -158,7 +158,7 @@
     "Physical TECNO CAMON 30 / Android 16 validation remains unverified.",
     "Physical two-device backup/restore remains unverified."
   ],
-  "scope_note": "Music fingerprint/diversity code is isolated on feature/music-fingerprint-diversity-2026-12-31, with PR #18 open against feature/yandex-music-history. No Room schema, migration, import identity, backup format, navigation, dependency, CI policy or main-branch change. Exact-SHA Android CI and APK are pending because current PR workflow filters exclude the feature-branch base.",
+  "scope_note": "Music fingerprint/diversity code is isolated on feature/music-fingerprint-diversity-2026-12-31, with PR #18 open against feature/yandex-music-history. No Room schema, migration, import identity, backup format, navigation, dependency, CI policy or main-branch change. Exact-SHA Android CI and APK are pending because current PR workflow filters exclude the feature-branch base. Documentation-only update: added P0-YANDEX-CREDENTIAL-ENCRYPTED-BACKUP to the original technical specification. No app source or backup implementation changed; current backup v1 does not satisfy this new requirement.",
   "latest_ci_build": {
     "variant": "debug",
     "repository_sha": "8a678a8885964b24c0a0e4837cb930969930ea70",
@@ -290,8 +290,8 @@
   },
   "execution_handoff": {
     "protocol_version": "1.5.0",
-    "task_status": "awaiting_exact_sha_ci_authorization",
-    "current_stage": "p2_music_fingerprint_diversity_implemented_pending_ci",
+    "task_status": "p0_specification_updated",
+    "current_stage": "p0_encrypted_yandex_credential_backup_specified_pending_implementation",
     "completed_criteria": [
       "Read AGENTS.md, DEVELOPMENT_CONTINUITY_PROTOCOL.md, state.json and exact last_report path.",
       "Verified live repository default branch, branch heads, open/merged PRs, recent commits and exact-SHA CI state.",
@@ -310,9 +310,11 @@
       "Opened PR #18 against feature/yandex-music-history; verified the PR diff contains only MindsicApp.kt, MusicScreen.kt, new engine and new tests before documentation changes.",
       "Completed the original specification §8.3 requirement to separately list tracks and artists whose genre is unknown; the UI shows five frequent items plus a remainder count.",
       "Added a focused test for repeated unknown-genre tracks and multi-artist rows.",
-      "Recompiled the updated isolated Kotlin domain engine and passed local smoke assertions."
+      "Recompiled the updated isolated Kotlin domain engine and passed local smoke assertions.",
+      "Added P0 requirement to original technical specification: include Yandex API/OAuth credential in portable backup only as an authenticated encrypted payload.",
+      "Specified password-derived portable encryption, versioned KDF and random salt, AES-256-GCM unique nonce, pre-swap authentication, Keystore-backed local restore, explicit secret-free option and legacy compatibility."
     ],
-    "pending_action": "Obtain exact-SHA Android CI for application/source SHA d41d0f92e4b71671008b6a27106cf152a0d8cf8c. PR #18 targets feature/yandex-music-history, which is excluded by the current pull_request branch filter. The workflow supports workflow_dispatch, but the connected GitHub toolset has no dispatch action and the browser profile is not authenticated to GitHub. Connect GitHub for a manual dispatch or explicitly authorize changing the workflow trigger. Do not merge PR #18 or modify main.",
+    "pending_action": "P0: implement portable encrypted Yandex credential backup/restore per amended original specification. Current backup v1 remains unencrypted and excludes the credential. Design a versioned backup format and migration path, use a password-derived key with KDF salt and AES-256-GCM, authenticate before DB swap, restore to Keystore-backed vault, and add wrong-password/tamper/rollback/legacy/cross-device tests. Do not merge PRs without explicit authorization.",
     "pending_ci_runs": [],
     "approval_required": [
       "Changes to the persistent Yandex API event deduplication key, event identity policy, Room schema/migrations or cross-source reconciliation.",
@@ -590,6 +592,26 @@
       "draft": true,
       "merged": false,
       "superseded": true
+    }
+  ],
+  "pending_p0_requirements": [
+    {
+      "id": "P0-YANDEX-CREDENTIAL-ENCRYPTED-BACKUP",
+      "status": "specified_not_implemented",
+      "added_at": "2026-12-31T17:36:05.957Z",
+      "requirement": "Include Yandex Music API/OAuth credential and refresh token if used in full backup only as an authenticated encrypted payload.",
+      "crypto": "Versioned password-based KDF with random per-backup salt; AES-256-GCM with unique random nonce; device-independent portability; no persisted backup password.",
+      "restore": "Authenticate/decrypt before DB replacement; on success store only in Android Keystore-backed local vault; safe rollback on wrong password/tamper; no plaintext secret in archive, manifest, logs or temporary files.",
+      "compatibility": "Explicit opt-out with warning; legacy archives without credentials remain restorable and request re-authentication.",
+      "tests": [
+        "wrong password rejected before database swap",
+        "tampered ciphertext/AAD rejected",
+        "nonce and salt uniqueness and format version",
+        "no plaintext secret in archive/manifest/logs/temp extraction",
+        "restore rollback safety and process interruption",
+        "legacy archive compatibility",
+        "cross-device backup/restore portability"
+      ]
     }
   ]
 }
