@@ -71,3 +71,42 @@ WorkManager periodic work has a platform minimum interval of 15 minutes and is i
 Function accepted only when reachable through actual navigation/action, reading/writing intended Room/DataStore data, implementing empty/loading/error/success states, having focused automated tests, passing corresponding original test scenario, and never inferring unsupported source data. Device-dependent behavior requires separate evidence from TECNO CL6 / Android 16.
 
 No scope is removed from the original 29 sections. Any unavailable data source capability is recorded as a limitation, while all unrelated functions remain in scope.
+
+
+## 12. Readable music-and-state analytics (A-01/A-02)
+
+The existing `Page.LINKS` destination MUST present the artist analysis as **«Музыка и состояние»**. Do not use causal titles such as «Влияние музыки». Reuse the existing `ArtistMoodAnalysisEngine`, `CrossDomainInsightsEngine`, Room data flow, Compose navigation and Material 3 theme. Do not add a new route, database table, field, migration, dependency or analytics storage layer for this presentation task.
+
+### 12.1. Required reading order
+1. A concise neutral overview and observation-period/sample summary.
+2. Per-artist cards: artist name; imported event count; distinct active days; matched mood-observation days.
+3. Per metric (mood, energy, stress): plain-language comparison first; mean on days with an artist record; mean on days without an artist record; signed difference in original units; separate day counts for both groups.
+4. Optional compact artist-by-metric summary matrix using only already-computed values. It is descriptive, not a ranking or pairwise test.
+5. Expandable technical details: Pearson r, Spearman rho, matched-day n and evidence level. P-values/CI are prohibited unless the statistical method, assumptions, temporal dependence, multiple-testing family and end-to-end calculation have been justified and tested.
+
+### 12.2. Data semantics and display safeguards
+- Keep the artist-presence analysis (binary indicator: at least one record for that artist on a date) separate from the overall music-activity analysis (daily event count). They have different predictors and must have separate labels, denominators and interpretations.
+- The effective sample unit is the matched calendar day, not an individual event. Show event count and distinct active-day count separately. A per-card union of metric days MUST NOT replace the per-metric matched-day n.
+- Label the comparison group «дни без записи исполнителя». An absent imported record does not prove non-listening because history may be incomplete. Never label this group «дни без музыки».
+- Missing/undated days are not zero. Do not fabricate dates, event order, complete history, precise listening time or causal direction.
+- Follow §4 sample policy for each metric independently: n<8 suppresses numeric correlation coefficients and shows an insufficient-evidence state; n=8–19 is preliminary; n≥20 is preliminary statistical analysis with method/limitations; n≥30 permits an additional stability assessment. Valid group means may be shown as descriptive data below n=8 only with separate group counts and an explicit warning; they are not correlation claims.
+- Distinguish missing metric, numeric zero, no variation, no matched days and insufficient sample. Do not replace one state with another.
+- Raw metric scales remain authoritative. Never assume 0–8 or another fixed scale. Observed min/max are not scale endpoints. Use normalized bars only when true metric-specific min/max are known; otherwise show numeric means and signed deltas without misleading bars.
+- Interpret direction neutrally. A higher/lower value is not inherently beneficial; do not claim that an artist improves mood or reduces stress.
+
+### 12.3. Day-lag explanation
+Explain lag 0 as same-calendar-day comparison. Explain positive lag as the music date preceding the mood date by the stated number of complete calendar days. Show matched n and source coverage for each lag. Missing dates are omitted, not imputed as zero. With DAY_ONLY timestamps, never infer within-day order or sub-day delay. Keep lag, Pearson/Spearman, sample size and method available in secondary details.
+
+### 12.4. Visual design tokens
+The implementation MUST use the existing `MaterialTheme.colorScheme` and `LocalTones` defined in `app/src/main/java/com/mindsictrakcer/app/ui/theme/Theme.kt`; no new palette or screen-specific hardcoded colors.
+
+Light tokens: primary `#19383D`, onPrimary `#FFFFFF`, primaryContainer `#E1EFE9`, secondary `#245F55`, tertiary `#366095`, tertiaryContainer `#E4EFFB`, background `#F4F7F4`, surface `#FFFFFF`, onSurface `#172F35`, onSurfaceVariant `#4F6566`, outline `#758883`, error `#AA343B`, warning `#845015`, positive `#286745`, rose `#95516B`.
+
+Dark tokens: primary `#A7E2D1`, onPrimary `#103730`, primaryContainer `#263D39`, secondary `#96DACA`, tertiary `#A5C9FF`, tertiaryContainer `#223B54`, background `#101B1C`, surface `#1B2B2B`, onSurface `#EAF4F0`, onSurfaceVariant `#A8BFBB`, outline `#829B95`, error `#FFB4B2`, warning `#FFCC83`, positive `#90DBAD`, rose `#F4AFC7`.
+
+Use primary for hierarchy/actions, primaryContainer for restrained summary surfaces, tertiary for neutral information, warning for insufficient evidence, error only for errors and positive only for operational success. Never use green/red to judge association direction. Every color-coded state also needs a text label. Reuse the existing typography and shape scale (12/20/24/28 dp corners) and an 8 dp spacing rhythm (8/12/16/20/24 dp). Maintain contrast in light and dark modes.
+
+### 12.5. UI states and acceptance
+Provide loading, empty history, no matched days, insufficient sample, partial metric and error states. All user-facing strings are Russian. Automated tests and UI evidence MUST cover: n=2–7 coefficient suppression; n=8/19/20/30 labels; separate per-metric n; repeated events on one day versus distinct days; missing artist record wording; means/deltas and group denominators; unknown metric scales; zero versus missing versus no variation; neutral non-causal wording; lag 0/positive lag and missing-day alignment; light/dark theme contrast; empty/loading/error states.
+
+The current `StatisticalAnalysis` utility calculates Pearson/Spearman coefficients and evidence levels; it does not calculate p-values or confidence intervals. The UI MUST NOT display fabricated p-values or confidence intervals. Do not change the statistical model merely to fill a visual slot.

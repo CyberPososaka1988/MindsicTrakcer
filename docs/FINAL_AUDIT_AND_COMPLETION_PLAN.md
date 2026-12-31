@@ -402,6 +402,58 @@ Replace unexplained technical labels with a short explanatory sentence, a simple
 
 **Acceptance evidence:** tests for lag direction and day alignment (including boundary/missing/undated cases); UI review showing that a user can correctly explain the two compared domains, lag direction and sample basis; exact-SHA CI. Do not claim a precise delay in hours/minutes when source data has day-only precision.
 
+
+### Required readable screen composition (merged UX specification)
+
+The dedicated existing `Page.LINKS` destination is the primary user-facing surface. Keep its navigation route and data flow; do not create a second analytics destination. Its visible title MUST be **«Музыка и состояние»**. Do not title it «Влияние музыки»: the calculations establish associations, not causal effects.
+
+1. **Opening summary.** Start with one short, neutral sentence describing what the current data can and cannot show, followed by the observation period and a compact sample summary. Do not generate a universal conclusion if the data do not support one. Distinguish event count, distinct dates with at least one artist record, and dates with valid mood/energy/stress observations.
+2. **Artist cards.** Render one readable card per existing `ArtistMoodInsight`, in the existing engine order. Each card shows artist name, imported event count, distinct active days and matched mood-observation days. For each of Mood, Energy and Stress, put the plain-language comparison first, then the mean on days with an artist record, the mean on days without an artist record, signed difference (with the metric's original unit), and the two group day counts. Use the exact existing per-metric sample counts; do not substitute the card-level union count.
+3. **Comparison overview.** A compact artist-by-metric matrix MAY summarize the already-computed signed differences and evidence labels to make scanning easier. It MUST NOT calculate or imply pairwise statistical differences between artists, rank artists by beneficial effect, or conceal missing/insufficient metrics. A matrix is a navigation/reading aid, not a new statistical model.
+4. **Technical details.** Put Pearson r, Spearman rho, exact matched-day n, and evidence level in a secondary expandable/details area. Explain that Pearson/Spearman here describe the association between the binary day-level artist-record indicator and the daily metric. Show p-values or confidence intervals only after the model, assumptions, temporal dependence, calculation and tests have been verified. The current `StatisticalAnalysis` utility returns coefficients and evidence level, not p-values or confidence intervals; the UI MUST NOT invent or derive them from r.
+5. **Keep different analyses separate.** The existing overall music-activity analysis uses daily event count as its predictor; the artist analysis uses whether at least one record for that artist exists on a date. These are different predictors and MUST have separate headings, sample descriptions and interpretations. Never mix their coefficients or denominators.
+6. **No false scale.** Do not hardcode a 0–8 or any other assumed mood/energy/stress scale. Display raw means and signed differences in their original units. A normalized bar/progress visualization is allowed only when authoritative min/max endpoints for that specific metric are known and available; observed sample min/max are not scale endpoints. If metric scales differ, use separate scales. If scale endpoints are unavailable, prefer a clean numeric comparison and a signed delta over a misleading bar.
+7. **Evidence and sample policy.** Apply §4 of this specification to each metric's matched-day n: n < 8 — suppress numeric correlation coefficients and show an insufficient-evidence explanation; n = 8–19 — preliminary observation; n ≥ 20 — preliminary statistical analysis with method and limitations; n ≥ 30 — assess stability. Descriptive group means MAY remain visible below n=8 only when both group means and their separate day counts are valid, clearly labelled as descriptive, and accompanied by an insufficient-evidence warning. Never describe n<8 coefficients as ordinary correlation results. A missing metric, a zero value, no variation, and insufficient sample are distinct states.
+8. **Date and source limitations.** Count unique calendar dates separately from imported events. Multiple events on one date do not create multiple independent daily observations. A missing artist record is not proof that the user did not listen to that artist; label the comparison group «дни без записи исполнителя», not «дни без музыки». Missing/undated days are not silently converted to zero. Show the actual eligible/matched day counts and disclose that imported history may be incomplete.
+9. **Interpretation language.** Use neutral phrases such as «значение выше/ниже в дни с записью исполнителя», «без заметного линейного направления», «недостаточно данных». Never say that an artist improves mood, reduces stress, causes an effect, or is best for the user. A positive/negative coefficient is a direction, not a value judgement.
+10. **States and accessibility.** Provide distinct loading, empty-history, no-matched-days, insufficient-sample, partial-metric, and recoverable-error states. All user-facing strings MUST be Russian. Keep readable text contrast in both light and dark themes; do not encode meaning by color alone.
+
+### Existing application palette — use exact theme tokens, do not invent a second palette
+
+The current source of truth is `app/src/main/java/com/mindsictrakcer/app/ui/theme/Theme.kt`. The screen MUST use `MaterialTheme.colorScheme` and `LocalTones` from that file. The following HEX values document the existing tokens; they are not permission to hardcode new screen-specific colors or change the global theme.
+
+**Light theme**
+- Primary / deep teal: `#19383D`; on-primary: `#FFFFFF`.
+- Primary container: `#E1EFE9`; on-primary-container / secondary: `#245F55`.
+- Tertiary / information blue: `#366095`; tertiary container: `#E4EFFB`; on-tertiary-container: `#284D7D`.
+- Background: `#F4F7F4`; surface: `#FFFFFF`; on-background / on-surface: `#172F35`.
+- Surface variant: `#EBF1ED`; on-surface-variant: `#4F6566`; outline: `#758883`; outline variant: `#DDE6E1`.
+- Error: `#AA343B`; warning tone (`LocalTones.warning`): `#845015`; positive tone (`LocalTones.positive`): `#286745`; rose accent (`LocalTones.rose`): `#95516B`.
+
+**Dark theme**
+- Primary: `#A7E2D1`; on-primary: `#103730`; primary container: `#263D39`; on-primary-container: `#B4E8D8`.
+- Secondary: `#96DACA`; tertiary: `#A5C9FF`; tertiary container: `#223B54`; on-tertiary-container: `#C3DEFF`.
+- Background: `#101B1C`; surface: `#1B2B2B`; on-background / on-surface: `#EAF4F0`.
+- Surface variant: `#253838`; on-surface-variant: `#A8BFBB`; outline: `#829B95`; outline variant: `#334744`.
+- Error: `#FFB4B2`; warning tone (`LocalTones.warning`): `#FFCC83`; positive tone (`LocalTones.positive`): `#90DBAD`; rose accent (`LocalTones.rose`): `#F4AFC7`.
+
+**Color-use rules**
+- Use primary/deep teal for the screen's main hierarchy and primary actions; primary-container for a restrained summary surface; tertiary for informational accents and neutral data visualization.
+- Use warning for low-sample/uncertain states, error only for actual errors, and positive only for operational success/valid state. Do not use green/red to label a correlation as good or bad: direction is not benefit.
+- Never rely on color alone; pair every state with text/icon/label. Use the theme's corresponding `on*` color for text on a colored container.
+- Do not introduce gradients, per-artist arbitrary colors, or a new palette. Preserve legibility in both theme modes.
+
+**Layout and typography**
+- Reuse existing Material 3 typography from `Theme.kt`; use clear screen title, section headings, body text and secondary evidence text rather than custom font styles.
+- Use the existing shape scale: 12 dp small, 20 dp medium, 24 dp large and 28 dp extra-large. Prefer medium/large rounded surfaces for artist cards.
+- Use a consistent 8 dp spacing rhythm (8/12/16/20/24 dp). Keep summary compact, metric rows aligned, and technical statistics visually secondary.
+- Avoid dense raw coefficient rows as the first thing the user sees. The default reading order is interpretation → group values and day counts → evidence label → expandable technical details.
+
+**Implementation priority and sequence**
+- This combined A-01/A-02 work package is **P1 and the next product implementation task**. Begin it immediately after confirming the active branch/working tree; do not defer it for the unrelated Yandex archive-fixture blocker.
+- First resolve the verified §4 display-policy mismatch: `StatisticalAnalysis.assess` can calculate coefficients from n=2, and the current `MusicScreen` renders non-null coefficients even for n<8 while showing a warning. The user-facing policy in §4 says not to show numerical correlation claims below n=8. Bring rendering into compliance without weakening the calculation utility unless source-level review justifies a domain change.
+- Implement A-01's readable artist analysis first, then A-02's lag explanation within the same existing Analytics destinations. Preserve existing Room entities, DAO contracts, source precision, navigation and storage architecture. No schema/migration, import identity or backup changes are in scope.
+
 ### Implementation guidance for the agent
 
 1. Start read-only: inspect current Analytics UI, CrossDomainInsightsEngine, ArtistMoodAnalysisEngine, statistical utilities, callers, tests and current IMPLEMENTATION_STATUS.md. Identify exact calculation and rendering paths before proposing code changes.
@@ -413,4 +465,4 @@ Replace unexplained technical labels with a short explanatory sentence, a simple
 7. Do not weaken existing sample guards or hide low/near-zero correlations. Do not use causal language.
 8. After a separately authorized implementation, require regression tests, UI verification, exact-SHA CI and updated evidence in IMPLEMENTATION_STATUS.md. This plan entry itself is not an implementation authorization.
 
-**Priority:** P1 for invalid statistical output or misleading interpretation if confirmed by code; otherwise P2 for UX and analytics improvement. Reclassify only after source-level audit. This addition does not assert that illustrative numbers in the user request match current app output.
+**Priority: P1 — next product implementation task.** Source-level audit has confirmed a §4 display-policy mismatch: the current `StatisticalAnalysis.assess` returns coefficients from n=2, and `MusicScreen` renders any non-null coefficient, including n=2–7, while adding an insufficient-sample warning. §4 explicitly says numerical correlation claims are not to be shown for n<8. Resolve this first, then deliver the combined readable A-01/A-02 UX described above. This task is independent of the unrelated Yandex archive-fixture blocker. The priority reflects a verified user-facing policy mismatch plus the user's request to make the analytics readable; it is not a claim that the app is globally release-blocked. No code has been changed by this documentation update.

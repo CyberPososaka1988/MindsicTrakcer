@@ -163,3 +163,13 @@ The CSV correction identity still uses source filename + row number + local time
 - The separate cross-domain correlation rule remains unchanged: Pearson/Spearman coefficients are still suppressed below 8 matched dates. The 3-day threshold is a general minimum-data warning, not a claim that a 3-point correlation is statistically reliable.
 - Added `DescriptiveAnalyticsTest.countsDistinctCalendarDaysWithAtLeastOneFiniteObservation` for duplicate dates, empty values, malformed dates and non-finite values.
 - Source/test commit: `f6096f868cfcaa4ef4855bd571a9ce81f6c7d623`. Push Run #794 and PR Runs #795/#796 were queued/in progress when this note was written; do not treat CI as passed until all applicable runs reach terminal success on the exact source SHA.
+
+## P1 next product task — readable music-and-state analytics — 2026-12-31
+
+- **Priority:** P1; next product implementation task on `feature/yandex-music-history`. It is independent of the unrelated Yandex archive-fixture blocker.
+- **Authoritative task:** A-01/A-02 in `FINAL_AUDIT_AND_COMPLETION_PLAN.md`; normative presentation/data rules are in §12 of `TECHNICAL_SPECIFICATION_V2.md`.
+- **Verified source finding:** `StatisticalAnalysis.assess` calculates coefficients from n=2, and the current `MusicScreen` renders non-null coefficients for n=2–7 with a warning. This conflicts with §4, which prohibits numerical correlation claims below n=8. The P1 task must resolve the UI policy mismatch first.
+- **Verified current data flow:** `ArtistMoodAnalysisEngine` already provides event count, distinct active days, matched mood days, per-metric means for dates with/without an artist record, group day counts and per-metric association results. `CrossDomainInsightsEngine` provides daily event-count associations and lag alignment. The presentation can be improved without a new storage architecture.
+- **Visual source of truth:** existing Material 3 light/dark palettes and `LocalTones` in `ui/theme/Theme.kt`; reuse exact tokens documented in §12. No new palette.
+- **Implementation order:** (1) enforce §4 display threshold and labels; (2) build the readable artist cards/summary/details on existing `Page.LINKS`; (3) explain lag alignment and limitations; (4) add focused tests and populated UI verification; (5) update evidence after exact-SHA CI.
+- **Scope guard:** this is a documentation/priority update only. No application source, Room schema/migration, import/dedup contract, backup format, navigation architecture, CI policy or `main` branch was changed.
