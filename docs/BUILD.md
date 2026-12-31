@@ -1,3 +1,15 @@
+## Latest repository verification — PR Run #1181 (2026-12-31)
+
+- Branch: `feature/yandex-music-history`; repository HEAD tested: `d18861e29866c59fdf19e151d5de01f1843f729e`.
+- Application/source SHA: `64e0b23f41a2252f024af9c8bde4e5eb1b60b57c`; commits after this SHA are documentation/handoff-only.
+- PR workflow: [Run #1181]( https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52911737799 ), ID `52911737799`, event `pull_request`, terminal result `success`.
+- Build job: AAR metadata, AndroidX/Compose audit, 194 JVM tests (0 failures, 0 ignored), API 36 instrumentation (17 tests, 0 failures/errors/skips), API 28 and API 26 backup/restore instrumentation, Debug APK assembly and artifact upload all passed.
+- The same run's `UiNavigationSmokeTest.launchesAndNavigatesPrimaryScreensAndAutomation` passed. This supersedes the historical #1131/#1132 navigation assertion failures; it does not retroactively establish their root cause.
+- Debug artifact: ID `18307937776`, name `MindsicTrakcer-debug`, ZIP size `20,415,636` bytes. Diagnostics artifact: ID `18308078954`, ZIP size `138,883` bytes.
+- Extracted `app-debug.apk`: `21,212,660` bytes; Android package archive; SHA-256 `121a4218e85dd3c60a0a3f44ca5b9a216b45c001fe3222c971fc476eb8217f42`. This is a PR artifact; no beta release was published by this pull-request event.
+- Push Run #1174 on the same application/source SHA remains the verified beta publication: [beta-64e0b23f41a2](https://github.com/CyberPososaka1988/MindsicTrakcer/releases/tag/beta-64e0b23f41a2). PR Run #1181 independently confirms the branch's current documentation head builds successfully.
+- Screenshot-based chart visual acceptance remains outstanding: the current workflow does not produce chart screenshots. Do not treat successful instrumentation as pixel-level visual acceptance.
+
 ## Latest verified source increment — analytics chart geometry (2026-12-31)
 
 - Application/source SHA: `64e0b23f41a2252f024af9c8bde4e5eb1b60b57c`.

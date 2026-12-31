@@ -1,6 +1,6 @@
 # Known failures, cancellations and validation gaps
 
-Last reviewed: 2026-12-30
+Last reviewed: 2026-12-31
 
 This register separates confirmed build failures from cancelled runs, tool/API failures and work that has not yet been validated. It intentionally does not invent stderr excerpts.
 
@@ -124,7 +124,7 @@ PR Run #688 was recorded while source candidate `ab627dcad711c1417393cdc251f3e2a
 - Process correction: always pass an explicit branch argument to every GitHub contents-API create/update operation, then verify both main and feature refs and the target file blob before proceeding.
 
 
-## Current unresolved UI navigation instrumentation failure — 2026-12-30
+## Historical UI navigation instrumentation failure — later exact-SHA validation passed (2026-12-31)
 
 | Run | Source SHA | Job | Result |
 |---|---|---|---|
@@ -146,7 +146,7 @@ Current source inspection at PR head `d72370ba851258a537baee9615d36030532ed777` 
 
 **Classification:** confirmed failing UI instrumentation assertion; root cause not yet established. The text exists in source, so a simple obsolete-label mismatch is not supported by current evidence. A viewport/scroll/accessibility-tree issue is a plausible hypothesis, not yet proven. Do not mark resolved until a targeted test or UI adjustment passes on an exact SHA.
 
-**Next diagnostic:** inspect the actual accessibility hierarchy and scroll position after opening Settings, then determine whether the test must scroll the LazyColumn or whether the target item is not exposed/clickable. Preserve the existing Settings layout and navigation contract. No application-code change is included in this documentation refresh.
+**Later verification:** PR Run #1181 on repository HEAD `d18861e29866c59fdf19e151d5de01f1843f729e` completed successfully, and the same test `UiNavigationSmokeTest.launchesAndNavigatesPrimaryScreensAndAutomation` is reported as passed in the Android instrumentation report. The historical assertion is therefore no longer a current failing check. No root cause is assigned retroactively; the later passing run is sufficient to mark the observed failure as superseded, not to claim a specific code correction.
 
 ## CI environment observation — emulator startup (Run #1131)
 
@@ -180,3 +180,12 @@ Run #1131 logs contain transient `adb: device offline` messages during emulator 
 **PR CI follow-up — 2026-12-31:** PR Run #1175 attempt 1 failed at the API 28 backup/restore instrumentation step before any tests started. The log reports emulator-console startup failure and ddmlib `Failed to install split APK(s)` / `Failed to install-write all apks`; the diagnostics artifact confirms zero tests were started. This is an emulator/device-install infrastructure failure, not a test assertion or application behavior failure. The same source SHA passed the API 28 step in push Run #1174. Only the failed PR build job was rerun; Run #1175 attempt 2 was in progress at handoff. Do not change application code to mask this environment failure.
 
 **Latest PR-side CI state — 2026-12-31:** The API 28 emulator install failure from PR Run #1175 attempt 1 was retried, but attempt 2 was cancelled during unit-test startup by overlapping PR-run concurrency. A newer PR run #1179 on the current documentation head `bddbd271790994a74ace16845e8657979c133b60` is in progress; its Gradle setup step is marked cancelled while the AndroidX/Compose audit step is still running, and the remaining steps have not completed. Older PR runs #1176–#1178 were cancelled/superseded. The authoritative exact-application-source push Run #1174 remains fully successful, including API 28 and API 26 instrumentation. Do not change app code to address the emulator install error or concurrency cancellations; wait for a clean terminal PR run once the queue settles.
+
+
+## Latest PR-side CI verification — 2026-12-31
+
+- PR Run [#1181](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52911737799), run ID `52911737799`, tested repository HEAD `d18861e29866c59fdf19e151d5de01f1843f729e` and completed with terminal conclusion `success`.
+- All build job steps passed: AAR metadata, AndroidX/Compose dependency audit, 194 JVM tests (0 failures/ignored), 17 API 36 instrumentation tests (0 failures/errors/skips), API 28 and API 26 backup/restore instrumentation, Debug APK assembly and artifact upload. The UI navigation smoke test passed.
+- Debug artifact ID `18307937776`, ZIP size 20,415,636 bytes. Extracted `app-debug.apk`: 21,212,660 bytes, SHA-256 `121a4218e85dd3c60a0a3f44ca5b9a216b45c001fe3222c971fc476eb8217f42`. PR publication was correctly skipped.
+- This supersedes the pending/cancelled PR-run notes above. Run #1175's emulator installation failure before tests started remains historical and was not reproduced in #1181.
+- The chart P1 visual acceptance remains open because no chart screenshots were generated or inspected. CI success does not establish pixel-level visual correctness.

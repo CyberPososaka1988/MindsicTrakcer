@@ -1,14 +1,10 @@
 # Implementation status — audited scope
 
-**State refreshed 2026-12-30T22:03:51.343Z after exact-SHA CI validation.** Current application/test revision: `21bd550f9790fd2f142b14e8e0ac29d11d3b3193`. A-01/A-02 correlation presentation and A-03 low-sample coefficient behavior are implemented. A-03 displays Pearson/Spearman coefficients from n≥2, keeps n=2..7 explicitly insufficient/preliminary, and leaves coefficients unavailable for n<2 or zero-variance inputs.
+**State refreshed 2026-12-31 after exact-SHA CI validation.** Active branch: `feature/yandex-music-history`; repository HEAD verified by PR CI: `d18861e29866c59fdf19e151d5de01f1843f729e`. Latest application/test source revision: `64e0b23f41a2252f024af9c8bde4e5eb1b60b57c`; later commits in the tested repository head are documentation-only. Analytics chart geometry is implemented with shared normalized geometry and five focused JVM regression tests.
 
-The narrowly approved compatibility correction in `app/src/androidTest/java/com/mindsictrakcer/app/ui/UiNavigationSmokeTest.kt` now reads `ClipboardManager` inside `instrumentation.runOnMainSync`; the diagnostic-report content assertion remains active. No product code, other tests, CI configuration, architecture, data contract, database schema, or dependency was changed in that correction.
+PR Run [#1181](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52911737799) completed successfully on repository HEAD `d18861e29866c59fdf19e151d5de01f1843f729e`. The build job passed AAR metadata, AndroidX/Compose audit, 194 JVM tests (0 failures/ignored), 17 API 36 instrumentation tests (0 failures/errors/skips), API 28 and API 26 backup/restore instrumentation, Debug APK assembly and artifact upload. The existing UI navigation smoke test also passed. Push Run #1174 on application/source SHA `64e0b23f41a2252f024af9c8bde4e5eb1b60b57c` independently passed the same required checks and published beta `beta-64e0b23f41a2`.
 
-Exact-SHA push Run [#1157](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52847312865) and PR Run [#1158](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52847320918) both completed successfully on `21bd550f9790fd2f142b14e8e0ac29d11d3b3193`. AAR metadata, AndroidX/Compose audit, JVM tests, API 36, API 28, API 26, Debug APK assembly and artifact upload all passed. Push run also published the beta Debug APK.
-
-Verified APK: **21,212,660 bytes**, SHA-256 `e2577140b2cc4cb5267d7bf914072cd8305bd4f5003db3e449ebb0895c8d6a0a`. Beta tag [beta-21bd550f9790](https://github.com/CyberPososaka1988/MindsicTrakcer/releases/tag/beta-21bd550f9790); [direct app-debug.apk](https://github.com/CyberPososaka1988/MindsicTrakcer/releases/download/beta-21bd550f9790/app-debug.apk). This is a Debug build, not a production-signed Release. The downloaded workflow artifact was extracted and verified as an Android APK; its size and SHA-256 match the published release asset.
-
-PR #2 remains Open + Draft against `fix/androidx-api36-aar-metadata`; it was not merged or closed. No changes were pushed to `main` or the base branch. Physical-device validation remains unverified.
+PR #2 remains Open + Draft against `fix/androidx-api36-aar-metadata`; no merge/close or main/base-branch changes were performed. The PR #1181 Debug artifact (ID `18307937776`) was extracted and verified: APK size 21,212,660 bytes, SHA-256 `121a4218e85dd3c60a0a3f44ca5b9a216b45c001fe3222c971fc476eb8217f42`. This is a Debug build, not a production-signed Release. Physical-device validation remains unverified.
 
 ### Analytics UX A-01/A-02 — implemented, exact-SHA CI passed (2026-12-30)
 
@@ -131,15 +127,18 @@ Required test layers: pure JVM parser fixtures first; importer/repository/Room r
 
 ## Validation state
 
-Latest CI-verified repository SHA: `3ba56e4d3a794b16a3b77ff5551291e09e8639c8`; latest application/source SHA: `06dcae0d88ab443a1fc34d758a437cc894f9b62f`. PR Runs #739 (`52271997288`) and #740 (`52272000737`) both reached terminal `success` on the repository SHA. Their build jobs passed AAR metadata, AndroidX/Compose audit, JVM unit tests, Android 36 migration instrumentation, API 28/26 backup/restore instrumentation, Debug APK assembly and artifact upload. Debug artifact ZIPs: #739 ID `18042070434` (20,088,200 bytes), #740 ID `18040607469` (20,088,200 bytes). Both publish jobs were skipped for pull_request events; no raw APK release is claimed for this repository SHA. Earlier source-level runs #696/#697 passed on `06dcae0...`, and #696 published the raw Debug APK recorded in BUILD.md. These checks do not prove a signed Release build, physical-device behavior, physical two-device transfer, exhaustive low-level filesystem failure injection or checked-in Room schema snapshots.
+Latest verified repository HEAD: `d18861e29866c59fdf19e151d5de01f1843f729e`, confirmed by PR Run #1181 (`52911737799`, success). Latest application/source SHA: `64e0b23f41a2252f024af9c8bde4e5eb1b60b57c`, confirmed by push Run #1174 (`52908779450`, success) and PR Run #1181 on the documentation-only repository head. Both runs passed 194 JVM tests, 17 API 36 instrumentation tests, API 28 and API 26 backup/restore instrumentation, Debug APK assembly and artifact upload. Push #1174 published the Debug beta APK; PR #1181 correctly skipped publication.
 
+PR #1181 Debug artifact: ID `18307937776`, ZIP size 20,415,636 bytes. Extracted APK: 21,212,660 bytes, SHA-256 `121a4218e85dd3c60a0a3f44ca5b9a216b45c001fe3222c971fc476eb8217f42`. This artifact is a Debug build, not a production-signed Release. Exact-SHA screenshot-based visual acceptance and physical-device validation remain outstanding.
 
 ## Development continuity
 
-- Mandatory agent workflow: [docs/DEVELOPMENT_CONTINUITY_PROTOCOL.md](DEVELOPMENT_CONTINUITY_PROTOCOL.md).
-- Repository-level agent instructions: [AGENTS.md](../AGENTS.md).
-- Latest CI-verified repository SHA: `3ba56e4d3a794b16a3b77ff5551291e09e8639c8` by PR Runs #739/#740; application/source SHA: `06dcae0d88ab443a1fc34d758a437cc894f9b62f`. Documentation-only commits after that SHA have not triggered Android CI due to workflow path filters. Exact artifacts and limitations are in BUILD.md. PR #2 remains Open + Draft. PR #5 is diverged from the current base; check the live compare before any integration. It is not merged or modified and must not be merged as-is.
-- PR #2 remains Open + Draft. Do not merge. `main`, PR #1 and the base branch remain untouched.
+- Active development branch: `feature/yandex-music-history`, observed HEAD `d18861e29866c59fdf19e151d5de01f1843f729e`. PR #2 remains Open + Draft against `fix/androidx-api36-aar-metadata`; do not merge or close it.
+- Live `main` HEAD: `4622b4e8638f9843a8c66850ebfcf9841d8b7776`. Compare at the observed branch HEAD: active branch is 162 commits ahead and 48 behind; merge base `0c80228dab699d64f0b549c7adf37e6f92f1de31`. Do not rebase/merge or modify main.
+- Exact repository-head PR validation: Run #1181 succeeded on `d18861e29866c59fdf19e151d5de01f1843f729e`; application/source SHA `64e0b23f41a2252f024af9c8bde4e5eb1b60b57c` also passed push Run #1174. The current PR navigation smoke test passed.
+- UI redesign branch history is already reachable from main; do not repeat UI merges. PR #5 is an old, non-mergeable documentation PR based on an obsolete feature SHA; PR #7/#8 are superseded drafts. Preserve their states.
+- Chart screenshot-based visual acceptance remains unverified. The current workflow does not emit chart screenshots; adding screenshot capture would change CI policy and requires explicit approval.
+- Main, PR #2 and the base branch were not modified in this verification increment.
 
 
 ## Marker timeline overlay follow-up
@@ -272,10 +271,8 @@ The CSV correction identity still uses source filename + row number + local time
 - Added five focused JVM regression tests for constant/single-point values, null/non-finite gaps, sparse/unsorted dates, one-day ranges and marker bounds.
 - No Room schema, DAO, persistence, import/export, backup/restore, navigation or external API contract changed.
 - Exact source SHA `64e0b23f41a2252f024af9c8bde4e5eb1b60b57c` passed push Run #1174: 194 JVM tests (0 failures/ignored); 17 API 36 instrumentation tests (0 failures/errors/skips); API 28 and API 26 backup/restore instrumentation steps; Debug APK build/upload; direct beta prerelease publication.
-- PR Run #1175 was still running at the time of this update. Visual screenshot inspection at representative sizes remains outstanding because the current workflow does not generate chart screenshot artifacts.
-
-### PR CI environment retry — 2026-12-31
-
-PR Run #1175 attempt 1 failed at API 28 before tests started: emulator console startup failed and ddmlib could not install the already-built `app-debug.apk` (`Failed to install split APK(s)`). Diagnostics confirm 0 tests started. The exact same source SHA passed API 28 in push Run #1174. Only the failed PR build job was rerun; attempt 2 was in progress at handoff. No application-code change is indicated by this failure.
-
-**Latest PR-side CI state — 2026-12-31:** The API 28 emulator install failure from PR Run #1175 attempt 1 was retried, but attempt 2 was cancelled during unit-test startup by overlapping PR-run concurrency. A newer PR run #1179 on the current documentation head `bddbd271790994a74ace16845e8657979c133b60` is in progress; its Gradle setup step is marked cancelled while the AndroidX/Compose audit step is still running, and the remaining steps have not completed. Older PR runs #1176–#1178 were cancelled/superseded. The authoritative exact-application-source push Run #1174 remains fully successful, including API 28 and API 26 instrumentation. Do not change app code to address the emulator install error or concurrency cancellations; wait for a clean terminal PR run once the queue settles.
+- PR Run #1181 on repository HEAD `d18861e29866c59fdf19e151d5de01f1843f729e` completed successfully. The application source remains `64e0b23f41a2252f024af9c8bde4e5eb1b60b57c`; the intervening commits are documentation-only.
+- PR #1181 passed 194 JVM tests, 17 API 36 instrumentation tests, API 28 and API 26 instrumentation, Debug APK assembly and artifact upload. `UiNavigationSmokeTest.launchesAndNavigatesPrimaryScreensAndAutomation` passed.
+- The PR Debug APK artifact ID `18307937776` was extracted and verified: 21,212,660 bytes, SHA-256 `121a4218e85dd3c60a0a3f44ca5b9a216b45c001fe3222c971fc476eb8217f42`. Pull-request publication was correctly skipped.
+- Earlier PR #1175 emulator install failure and overlapping-run cancellations are historical/superseded; they are not current CI blockers. The same source SHA passed the push run #1174 and the later PR run #1181.
+- Screenshot-based visual inspection at representative sizes remains outstanding because the current workflow does not generate chart screenshot artifacts. Keep the P1 visual acceptance item open.
