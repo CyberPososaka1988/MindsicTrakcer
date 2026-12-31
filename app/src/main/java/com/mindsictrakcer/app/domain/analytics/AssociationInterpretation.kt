@@ -35,7 +35,6 @@ fun presentDailyAssociation(
     metric: String
 ): AssociationPresentation {
     require(metric.isNotBlank())
-    require(predictor.isNotBlank())
     val evidence = when {
         sampleSize < StatisticalAnalysis.MINIMUM_ASSOCIATION_DAYS ->
             "Недостаточно наблюдений · ${sampleSize} из 8 необходимых календарных дней"
@@ -72,7 +71,7 @@ fun presentDailyAssociation(
         }
         else -> {
             headline = "Обратное соответствие"
-            explanation = "В дни с большей ${predictor} оценка «${metric}» в этой выборке чаще была ниже."
+            explanation = "В дни с более высокой музыкальной активностью оценка «${metric}» в этой выборке чаще была ниже."
         }
     }
     return AssociationPresentation(
