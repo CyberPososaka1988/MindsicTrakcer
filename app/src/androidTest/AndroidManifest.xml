@@ -5,5 +5,9 @@
             android:name="com.mindsictrakcer.app.data.backup.BackupTestProvider"
             android:authorities="com.mindsictrakcer.app.test.backup"
             android:exported="true" />
+        <provider
+            android:name="com.mindsictrakcer.app.data.importer.CsvFolderTestDocumentsProvider"
+            android:authorities="com.mindsictrakcer.app.test.csv"
+            android:exported="true" />
     </application>
 </manifest>

@@ -16,7 +16,9 @@ import java.security.MessageDigest
 class CsvFolderScanWorker @JvmOverloads constructor(
     appContext: Context,
     params: WorkerParameters,
-    private val settings: SettingsRepository = SettingsRepository(appContext)
+    private val settings: SettingsRepository = SettingsRepository(appContext),
+    private val database: MindsicDatabase? = null,
+    private val hasPersistedReadGrant: ((String) -> Boolean)? = null
 ) :
     CoroutineWorker(appContext, params) {
 
@@ -24,7 +26,7 @@ class CsvFolderScanWorker @JvmOverloads constructor(
         val rawUri = settings.csvExportFolderUri.first() ?: return@withContext Result.success()
         val treeUri = runCatching { Uri.parse(rawUri) }.getOrNull()
             ?: return@withContext Result.success()
-        val hasReadGrant = CsvFolderPermissionPolicy.hasReadGrant(
+        val hasReadGrant = hasPersistedReadGrant?.invoke(rawUri) ?: CsvFolderPermissionPolicy.hasReadGrant(
             rawUri,
             applicationContext.contentResolver.persistedUriPermissions.map { it.uri.toString() to it.isReadPermission }
         )
@@ -57,7 +59,7 @@ class CsvFolderScanWorker @JvmOverloads constructor(
                 }
             } ?: return@withContext Result.retry()
 
-            val importer = MoodImportRepository(MindsicDatabase.get(applicationContext))
+            val importer = MoodImportRepository(database ?: MindsicDatabase.get(applicationContext))
             for ((documentId, name) in candidates) {
                 val documentUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, documentId)
                 val bytes = resolver.openInputStream(documentUri)?.use { it.readBytes() } ?: continue
