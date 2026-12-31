@@ -22,7 +22,8 @@ import java.time.LocalDate
 @RunWith(AndroidJUnit4::class)
 class MoodEntryDaoScaleInstrumentedTest {
     @Test
-    fun fullHistoryAndSingleDayQueriesReturnExpectedRowsAtTenThousandEntries() = runBlocking {
+    fun fullHistoryAndSingleDayQueriesReturnExpectedRowsAtTenThousandEntries() {
+        runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val database = Room.inMemoryDatabaseBuilder(context, MindsicDatabase::class.java)
             .allowMainThreadQueries()
@@ -76,6 +77,7 @@ class MoodEntryDaoScaleInstrumentedTest {
             )
         } finally {
             database.close()
+        }
         }
     }
 
