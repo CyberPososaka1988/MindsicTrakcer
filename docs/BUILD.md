@@ -1,3 +1,16 @@
+## Latest verified source increment — analytics chart geometry (2026-12-31)
+
+- Application/source SHA: `64e0b23f41a2252f024af9c8bde4e5eb1b60b57c`.
+- Push workflow: [Run #1174](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52908779450), ID `52908779450`, terminal result `success`.
+- PR workflow: [Run #1175](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52908784028) was still in progress at the time of this documentation update; no terminal result is claimed.
+- Verified push steps: AAR metadata, AndroidX/Compose dependency audit, 194 JVM unit tests (0 failures, 0 ignored), API 36 instrumentation (17 tests, 0 failures/errors/skips), API 28 backup/restore, API 26 backup/restore, Debug APK assembly and artifact upload. Push-only beta publication succeeded.
+- Debug artifact: ID `18307009044`, name `MindsicTrakcer-debug`, ZIP size 20,415,638 bytes, SHA-256 `ecf479827a22ebf33ab3f6802b9ccf01a76509b11450ce58bacb380d3e78ba01`.
+- Diagnostics artifact: ID `18306738095`, ZIP size 137,583 bytes.
+- Extracted `app-debug.apk`: 21,212,660 bytes; file type Android package archive; SHA-256 `4436b3dcc9c2e3f5f6fdb393214c2ece835ca91710b20814ff4d955878319f5f`.
+- Beta release: [beta-64e0b23f41a2](https://github.com/CyberPososaka1988/MindsicTrakcer/releases/tag/beta-64e0b23f41a2); direct Debug APK [app-debug.apk](https://github.com/CyberPososaka1988/MindsicTrakcer/releases/download/beta-64e0b23f41a2/app-debug.apk), asset ID `976200972`. Not a production-signed Release.
+- Implemented normalized shared chart geometry for Sparkline, MarkerOverlayTimelineChart and DashboardMetricTimeline; added five JVM geometry regression tests.
+- Screenshot-based visual acceptance at representative screen sizes remains unverified; the current Android workflow uploads diagnostics and APK but no chart screenshots.
+
 ## Latest verified source increment — CSV and analytics integrity (2026-12-30)
 
 - Application/source SHA: 61b37b48ae136aa4945d425c381d24678a953564.
