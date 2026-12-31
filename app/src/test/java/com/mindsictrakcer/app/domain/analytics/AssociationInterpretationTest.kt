@@ -50,4 +50,54 @@ class AssociationInterpretationTest {
         assertEquals(expected, describeAssociationDirection(Double.POSITIVE_INFINITY, "Музыка"))
     }
 
+
+    @Test
+    fun hidesNumericCoefficientsUntilEightMatchedCalendarDays() {
+        val result = presentDailyAssociation(0.9, 3, "стресс")
+        assertEquals("Недостаточно наблюдений", result.headline)
+        assertEquals(false, result.coefficientsVisible)
+        assertEquals(
+            "Сейчас есть 3 совпавших календарных дней. Для показа коэффициентов нужно не менее 8. События прослушивания не считаются отдельными независимыми днями.",
+            result.explanation
+        )
+    }
+
+    @Test
+    fun labelsNearZeroAsNoNoticeableLinearAssociationButKeepsEstimateVisible() {
+        val result = presentDailyAssociation(0.01, 12, "энергия")
+        assertEquals("Заметной линейной связи не видно", result.headline)
+        assertEquals(true, result.coefficientsVisible)
+    }
+
+    @Test
+    fun describesPositiveAndNegativeAssociationsInMetricLanguage() {
+        assertEquals(
+            "Положительное соответствие",
+            presentDailyAssociation(0.31, 20, "настроение").headline
+        )
+        assertEquals(
+            "Обратное соответствие",
+            presentDailyAssociation(-0.29, 20, "стресс").headline
+        )
+    }
+
+    @Test
+    fun doesNotShowCoefficientsWhenMetricHasNoVariation() {
+        val result = presentDailyAssociation(null, 12, "стресс")
+        assertEquals("Связь не оценивается", result.headline)
+        assertEquals(false, result.coefficientsVisible)
+    }
+
+    @Test
+    fun describesArtistGroupComparisonWithoutCausalLanguage() {
+        assertEquals(
+            "В дни с записью исполнителя средняя оценка «стресс» была ниже.",
+            describeGroupComparison(1.1, 3.2, "стресс")
+        )
+        assertEquals(
+            "Средние оценки «настроение» в двух группах совпали.",
+            describeGroupComparison(4.0, 4.0, "настроение")
+        )
+    }
+
 }
