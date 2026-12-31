@@ -228,7 +228,7 @@ internal fun MusicScreen(
             Panel(tint = MaterialTheme.colorScheme.secondaryContainer) {
                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                     Text(
-                        "\${moodMusicDays.sumOf { it.eventCount }} музыкальных событий на \${moodMusicDays.size} совпавших календарных днях",
+                        "${moodMusicDays.sumOf { it.eventCount }} музыкальных событий на ${moodMusicDays.size} совпавших календарных днях",
                         fontSize = 11.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -243,13 +243,13 @@ internal fun MusicScreen(
                         Text(presentation.headline, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
                         Text(presentation.explanation, fontSize = 12.sp)
                         Text(
-                            "Для этой оценки использовано \${result.sampleSize} совпавших календарных дней.",
+                            "Для этой оценки использовано ${result.sampleSize} совпавших календарных дней.",
                             fontSize = 10.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         if (presentation.coefficientsVisible) {
                             Text(
-                                "Технические детали: Pearson r = \${result.pearson?.let { String.format(Locale.US, "%.2f", it) } ?: "—"} · Spearman ρ = \${result.spearman?.let { String.format(Locale.US, "%.2f", it) } ?: "—"}",
+                                "Технические детали: Pearson r = ${result.pearson?.let { String.format(Locale.US, "%.2f", it) } ?: "—"} · Spearman ρ = ${result.spearman?.let { String.format(Locale.US, "%.2f", it) } ?: "—"}",
                                 fontSize = 11.sp,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -391,7 +391,7 @@ internal fun ArtistMoodCorrelationCard(insights: List<ArtistMoodInsight>) {
                     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(insight.artist, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
                         Text(
-                            "\${insight.eventCount} событий истории · \${insight.activeDays} дней с записью · \${insight.matchedMoodDays} дней хотя бы с одной эмоциональной оценкой",
+                            "${insight.eventCount} событий истории · ${insight.activeDays} дней с записью · ${insight.matchedMoodDays} дней хотя бы с одной эмоциональной оценкой",
                             fontSize = 11.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -418,7 +418,7 @@ private fun ArtistMetricLine(label: String, metric: com.mindsictrakcer.app.domai
         Text(label, fontWeight = FontWeight.Medium, fontSize = 12.sp)
         if (!enoughDays) {
             Text(
-                "Недостаточно наблюдений: \${result.sampleSize} совпавших дней из 8 необходимых. Численные коэффициенты и сравнение средних пока скрыты.",
+                "Недостаточно наблюдений: ${result.sampleSize} совпавших дней из 8 необходимых. Численные коэффициенты и сравнение средних пока скрыты.",
                 fontSize = 11.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -432,13 +432,13 @@ private fun ArtistMetricLine(label: String, metric: com.mindsictrakcer.app.domai
                 fontSize = 12.sp
             )
             Text(
-                "С записью исполнителя: \${metric.averageWhenRecorded?.let { String.format(Locale.US, "%.1f", it) } ?: "—"} (\${metric.daysWhenRecorded} дн.) · без записи в архиве: \${metric.averageWhenNotRecorded?.let { String.format(Locale.US, "%.1f", it) } ?: "—"} (\${metric.daysWhenNotRecorded} дн.)",
+                "С записью исполнителя: ${metric.averageWhenRecorded?.let { String.format(Locale.US, "%.1f", it) } ?: "—"} (${metric.daysWhenRecorded} дн.) · без записи в архиве: ${metric.averageWhenNotRecorded?.let { String.format(Locale.US, "%.1f", it) } ?: "—"} (${metric.daysWhenNotRecorded} дн.)",
                 fontSize = 10.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             if (result.pearson != null && result.spearman != null) {
                 Text(
-                    "Технические детали: Pearson r = \${String.format(Locale.US, "%.2f", result.pearson)} · Spearman ρ = \${String.format(Locale.US, "%.2f", result.spearman)} · n = \${result.sampleSize} дней",
+                    "Технические детали: Pearson r = ${String.format(Locale.US, "%.2f", result.pearson)} · Spearman ρ = ${String.format(Locale.US, "%.2f", result.spearman)} · n = ${result.sampleSize} дней",
                     fontSize = 10.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -461,7 +461,7 @@ private fun ArtistMetricLine(label: String, metric: com.mindsictrakcer.app.domai
             )
         }
         Text(
-            "Дни с записью: \${metric.daysWhenRecorded} · дни без записи в архиве: \${metric.daysWhenNotRecorded}",
+            "Дни с записью: ${metric.daysWhenRecorded} · дни без записи в архиве: ${metric.daysWhenNotRecorded}",
             fontSize = 10.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
