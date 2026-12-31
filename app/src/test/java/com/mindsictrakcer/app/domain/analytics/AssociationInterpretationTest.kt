@@ -50,4 +50,121 @@ class AssociationInterpretationTest {
         assertEquals(expected, describeAssociationDirection(Double.POSITIVE_INFINITY, "Музыка"))
     }
 
+
+    @Test
+    fun hidesNumericCoefficientsUntilEightMatchedCalendarDays() {
+        val result = presentDailyAssociation(0.9, 3, "стресс")
+        assertEquals("Недостаточно наблюдений", result.headline)
+        assertEquals(false, result.coefficientsVisible)
+        assertEquals(
+            "Сейчас есть 3 совпавших календарных дней. Для показа коэффициентов нужно не менее 8. События прослушивания не считаются отдельными независимыми днями.",
+            result.explanation
+        )
+    }
+
+    @Test
+    fun labelsNearZeroAsNoNoticeableLinearAssociationButKeepsEstimateVisible() {
+        val result = presentDailyAssociation(0.01, 12, "энергия")
+        assertEquals("Заметной линейной связи не видно", result.headline)
+        assertEquals(true, result.coefficientsVisible)
+    }
+
+    @Test
+    fun describesPositiveAndNegativeAssociationsInMetricLanguage() {
+        assertEquals(
+            "Положительное соответствие",
+            presentDailyAssociation(0.31, 20, "настроение").headline
+        )
+        assertEquals(
+            "Обратное соответствие",
+            presentDailyAssociation(-0.29, 20, "стресс").headline
+        )
+    }
+
+    @Test
+    fun doesNotShowCoefficientsWhenMetricHasNoVariation() {
+        val result = presentDailyAssociation(null, 12, "стресс")
+        assertEquals("Связь не оценивается", result.headline)
+        assertEquals(false, result.coefficientsVisible)
+    }
+
+    @Test
+    fun describesArtistGroupComparisonWithoutCausalLanguage() {
+        assertEquals(
+            "В дни с записью исполнителя средняя оценка «стресс» была ниже.",
+            describeGroupComparison(1.1, 3.2, "стресс")
+        )
+        assertEquals(
+            "Средние оценки «настроение» в двух группах совпали.",
+            describeGroupComparison(4.0, 4.0, "настроение")
+        )
+    }
+
+
+    @Test
+    fun reportsInsufficientSamplesSeparatelyForMoodEnergyAndStress() {
+        listOf("настроение", "энергия", "стресс").forEach { metric ->
+            val presentation = presentDailyAssociation(0.8, 3, metric)
+            assertEquals("Недостаточно наблюдений", presentation.headline)
+            assertEquals(false, presentation.coefficientsVisible)
+            assertEquals(true, presentation.explanation.contains("3 совпавших календарных дней"))
+        }
+    }
+
+    @Test
+    fun keepsWeakValidAssociationsVisibleOnceSampleGuardIsMet() {
+        val presentation = presentDailyAssociation(-0.01, 8, "стресс")
+        assertEquals("Заметной линейной связи не видно", presentation.headline)
+        assertEquals(true, presentation.coefficientsVisible)
+        assertEquals("Предварительное наблюдение · 8 совпавших дней", presentation.evidenceLabel)
+    }
+
+
+    @Test
+    fun explainsSameDayAndNextDayLagWithoutInventingWithinDayTime() {
+        val sameDay = presentCalendarLag(0)
+        assertEquals("тот же календарный день", sameDay.label)
+        assertEquals(
+            "Музыка и оценка относятся к одной календарной дате; порядок внутри дня неизвестен.",
+            sameDay.explanation
+        )
+        val nextDay = presentCalendarLag(1)
+        assertEquals("оценка на следующий календарный день", nextDay.label)
+        assertEquals("Дата музыки — накануне даты эмоциональной оценки.", nextDay.explanation)
+    }
+
+    @Test
+    fun explainsLongerCalendarLagAndRejectsUnsupportedValues() {
+        assertEquals(
+            "оценка через 3 календарных дня",
+            presentCalendarLag(3).label
+        )
+        org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
+            presentCalendarLag(-1)
+        }
+        org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
+            presentCalendarLag(8)
+        }
+    }
+
+
+    @Test
+    fun refusesNonFiniteAndOutOfRangeCoefficients() {
+        listOf(Double.NaN, Double.POSITIVE_INFINITY, 1.2, -1.2).forEach { coefficient ->
+            val presentation = presentDailyAssociation(coefficient, 12, "стресс")
+            assertEquals("Связь не оценивается", presentation.headline)
+            assertEquals(false, presentation.coefficientsVisible)
+        }
+    }
+
+
+    @Test
+    fun usesMetricSpecificHumanLanguageForInverseAssociation() {
+        val presentation = presentDailyAssociation(-0.29, 20, "стресс")
+        assertEquals(
+            "В дни с более высокой музыкальной активностью средняя оценка стресса в этой выборке чаще была ниже.",
+            presentation.explanation
+        )
+    }
+
 }

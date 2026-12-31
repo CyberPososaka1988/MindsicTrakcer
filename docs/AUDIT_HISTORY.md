@@ -124,3 +124,14 @@
 - Не выводить секреты в логи, CI-артефакты или диагностические отчёты.
 - Сохранять ссылки на CI и идентификаторы запусков, а не копии секретных логов.
 - Реестр не является мониторингом и не запускает проверки автоматически; он хранит воспроизводимую историю проверок в Git.
+
+## 2026-12-31 — P1 human-readable music correlations
+
+- Branch: `fix/p1-human-readable-correlations-2026-12-31`
+- Application/test SHA: `b6a6bedad8388d3631c67257a38290e667ee1480`
+- PR #17: https://github.com/CyberPososaka1988/MindsicTrakcer/pull/17 (open, not merged).
+- Follow-up report: [TECHNICAL_AUDIT_2026-12-31_CORRELATION_UX_FOLLOW_UP.md](TECHNICAL_AUDIT_2026-12-31_CORRELATION_UX_FOLLOW_UP.md).
+- Exact-SHA GitHub Actions Run #1228 (`52996246064`) passed: JVM unit tests, API 36 migration instrumentation, API 28/API 26 backup/restore instrumentation, Debug APK build and artifact upload.
+- Debug APK artifact #18343207111; extracted APK size 21,245,428 bytes; SHA-256 `bfacb42837a1dd79d877e5ba5d3071d46f012b427ff9d46d8fef28ca7386945d`.
+- Workflow signature-verification and UI-review steps were skipped for this PR event. APK ZIP integrity and signing-block marker were checked locally; no independent apksigner verification or physical-device visual test is claimed.
+- No Room schema, migrations, source identity, backup format or CI workflow policy changes. Main remains unchanged.

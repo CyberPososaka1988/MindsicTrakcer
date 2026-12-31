@@ -19,6 +19,8 @@ import com.mindsictrakcer.app.data.db.*
 import com.mindsictrakcer.app.data.yandex.YandexConnectionState
 import com.mindsictrakcer.app.domain.analytics.StatisticalAnalysis
 import com.mindsictrakcer.app.domain.analytics.ArtistMoodInsight
+import com.mindsictrakcer.app.domain.analytics.presentDailyAssociation
+import com.mindsictrakcer.app.domain.analytics.describeGroupComparison
 import com.mindsictrakcer.app.domain.music.MusicEraAnalysis
 import com.mindsictrakcer.app.domain.music.MusicEraReadiness
 import com.mindsictrakcer.app.domain.music.MusicEraTransitionStatus
@@ -224,32 +226,41 @@ internal fun MusicScreen(
         item {
             Text("Музыка и эмоциональные оценки", fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
             Panel(tint = MaterialTheme.colorScheme.secondaryContainer) {
-                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    Text(
+                        "${moodMusicDays.sumOf { it.eventCount }} музыкальных событий на ${moodMusicDays.size} совпавших календарных днях",
+                        fontSize = 11.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                     correlations.forEach { (metric, result) ->
-                        if (result.pearson != null && result.spearman != null) {
-                            val label = when (result.evidenceLevel) {
-                                com.mindsictrakcer.app.domain.analytics.EvidenceLevel.INSUFFICIENT -> "предварительно · нестабильно"
-                                com.mindsictrakcer.app.domain.analytics.EvidenceLevel.PRELIMINARY -> "предварительно"
-                                com.mindsictrakcer.app.domain.analytics.EvidenceLevel.EXPLORATORY -> "исследовательский анализ"
-                                com.mindsictrakcer.app.domain.analytics.EvidenceLevel.STABILITY_REVIEW -> "можно оценивать устойчивость"
-                            }
-                            Text("$metric · Pearson ${String.format(Locale.US, "%.2f", result.pearson)} · Spearman ${String.format(Locale.US, "%.2f", result.spearman)} · n=${result.sampleSize} · $label", fontWeight = FontWeight.Medium, fontSize = 12.sp)
-                            if (result.evidenceLevel == com.mindsictrakcer.app.domain.analytics.EvidenceLevel.INSUFFICIENT) {
-                                Text("Недостаточно наблюдений для обычной интерпретации (n=${result.sampleSize}; требуется ≥8). Коэффициент предварительный и может быть крайне нестабильным.", fontSize = 11.sp, color = MaterialTheme.colorScheme.tertiary)
-                            }
-                        } else if (result.evidenceLevel == com.mindsictrakcer.app.domain.analytics.EvidenceLevel.INSUFFICIENT) {
-                            Text("$metric: коэффициент пока не рассчитывается (n=${result.sampleSize}; для расчёта нужно ≥2, для обычной интерпретации — ≥8).", fontSize = 12.sp)
-                        } else {
-                            Text("$metric: коэффициент не рассчитывается из-за отсутствия вариации.", fontSize = 12.sp)
+                        val presentation = presentDailyAssociation(
+                            pearson = result.pearson,
+                            sampleSize = result.sampleSize,
+                            metric = metric.lowercase(Locale.forLanguageTag("ru")),
+                        )
+                        HorizontalDivider()
+                        Text(metric, fontWeight = FontWeight.Medium, fontSize = 13.sp)
+                        Text(presentation.headline, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                        Text(presentation.explanation, fontSize = 12.sp)
+                        Text(
+                            "Для этой оценки использовано ${result.sampleSize} совпавших календарных дней.",
+                            fontSize = 10.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        if (presentation.coefficientsVisible) {
+                            Text(
+                                "Технические детали: Pearson r = ${result.pearson?.let { String.format(Locale.US, "%.2f", it) } ?: "—"} · Spearman ρ = ${result.spearman?.let { String.format(Locale.US, "%.2f", it) } ?: "—"}",
+                                fontSize = 11.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         }
+                        Text(presentation.evidenceLabel, fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    Text("Сопоставлены число музыкальных событий за календарный день и средняя оценка показателя за тот же день. Коэффициенты показываются при n≥2; при 2–7 совпавших датах они предварительные и сопровождаются предупреждением о недостаточной выборке. При 8–19 наблюдениях вывод предварительный, от 20 — исследовательский анализ, от 30 можно дополнительно оценивать устойчивость. Это описательные ассоциации, не причинно-следственные связи.", fontSize = 12.sp)
-                }
-            }
-            moodMusicDays.take(10).forEach { day ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(day.day, fontSize = 12.sp)
-                    Text(day.eventCount.toString() + " событий · Н " + (day.averageMood?.let { String.format(Locale.US, "%.1f", it) } ?: "—") + " · Э " + (day.averageEnergy?.let { String.format(Locale.US, "%.1f", it) } ?: "—") + " · С " + (day.averageStress?.let { String.format(Locale.US, "%.1f", it) } ?: "—"), fontSize = 11.sp)
+                    Text(
+                        "Одна точка — один календарный день; несколько событий в этот день не увеличивают число независимых наблюдений. Отсутствующие и недатированные дни не считаются нулём. p-value и доверительный интервал не рассчитываются. Это описательное совпадение, не доказательство влияния музыки.",
+                        fontSize = 11.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
         }
@@ -366,16 +377,24 @@ internal fun MusicScreen(
 @Composable
 internal fun ArtistMoodCorrelationCard(insights: List<ArtistMoodInsight>) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Исполнители и настроение", fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
-        Text("Исследовательское сопоставление дней с записью исполнителя и эмоциональными оценками за те же дни.", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("Исполнители и эмоциональные оценки", fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
+        Text(
+            "Сравниваются календарные дни, когда исполнитель есть в импортированной истории, с другими днями, где есть эмоциональная оценка.",
+            fontSize = 11.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
         if (insights.isEmpty()) {
             MusicEmpty("Пока нет датированных исполнителей и совпадающих эмоциональных оценок.")
         } else {
             insights.forEach { insight ->
                 Panel {
-                    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(insight.artist, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
-                        Text("${insight.eventCount} событий истории · ${insight.activeDays} дней с записью · n=${insight.matchedMoodDays} дней с оценками", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(
+                            "${insight.eventCount} событий истории · ${insight.activeDays} дней с записью · ${insight.matchedMoodDays} дней хотя бы с одной эмоциональной оценкой",
+                            fontSize = 11.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                         ArtistMetricLine("Настроение", insight.mood)
                         ArtistMetricLine("Энергия", insight.energy)
                         ArtistMetricLine("Стресс", insight.stress)
@@ -383,47 +402,69 @@ internal fun ArtistMoodCorrelationCard(insights: List<ArtistMoodInsight>) {
                 }
             }
         }
-        Text("Важно: отсутствие исполнителя в импортированной истории не доказывает, что его не слушали. История может быть неполной; дни без записи — только условная группа сравнения. Корреляция не означает причинность, малые выборки нестабильны.", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            "Важно: отсутствие исполнителя в импортированной истории не доказывает, что его не слушали. Дни без записи — только дни без записи в архиве, а не подтверждённые дни без прослушивания. Это описательное сравнение, не причинный вывод; p-value и доверительные интервалы не рассчитываются.",
+            fontSize = 11.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
 
 @Composable
 private fun ArtistMetricLine(label: String, metric: com.mindsictrakcer.app.domain.analytics.ArtistMoodMetric) {
     val result = metric.association
-    val present = metric.averageWhenRecorded
-    val absent = metric.averageWhenNotRecorded
-    val comparison = when {
-        present == null || absent == null -> "Недостаточно данных для сравнения средних значений."
-        present > absent -> "Среднее значение выше в дни с записью исполнителя."
-        present < absent -> "Среднее значение ниже в дни с записью исполнителя."
-        else -> "Средние значения в двух группах совпадают."
-    }
-    val evidence = when {
-        result.pearson == null || result.spearman == null -> if (result.sampleSize < 2) {
-            "Недостаточно совпавших дней (n=${result.sampleSize}); для расчёта коэффициента нужно ≥2."
-        } else {
-            "Коэффициент не рассчитывается: один из показателей не имеет вариации."
-        }
-        result.evidenceLevel == com.mindsictrakcer.app.domain.analytics.EvidenceLevel.INSUFFICIENT ->
-            "Недостаточно наблюдений для обычной интерпретации (n=${result.sampleSize}; требуется ≥8); коэффициент предварительный и нестабильный"
-        result.evidenceLevel == com.mindsictrakcer.app.domain.analytics.EvidenceLevel.PRELIMINARY -> "Предварительное наблюдение"
-        result.evidenceLevel == com.mindsictrakcer.app.domain.analytics.EvidenceLevel.EXPLORATORY -> "Исследовательское наблюдение"
-        else -> "Выборка допускает проверку устойчивости"
-    }
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    val enoughDays = result.sampleSize >= StatisticalAnalysis.MINIMUM_ASSOCIATION_DAYS
+    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
         Text(label, fontWeight = FontWeight.Medium, fontSize = 12.sp)
-        Text(comparison, fontSize = 11.sp)
+        if (!enoughDays) {
+            Text(
+                "Недостаточно наблюдений: ${result.sampleSize} совпавших дней из 8 необходимых. Численные коэффициенты и сравнение средних пока скрыты.",
+                fontSize = 11.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        } else {
+            Text(
+                describeGroupComparison(
+                    meanWhenPresent = metric.averageWhenRecorded,
+                    meanWhenAbsent = metric.averageWhenNotRecorded,
+                    metric = label.lowercase(Locale.forLanguageTag("ru"))
+                ),
+                fontSize = 12.sp
+            )
+            Text(
+                "С записью исполнителя: ${metric.averageWhenRecorded?.let { String.format(Locale.US, "%.1f", it) } ?: "—"} (${metric.daysWhenRecorded} дн.) · без записи в архиве: ${metric.averageWhenNotRecorded?.let { String.format(Locale.US, "%.1f", it) } ?: "—"} (${metric.daysWhenNotRecorded} дн.)",
+                fontSize = 10.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            if (result.pearson != null && result.spearman != null) {
+                Text(
+                    "Технические детали: Pearson r = ${String.format(Locale.US, "%.2f", result.pearson)} · Spearman ρ = ${String.format(Locale.US, "%.2f", result.spearman)} · n = ${result.sampleSize} дней",
+                    fontSize = 10.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            } else {
+                Text(
+                    "Коэффициент не рассчитывается: один из показателей не имеет вариации.",
+                    fontSize = 10.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Text(
+                when (result.evidenceLevel) {
+                    com.mindsictrakcer.app.domain.analytics.EvidenceLevel.PRELIMINARY -> "Предварительное наблюдение"
+                    com.mindsictrakcer.app.domain.analytics.EvidenceLevel.EXPLORATORY -> "Исследовательское наблюдение"
+                    com.mindsictrakcer.app.domain.analytics.EvidenceLevel.STABILITY_REVIEW -> "Нужна отдельная проверка устойчивости"
+                    com.mindsictrakcer.app.domain.analytics.EvidenceLevel.INSUFFICIENT -> "Недостаточно наблюдений"
+                },
+                fontSize = 10.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
         Text(
-            "Среднее: с записью ${present?.let { String.format(Locale.US, "%.1f", it) } ?: "—"} (${metric.daysWhenRecorded} дн.) · без записи ${absent?.let { String.format(Locale.US, "%.1f", it) } ?: "—"} (${metric.daysWhenNotRecorded} дн.)",
+            "Дни с записью: ${metric.daysWhenRecorded} · дни без записи в архиве: ${metric.daysWhenNotRecorded}",
             fontSize = 10.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        Text(
-            "Pearson r = ${result.pearson?.let { String.format(Locale.US, "%.2f", it) } ?: "—"} · Spearman ρ = ${result.spearman?.let { String.format(Locale.US, "%.2f", it) } ?: "—"} · n = ${result.sampleSize}",
-            fontSize = 10.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Text(evidence, fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 @Composable
