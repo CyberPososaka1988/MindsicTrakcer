@@ -45,12 +45,16 @@ No Room entities, schema, migrations, raw observations, source identity, import 
 
 ## Verification
 
-- Exact application/test source SHA at initial PR creation: `4a2b946ef5f558ebd6b1b34cba4ee66155409ee4`.
-- GitHub Actions PR Run #1225 (`52996097997`) was queued when this report was first written. Do not treat the implementation as fully verified until a terminal successful run covers the final code SHA.
-- APK artifact, package metadata, APK checksum and UI-review evidence are pending terminal CI results.
+- Exact application/test source SHA: `b6a6bedad8388d3631c67257a38290e667ee1480`.
+- GitHub Actions PR Run #1228 (`52996246064`) completed with `success` on that exact SHA: [run #1228](https://github.com/CyberPososaka1988/MindsicTrakcer/actions/runs/52996246064).
+- Passed: AAR metadata verification; AndroidX/Compose dependency audit; JVM unit tests; API 36 migration instrumentation; API 28 and API 26 backup/restore instrumentation; Debug APK assembly; diagnostics and APK artifact upload.
+- The UI-review upload step was skipped because this was a PR run; the workflow only generates that review on `main`.
+- The workflow's `Verify APK package and signature` step was skipped because it is restricted to `main`. The downloaded APK ZIP passed integrity validation; the extracted `app-debug.apk` is 21,245,428 bytes, has AndroidManifest.xml, 15 DEX files, resources.arsc and an APK Signing Block marker. SHA-256: `bfacb42837a1dd79d877e5ba5d3071d46f012b427ff9d46d8fef28ca7386945d`. An independent `apksigner verify` was not run; do not claim cryptographic signature verification.
+- Debug APK artifact ID `18343207111`, archive size 20,443,073 bytes, archive SHA-256 `e370274fff95bb5e54c72e75462a10963a8b3d95d8d5c2182f1f3664a8268eec`, retained until 2027-01-14.
 
 ## Remaining limitations
 
-- No p-values, confidence intervals or statistical-significance claims.
+- No p-values, confidence intervals or statistical-significance claims; the current pipeline has no validated inferential model.
 - No physical-device visual acceptance is claimed by unit tests or CI emulator evidence alone.
+- The PR remains open and unmerged; `main` was not modified. Merge requires the user's explicit authorization.
 - Artist absence from an incomplete archive remains an unknown, not a verified no-listening day.
