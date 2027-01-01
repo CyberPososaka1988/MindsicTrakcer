@@ -111,6 +111,7 @@ import com.mindsictrakcer.app.domain.analytics.TimelineGapPolicy
 import com.mindsictrakcer.app.domain.analytics.ArtistMoodAnalysisEngine
 import com.mindsictrakcer.app.domain.music.MusicEraAnalysis
 import com.mindsictrakcer.app.domain.music.MusicEraEngine
+import com.mindsictrakcer.app.domain.music.MusicFingerprintEngine
 import com.mindsictrakcer.app.domain.analytics.CrossDomainAnalysis
 import com.mindsictrakcer.app.domain.analytics.CrossDomainInsightsEngine
 import com.mindsictrakcer.app.domain.analytics.describeAssociationDirection
@@ -253,6 +254,25 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
     var musicPageOffset by rememberSaveable { mutableIntStateOf(0) }
     val musicEvents by listeningDao.observePage(limit = 50, offset = musicPageOffset).collectAsState(initial = emptyList())
     val artistAnalysisEvents by listeningDao.observeArtistAnalysisEvents(musicPeriodStartDate, musicPeriodEndDate).collectAsState(initial = emptyList())
+    val previousMusicPeriodStartDate = remember(musicPeriodDays, musicPeriodStartDate) {
+        if (musicPeriodDays <= 0 || musicPeriodStartDate == null) ""
+        else LocalDate.parse(musicPeriodStartDate).minusDays(musicPeriodDays.toLong()).toString()
+    }
+    val previousMusicPeriodEndDate = remember(musicPeriodDays, musicPeriodStartDate) {
+        if (musicPeriodDays <= 0 || musicPeriodStartDate == null) ""
+        else LocalDate.parse(musicPeriodStartDate).minusDays(1).toString()
+    }
+    val previousArtistAnalysisEvents by listeningDao.observeArtistAnalysisEvents(
+        previousMusicPeriodStartDate,
+        previousMusicPeriodEndDate
+    ).collectAsState(initial = emptyList())
+    val musicFingerprintAnalysis = remember(artistAnalysisEvents, previousArtistAnalysisEvents, musicPeriodDays) {
+        MusicFingerprintEngine.analyze(
+            currentEvents = artistAnalysisEvents,
+            previousEvents = previousArtistAnalysisEvents,
+            compareWithPrevious = musicPeriodDays > 0
+        )
+    }
     val topArtists by listeningDao.observeTopArtistsForPeriod(musicPeriodStartDate, musicPeriodEndDate, 10).collectAsState(initial = emptyList())
     val topTracks by listeningDao.observeTopTracksForPeriod(musicPeriodStartDate, musicPeriodEndDate, 10).collectAsState(initial = emptyList())
     val topAlbums by listeningDao.observeTopAlbumsForPeriod(musicPeriodStartDate, musicPeriodEndDate, 10).collectAsState(initial = emptyList())
@@ -592,6 +612,7 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
                     overview = musicOverview, events = musicEvents, totalCount = listeningCount,
                     topArtists = topArtists, topTracks = topTracks,
                     topAlbums = topAlbums, topGenres = topGenres, dailyActivity = dailyActivity,
+                    fingerprintAnalysis = musicFingerprintAnalysis,
                     moodMusicDays = moodMusicDays,
                     artistMoodInsights = remember(artistAnalysisEvents, entries) { ArtistMoodAnalysisEngine.analyze(artistAnalysisEvents, entries) },
                     latestSync = latestYandexSync,

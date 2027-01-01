@@ -466,3 +466,29 @@ The current source of truth is `app/src/main/java/com/mindsictrakcer/app/ui/them
 8. After a separately authorized implementation, require regression tests, UI verification, exact-SHA CI and updated evidence in IMPLEMENTATION_STATUS.md. This plan entry itself is not an implementation authorization.
 
 **Priority: P1 — next product implementation task.** Source-level audit has confirmed a §4 display-policy mismatch: the current `StatisticalAnalysis.assess` returns coefficients from n=2, and `MusicScreen` renders any non-null coefficient, including n=2–7, while adding an insufficient-sample warning. §4 explicitly says numerical correlation claims are not to be shown for n<8. Resolve this first, then deliver the combined readable A-01/A-02 UX described above. This task is independent of the unrelated Yandex archive-fixture blocker. The priority reflects a verified user-facing policy mismatch plus the user's request to make the analytics readable; it is not a claim that the app is globally release-blocked. No code has been changed by this documentation update.
+
+
+## Music fingerprint and diversity follow-up — 2026-12-31
+
+### Implemented
+
+- MusicFingerprintEngine derives a descriptive music profile from existing dated ListeningEventEntity rows and is integrated into the existing Music destination.
+- Genre counts are grouped case-insensitively after trimming. The denominator is every valid dated event in the selected period, including rows whose genre is null/blank. Unknown genre is shown separately, with separate track and artist lists for events lacking genre metadata; no genre is guessed from track or artist metadata.
+- The UI displays the eight most frequent known genres and aggregates any remaining known genres into a visible remainder.
+- Diversity includes unique track identity, unique artists, active dates, repeated event rows beyond each track's first occurrence, top-five artist-credit share, and normalized Shannon evenness. Artist credits use the current comma-separated artist representation already used by MusicEraEngine.
+- For 7/30/90-day filters, the preceding comparison window is the immediately previous, equal-length calendar range. All-time mode has no previous window. Comparisons are descriptive and include both periods' event and active-day counts.
+- The implementation uses existing Room flows and Material 3 theme tokens. No persistence schema, import/dedup identity, backup contract, route, dependency or CI workflow was changed.
+
+### Focused tests and limits
+
+- Added eight JVM tests covering genre denominator/unknown handling, case-insensitive grouping, repeated track identity, multiple artist credits, blank track fallback, undated rows, missing comparison data and all-time behavior.
+- Isolated MusicFingerprintEngine.kt passed a local Kotlin/JVM compiler check with a minimal data-entity stub. This does not prove Android/Compose compilation or JUnit execution.
+- Exact-SHA Android CI is not yet available for this branch: PR #18 targets feature/yandex-music-history, but .github/workflows/android.yml runs pull-request CI only for main and fix/androidx-api36-aar-metadata. The workflow supports manual dispatch, but the connected GitHub toolset exposes no dispatch action and no authenticated GitHub browser session is available. Changing workflow triggers requires explicit approval. No APK or populated-screen emulator review is claimed.
+- PR #18: https://github.com/CyberPososaka1988/MindsicTrakcer/pull/18 (open, unmerged). Application source SHA: d41d0f92e4b71671008b6a27106cf152a0d8cf8c. Main HEAD remains e296d10ce615dfbea46bfe2c445cc72b3f00cf5f.
+
+
+## New P0 — encrypted Yandex credential backup (2026-12-31)
+
+The original technical specification was amended to replace the former default-exclusion rule. A normal full backup must now include the Yandex Music API/OAuth credential (and refresh token if the app uses one) in an authenticated encrypted payload. Portable encryption must be password-based, using a versioned KDF with random salt and AES-256-GCM with a unique nonce; an Android Keystore key bound to one device cannot be the only encryption key. The backup password is never persisted. Restore authenticates the encrypted credential before database swap, then stores the recovered credential in the local Keystore-backed vault. A secret-free archive is allowed only by explicit user choice and warning; old archives without credentials remain compatible.
+
+**Status:** specification/priority update only; implementation is outstanding. Current backup v1 remains unencrypted and excludes Yandex credentials. Do not claim this P0 is implemented. Required validation includes wrong-password and tamper rejection, no plaintext secret in archive/manifest/log/temp files, rollback safety, legacy archive compatibility, and transfer to a separate Android device.

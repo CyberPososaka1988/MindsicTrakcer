@@ -1,20 +1,19 @@
 {
   "schema_version": 2,
-  "updated_at": "2026-12-31T15:37:03Z",
-  "branch": "feature/yandex-music-history",
-  "head_sha": "91768688f62ca474a23b6ca70b5508ed04da9687",
-  "head_sha_semantics": "Documentation-only P1 analytics-priority commit 91768688f62ca474a23b6ca70b5508ed04da9687 is the observed branch HEAD for this snapshot. Application source remains unchanged at e256dca07f8fb8d9cd1127bf7261d87011802776; main remains independently at e296d10ce615dfbea46bfe2c445cc72b3f00cf5f. Verify live refs before resuming.",
+  "updated_at": "2027-01-01T09:10:00Z",
+  "branch": "feature/music-fingerprint-diversity-2026-12-31",
+  "head_sha": "e8db93a3bad8a9a80775e147c85951f5672a0e14",
+  "head_sha_semantics": "Parent application/documentation HEAD observed before this documentation-only handoff commit; application source remains d41d0f92e4b71671008b6a27106cf152a0d8cf8c.",
   "pull_request": {
-    "number": 2,
-    "state": "closed",
+    "number": 18,
+    "state": "open",
     "draft": false,
-    "merged": true,
-    "head": "feature/yandex-music-history",
-    "base": "main",
-    "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/pull/2",
-    "head_sha": "98a3e59892a1e6d495f21005661e6b4e3774eecc",
-    "merge_commit_sha": "e431750af4f9f9ed7a8f7ba8869bb4b80cecfc4a",
-    "note": "Historical merged PR; current branch has two later commits and no active PR."
+    "merged": false,
+    "head": "feature/music-fingerprint-diversity-2026-12-31",
+    "head_sha": "d41d0f92e4b71671008b6a27106cf152a0d8cf8c",
+    "base": "feature/yandex-music-history",
+    "base_sha": "0e3e0abc26d34bd01913680505c4346c745d3131",
+    "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/pull/18"
   },
   "ci": {
     "workflow": "MindsicTrakcer Android Build",
@@ -151,15 +150,14 @@
     "android_build_tools": "36.0.0",
     "gradle_wrapper_present": false
   },
-  "next_step": "Implement P1 A-01/A-02 readable music-and-state analytics on the existing Page.LINKS destination. First fix the verified §4 mismatch that numeric coefficients are currently rendered for n=2–7; then implement the combined artist-card, sample-disclosure, technical-details, lag-explanation and existing-theme visual requirements. This is independent of the Yandex archive-fixture blocker. Do not change Room schema/migrations, import identity, backup contracts, main, or merge/rebase the divergent branch.",
+  "next_step": "Obtain explicit user authorization to implement the P0 encrypted Yandex credential backup/restore because it changes security and persistent backup-format contracts. Connect GitHub in the browser card to enable manual workflow_dispatch verification of PR #18 at current HEAD e8db93a3bad8a9a80775e147c85951f5672a0e14; do not change CI filters or merge PRs.",
   "blockers": [
-    "No real anonymized Yandex ID archive JSON fixture is available; the current accepted own-track schema is community-observed and cannot be validated as a real account export.",
-    "A durable API play-event identity is not exposed by the documented upstream itemId (trackId + albumId). Changing the existing persistent deduplication contract or Room schema/migrations requires explicit approval.",
-    "Populated chart screenshot/visual acceptance remains unverified and requires approval to extend the existing UI-review fixture/data-seeding flow.",
+    "Implementation of P0-YANDEX-CREDENTIAL-ENCRYPTED-BACKUP requires explicit user approval because it changes backup format, credential handling and security boundaries.",
+    "PR #18 exact-SHA Android CI has not run: its base feature/yandex-music-history is excluded by the current pull_request filter. Manual workflow_dispatch requires GitHub browser connection.",
     "Physical TECNO CAMON 30 / Android 16 validation remains unverified.",
-    "Physical two-device backup/restore remains unverified."
+    "Physical two-device encrypted backup/restore validation will remain required after P0 implementation."
   ],
-  "scope_note": "No changes were made to main. PR #16 is an isolated test increment on feature/saf-csv-folder-e2e-test; feature/yandex-music-history remains preserved. Production defaults, Room schema, CSV row identity and backup format are unchanged.",
+  "scope_note": "Music fingerprint/diversity implementation is open in PR #18 and exact-SHA Android CI is not yet verified. New P0 encrypted Yandex credential backup is specified but not implemented. No application source, backup implementation, CI policy, main branch or PR state was changed in this handoff.",
   "latest_ci_build": {
     "variant": "debug",
     "repository_sha": "8a678a8885964b24c0a0e4837cb930969930ea70",
@@ -178,8 +176,8 @@
     "production_signed_release": false,
     "build_job_id": 162631437932
   },
-  "application_source_sha": "e256dca07f8fb8d9cd1127bf7261d87011802776",
-  "candidate_application_source_sha": "e296d10ce615dfbea46bfe2c445cc72b3f00cf5f",
+  "application_source_sha": "d41d0f92e4b71671008b6a27106cf152a0d8cf8c",
+  "candidate_application_source_sha": "d41d0f92e4b71671008b6a27106cf152a0d8cf8c",
   "pending_ci_runs": [],
   "ui_integration": {
     "branch": "feature/full-ui-ux-redesign",
@@ -291,28 +289,26 @@
   },
   "execution_handoff": {
     "protocol_version": "1.5.0",
-    "task_status": "ready_for_implementation",
-    "current_stage": "p1_readable_music_state_analytics_prioritized_documentation_complete",
+    "task_status": "authorization_required",
+    "current_stage": "p0_encrypted_yandex_credential_backup_pending_user_approval",
     "completed_criteria": [
-      "Read AGENTS.md, DEVELOPMENT_CONTINUITY_PROTOCOL.md, state.json and exact last_report path.",
-      "Verified live repository default branch, branch heads, open/merged PRs, recent commits and exact-SHA CI state.",
-      "Verified PR #16 SAF CSV worker/provider E2E increment merged into main and Run #1223/#1224 passed.",
-      "Verified PR #2 and PR #9 ancestry; intended UI integration is present in current main.",
-      "Reviewed Yandex API event identity, Room unique deduplication key and archive identity behavior without changing persistent contracts.",
-      "Verified feature branch Run #1219 passed unit tests, API 36 migration instrumentation, API 28/26 backup/restore, Debug APK build/upload; UI review and signature verification steps were skipped.",
-      "Read-only audit confirmed existing Page.LINKS destination and ArtistMoodAnalysisEngine/CrossDomainInsightsEngine data flow; no new navigation or persistence architecture is needed.",
-      "Verified the existing Material 3 light/dark palette in ui/theme/Theme.kt and documented exact color tokens for the analytics UI.",
-      "Confirmed StatisticalAnalysis.assess returns coefficients from n=2 while MusicScreen renders non-null coefficients for n=2–7; this conflicts with V2 §4 and is the first P1 implementation fix.",
-      "Updated A-01/A-02 to P1 and merged readable screen composition, sample semantics, technical details, lag explanation, and exact theme colors into the existing docs."
+      "Read repository AGENTS.md, the full development continuity protocol, state.json and its exact previous stop report.",
+      "Verified live default branch main at e296d10ce615dfbea46bfe2c445cc72b3f00cf5f and current branch heads.",
+      "Verified PR #16 SAF E2E increment merged to main as e296d10ce615dfbea46bfe2c445cc72b3f00cf5f; Run #1224 passed all build, test, API36/API28/API26 instrumentation, APK assembly, signature verification and UI review steps.",
+      "Verified PR #17 remains open/unmerged at fef062a67cee28bb380279ab4875a91073a1f230; Run #1234 completed successfully for AAR, dependency audit, unit tests, API36/API28/API26 instrumentation, Debug APK and upload. PR-only UI review and apksigner steps were skipped.",
+      "Verified PR #18 remains open/unmerged with base feature/yandex-music-history and current head e8db93a3bad8a9a80775e147c85951f5672a0e14; exact-SHA Android CI has not run because the PR base is excluded by the workflow filter.",
+      "Verified the current workflow supports workflow_dispatch and does not include feature/yandex-music-history in pull_request branches.",
+      "Verified historical Run #1132 failed in API36 instrumentation at UiNavigationSmokeTest.launchesAndNavigatesPrimaryScreensAndAutomation; later Run #1181 passed that test, so #1132 is historical/superseded rather than a current blocker.",
+      "Read the amended original specification: P0 requires portable password-derived encrypted Yandex credentials in full backup, AES-256-GCM, pre-swap authentication, Keystore-backed restore, explicit secret-free option and legacy compatibility."
     ],
-    "pending_action": "Implement P1 A-01/A-02 readable music-and-state analytics on the existing Page.LINKS destination. First fix the verified §4 mismatch that numeric coefficients are currently rendered for n=2–7; then implement the combined artist-card, sample-disclosure, technical-details, lag-explanation and existing-theme visual requirements. This is independent of the Yandex archive-fixture blocker. Do not change Room schema/migrations, import identity, backup contracts, main, or merge/rebase the divergent branch.",
+    "pending_action": "Obtain explicit user authorization for the P0 backup/security contract implementation. GitHub browser connection is also needed to manually dispatch exact-SHA CI for PR #18; preserve current workflow filters and do not merge PRs.",
     "pending_ci_runs": [],
     "approval_required": [
-      "Changes to the persistent Yandex API event deduplication key, event identity policy, Room schema/migrations or cross-source reconciliation.",
-      "Changes to the existing UI-review screenshot/data-seeding flow or CI workflow policy.",
-      "Any changes to main, merge/close PRs, force-push, delete branches or destructive Git operations."
+      "Explicit approval to implement P0-YANDEX-CREDENTIAL-ENCRYPTED-BACKUP, including backup-format/versioning, password KDF, AES-256-GCM, credential export/import, restore ordering and compatibility changes.",
+      "GitHub browser sign-in/save to allow workflow_dispatch for PR #18 exact HEAD e8db93a3bad8a9a80775e147c85951f5672a0e14; do not change workflow branch filters.",
+      "No changes to main, no merge/close PR, no force-push and no branch deletion."
     ],
-    "stop_reason": "TASK_COMPLETE"
+    "stop_reason": "AUTHORIZATION_REQUIRED"
   },
   "pull_requests": [
     {
@@ -452,10 +448,32 @@
       "base": "main",
       "head_sha": "6003ed45e15cec65e232e988d104de529d1c3c14",
       "merge_commit_sha": "e296d10ce615dfbea46bfe2c445cc72b3f00cf5f"
+    },
+    {
+      "number": 17,
+      "state": "open",
+      "draft": false,
+      "merged": false,
+      "head": "fix/p1-human-readable-correlations-2026-12-31",
+      "head_sha": "fef062a67cee28bb380279ab4875a91073a1f230",
+      "base": "main",
+      "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/pull/17",
+      "base_sha": "e296d10ce615dfbea46bfe2c445cc72b3f00cf5f"
+    },
+    {
+      "number": 18,
+      "state": "open",
+      "draft": false,
+      "merged": false,
+      "head": "feature/music-fingerprint-diversity-2026-12-31",
+      "head_sha": "e8db93a3bad8a9a80775e147c85951f5672a0e14",
+      "base": "feature/yandex-music-history",
+      "base_sha": "0e3e0abc26d34bd01913680505c4346c745d3131",
+      "url": "https://github.com/CyberPososaka1988/MindsicTrakcer/pull/18"
     }
   ],
-  "snapshot_parent_sha": "91768688f62ca474a23b6ca70b5508ed04da9687",
-  "last_report": "docs/agent_runs/stop_2026-12-31T15-37-03Z.json",
+  "snapshot_parent_sha": "e8db93a3bad8a9a80775e147c85951f5672a0e14",
+  "last_report": "docs/agent_runs/stop_2027-01-01T09-10-00Z.json",
   "branches": {
     "default_branch": "main",
     "refs": [
@@ -465,7 +483,7 @@
       },
       {
         "name": "feature/yandex-music-history",
-        "head_sha": "91768688f62ca474a23b6ca70b5508ed04da9687"
+        "head_sha": "0e3e0abc26d34bd01913680505c4346c745d3131"
       },
       {
         "name": "feature/saf-csv-folder-e2e-test",
@@ -474,18 +492,22 @@
       {
         "name": "beta/artist-mood-exploration",
         "head_sha": "4f0eced97d931cd57a043f76deec6c1e4c31af39"
+      },
+      {
+        "name": "feature/music-fingerprint-diversity-2026-12-31",
+        "head_sha": "d41d0f92e4b71671008b6a27106cf152a0d8cf8c"
       }
     ]
   },
   "main_comparison": {
     "base": "main",
     "base_head": "e296d10ce615dfbea46bfe2c445cc72b3f00cf5f",
-    "working_branch": "feature/yandex-music-history",
-    "working_head": "91768688f62ca474a23b6ca70b5508ed04da9687",
+    "working_branch": "feature/music-fingerprint-diversity-2026-12-31",
+    "working_head": "d41d0f92e4b71671008b6a27106cf152a0d8cf8c",
     "merge_base": "98a3e59892a1e6d495f21005661e6b4e3774eecc",
-    "working_ahead_by": 7,
+    "working_ahead_by": 11,
     "working_behind_by": 13,
-    "decision": "Preserve unique Yandex HTTP test work. Branch is diverged from main; do not rebase or merge wholesale. Reassess synchronization before any future push/PR."
+    "decision": "Diverged from main. PR #18 targets feature/yandex-music-history. Do not rebase, merge wholesale, or modify main."
   },
   "beta_integration": {
     "branch": "beta/artist-mood-exploration",
@@ -556,6 +578,26 @@
       "draft": true,
       "merged": false,
       "superseded": true
+    }
+  ],
+  "pending_p0_requirements": [
+    {
+      "id": "P0-YANDEX-CREDENTIAL-ENCRYPTED-BACKUP",
+      "status": "specified_not_implemented",
+      "added_at": "2026-12-31T17:36:05.957Z",
+      "requirement": "Include Yandex Music API/OAuth credential and refresh token if used in full backup only as an authenticated encrypted payload.",
+      "crypto": "Versioned password-based KDF with random per-backup salt; AES-256-GCM with unique random nonce; device-independent portability; no persisted backup password.",
+      "restore": "Authenticate/decrypt before DB replacement; on success store only in Android Keystore-backed local vault; safe rollback on wrong password/tamper; no plaintext secret in archive, manifest, logs or temporary files.",
+      "compatibility": "Explicit opt-out with warning; legacy archives without credentials remain restorable and request re-authentication.",
+      "tests": [
+        "wrong password rejected before database swap",
+        "tampered ciphertext/AAD rejected",
+        "nonce and salt uniqueness and format version",
+        "no plaintext secret in archive/manifest/logs/temp extraction",
+        "restore rollback safety and process interruption",
+        "legacy archive compatibility",
+        "cross-device backup/restore portability"
+      ]
     }
   ]
 }

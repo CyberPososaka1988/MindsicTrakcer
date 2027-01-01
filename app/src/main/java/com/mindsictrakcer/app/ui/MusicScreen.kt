@@ -22,6 +22,7 @@ import com.mindsictrakcer.app.domain.analytics.ArtistMoodInsight
 import com.mindsictrakcer.app.domain.music.MusicEraAnalysis
 import com.mindsictrakcer.app.domain.music.MusicEraReadiness
 import com.mindsictrakcer.app.domain.music.MusicEraTransitionStatus
+import com.mindsictrakcer.app.domain.music.MusicFingerprintAnalysis
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
@@ -67,6 +68,7 @@ internal fun MusicScreen(
     topAlbums: List<MusicRank>,
     topGenres: List<MusicRank>,
     dailyActivity: List<DailyListeningCount>,
+    fingerprintAnalysis: MusicFingerprintAnalysis,
     moodMusicDays: List<MoodMusicDay>,
     artistMoodInsights: List<ArtistMoodInsight>,
     latestSync: SyncHistoryEntity?,
@@ -213,6 +215,7 @@ internal fun MusicScreen(
         item { MusicRankCard("Часто встречающиеся треки", topTracks) }
         item { MusicRankCard("Альбомы", topAlbums) }
         item { MusicRankCard("Жанры", topGenres) }
+        item { MusicFingerprintCard(fingerprintAnalysis, periodDays) }
         item {
             MusicErasCard(
                 analysis = musicEraAnalysis,
@@ -540,6 +543,160 @@ private fun MusicStat(label: String, value: String, modifier: Modifier) {
             Text(value, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
         }
     }
+}
+
+@Composable
+private fun MusicFingerprintCard(analysis: MusicFingerprintAnalysis, periodDays: Int) {
+    Text("Музыкальный профиль и разнообразие", fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
+    if (analysis.datedEventCount == 0) {
+        MusicEmpty("Для музыкального профиля пока нет событий с подтверждённой календарной датой.")
+        return
+    }
+    Panel {
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Жанровый профиль", fontWeight = FontWeight.SemiBold)
+            Text(
+                "Доли рассчитаны от всех " + analysis.datedEventCount + " датированных событий выбранного периода. Неизвестный жанр остаётся отдельной категорией.",
+                fontSize = 11.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            val visibleGenres = analysis.genres.take(8)
+            visibleGenres.forEach { genre ->
+                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text(genre.name, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                        Text(
+                            genre.eventCount.toString() + " · " + (genre.share * 100.0).toInt() + "%",
+                            fontSize = 12.sp
+                        )
+                    }
+                    Canvas(Modifier.fillMaxWidth().height(7.dp)) {
+                        drawRoundRect(
+                            color = MaterialTheme.colorScheme.surfaceVariant,
+                            cornerRadius = androidx.compose.ui.geometry.CornerRadius(4.dp.toPx())
+                        )
+                        drawRoundRect(
+                            color = MaterialTheme.colorScheme.tertiary,
+                            size = androidx.compose.ui.geometry.Size(size.width * genre.share.toFloat(), size.height),
+                            cornerRadius = androidx.compose.ui.geometry.CornerRadius(4.dp.toPx())
+                        )
+                    }
+                }
+            }
+            val otherGenreEvents = analysis.genres.drop(8).sumOf { it.eventCount }
+            if (otherGenreEvents > 0) {
+                Text(
+                    "Другие известные жанры: " + otherGenreEvents + " · " +
+                        (otherGenreEvents * 100.0 / analysis.datedEventCount).toInt() + "%",
+                    fontSize = 12.sp
+                )
+            }
+            if (analysis.unknownGenreEventCount > 0) {
+                Text(
+                    "Жанр не указан: " + analysis.unknownGenreEventCount + " · " +
+                        (analysis.unknownGenreShare * 100.0).toInt() + "%",
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            if (analysis.unknownGenreTrackCount > 0) {
+                Text("Композиции без жанра (" + analysis.unknownGenreTrackCount + "):", fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                analysis.unknownGenreTracks.take(5).forEach { track ->
+                    Text(track.label + " · " + track.eventCount + " событий", fontSize = 11.sp)
+                }
+                if (analysis.unknownGenreTrackCount > 5) {
+                    Text("Ещё " + (analysis.unknownGenreTrackCount - 5) + " композиций без жанра", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            if (analysis.unknownGenreArtistCount > 0) {
+                Text("Исполнители без жанровых данных (" + analysis.unknownGenreArtistCount + "):", fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                analysis.unknownGenreArtists.take(5).forEach { artist ->
+                    Text(artist.label + " · " + artist.eventCount + " событий", fontSize = 11.sp)
+                }
+                if (analysis.unknownGenreArtistCount > 5) {
+                    Text("Ещё " + (analysis.unknownGenreArtistCount - 5) + " исполнителей без жанра", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            if (analysis.genres.isEmpty()) {
+                Hint("Источник не передал жанры для этих датированных событий. Жанры не выводятся из названий или исполнителей.")
+            }
+            HorizontalDivider()
+            Text("Музыкальное разнообразие", fontWeight = FontWeight.SemiBold)
+            Stats(
+                "Исполнители" to analysis.diversity.uniqueArtists.toString(),
+                "Композиции" to analysis.diversity.uniqueTracks.toString(),
+                "Активные дни" to analysis.diversity.activeDays.toString()
+            )
+            Text(
+                "События сверх первого для каждого трека: " + analysis.diversity.repeatEventCount +
+                    " (" + (analysis.diversity.repeatEventShare * 100.0).toInt() + "%).",
+                fontSize = 12.sp
+            )
+            analysis.diversity.topFiveArtistShare?.let { share ->
+                Text(
+                    "Доля топ-5 исполнителей среди всех записей исполнителей: " +
+                        (share * 100.0).toInt() + "%.",
+                    fontSize = 12.sp
+                )
+            }
+            analysis.diversity.normalizedArtistEvenness?.let { evenness ->
+                Text(
+                    "Равномерность распределения между исполнителями: " +
+                        String.format(Locale.US, "%.2f", evenness) + " из 1.",
+                    fontSize = 12.sp
+                )
+            }
+            Text(
+                "Исполнитель указан в " + analysis.diversity.artistEventCount + " из " +
+                    analysis.datedEventCount + " событий (" +
+                    (analysis.diversity.artistCoverage * 100.0).toInt() + "%). Индекс равномерности описывает распределение записей, а не качество или предпочтительность музыки.",
+                fontSize = 11.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            HorizontalDivider()
+            Text("Изменение относительно предыдущего окна", fontWeight = FontWeight.SemiBold)
+            val comparison = analysis.comparison
+            if (comparison != null) {
+                val evennessDelta = comparison.evennessDelta
+                val concentrationDelta = comparison.topFiveShareDelta
+                Text(
+                    "Равномерность: " + signedPercentagePoints(evennessDelta) +
+                        " п.п.; доля топ-5: " + signedPercentagePoints(concentrationDelta) +
+                        " п.п.",
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Medium
+                )
+                Text(
+                    "Текущее окно: " + comparison.currentEventCount + " событий, " +
+                        comparison.currentActiveDays + " активных дней. Предыдущее окно той же длины: " +
+                        comparison.previousEventCount + " событий, " +
+                        comparison.previousActiveDays + " активных дней.",
+                    fontSize = 11.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    "Это описательное сравнение состава событий, не статистический тест и не оценка причин.",
+                    fontSize = 11.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            } else if (periodDays <= 0) {
+                Hint("Для режима «Всё» сравнение с предыдущим равным окном не применяется.")
+            } else {
+                Hint(analysis.comparisonUnavailableReason ?: "Недостаточно данных для сравнения периодов.")
+            }
+            Text(
+                "События без даты не включены в жанровый профиль и сравнение периодов. Записи истории не означают подтверждённое полное прослушивание.",
+                fontSize = 11.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+private fun signedPercentagePoints(value: Double): String {
+    val points = value * 100.0
+    val rounded = String.format(Locale.US, "%.1f", kotlin.math.abs(points))
+    return (if (points > 0.0) "+" else if (points < 0.0) "−" else "") + rounded
 }
 
 @Composable
