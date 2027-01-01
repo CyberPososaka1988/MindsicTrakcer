@@ -52,6 +52,14 @@ class AssociationInterpretationTest {
 
 
     @Test
+    fun distinguishesNoMatchedDaysFromAnInsufficientMatchedSample() {
+        val empty = presentDailyAssociation(null, 0, "настроение")
+        assertEquals("Нет совпавших дней", empty.headline)
+        assertEquals(false, empty.coefficientsVisible)
+        assertEquals("Нет сопоставленных наблюдений", empty.evidenceLabel)
+    }
+
+    @Test
     fun hidesNumericCoefficientsForEverySampleBelowEightDays() {
         (2..7).forEach { sampleSize ->
             val result = presentDailyAssociation(0.9, sampleSize, "стресс")

@@ -279,6 +279,8 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
             )
         )
     }
+    var crossDomainLoading by remember { mutableStateOf(true) }
+    var crossDomainError by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(listeningCount, latestYandexSync?.finishedAtEpochMs) {
         musicEraLoading = true
@@ -318,6 +320,8 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
     LaunchedEffect(entries, listeningCount) {
         val periodEnd = LocalDate.now()
         val periodStart = periodEnd.minusDays(CrossDomainInsightsEngine.DEFAULT_WINDOW_DAYS - 1L)
+        crossDomainLoading = true
+        crossDomainError = null
         try {
             val datedEvents = withContext(Dispatchers.IO) {
                 listeningDao.getForPeriod(periodStart.toString(), periodEnd.toString())
@@ -331,12 +335,15 @@ fun MindsicApp(initialSharedUri: Uri? = null, importRequestId: Long = 0L) {
                 )
             }
         } catch (_: Exception) {
+            crossDomainError = "Не удалось рассчитать сопоставление музыки и эмоциональных оценок."
             crossDomainAnalysis = CrossDomainInsightsEngine.analyze(
                 moodEntries = emptyList(),
                 musicEvents = emptyList(),
                 periodStart = periodStart,
                 periodEnd = periodEnd
             )
+        } finally {
+            crossDomainLoading = false
         }
     }
 
@@ -2058,7 +2065,13 @@ private fun AnalyticsScreen(
             }
         }
         item { ArtistMoodCorrelationCard(artistMoodInsights) }
-        item { CrossDomainInsightsCard(crossDomainAnalysis) }
+        item {
+            CrossDomainInsightsCard(
+                analysis = crossDomainAnalysis,
+                loading = crossDomainLoading,
+                error = crossDomainError
+            )
+        }
         if (observedDays < DescriptiveAnalytics.MINIMUM_ANALYSIS_DAYS) {
             item {
                 Text(
@@ -2075,7 +2088,11 @@ private fun AnalyticsScreen(
 
 
 @Composable
-private fun CrossDomainInsightsCard(analysis: CrossDomainAnalysis) {
+private fun CrossDomainInsightsCard(
+    analysis: CrossDomainAnalysis,
+    loading: Boolean,
+    error: String?
+) {
     val metricOrder = listOf("Настроение", "Энергия", "Стресс")
     Card(shape = RoundedCornerShape(18.dp)) {
         Column(
@@ -2098,9 +2115,22 @@ private fun CrossDomainInsightsCard(analysis: CrossDomainAnalysis) {
                 fontSize = 12.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            if (analysis.datedMusicDays == 0) {
+            if (loading) {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                    Text("Обновляем сопоставление…", fontSize = 11.sp, modifier = Modifier.padding(start = 8.dp))
+                }
+            }
+            error?.let {
+                Text(it, color = MaterialTheme.colorScheme.error, fontSize = 11.sp)
+            }
+            if (!loading && error == null && analysis.datedMusicDays == 0) {
                 Text("Нет музыкальных событий с явной датой в выбранном окне.", fontSize = 12.sp)
-            } else {
+            } else if (!loading && error == null) {
                 metricOrder.forEach { metric ->
                     HorizontalDivider()
                     Text(metric, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)

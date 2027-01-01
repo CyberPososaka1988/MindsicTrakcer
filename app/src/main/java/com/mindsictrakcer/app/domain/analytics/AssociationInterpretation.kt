@@ -35,6 +35,14 @@ fun presentDailyAssociation(
     metric: String
 ): AssociationPresentation {
     require(metric.isNotBlank())
+    if (sampleSize <= 0) {
+        return AssociationPresentation(
+            headline = "Нет совпавших дней",
+            explanation = "За выбранный период нет календарных дней, в которых одновременно есть датированная музыкальная активность и эмоциональная оценка.",
+            evidenceLabel = "Нет сопоставленных наблюдений",
+            coefficientsVisible = false
+        )
+    }
     val evidence = when {
         sampleSize < StatisticalAnalysis.MINIMUM_ASSOCIATION_DAYS ->
             "Недостаточно наблюдений · ${sampleSize} из 8 необходимых календарных дней"
