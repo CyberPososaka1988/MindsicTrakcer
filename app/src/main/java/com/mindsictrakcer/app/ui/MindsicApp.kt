@@ -5076,7 +5076,7 @@ private fun AnalyticsDetailScreen(
         }
         Page.LINKS -> Feed {
             item {
-                Subhead("Связи с музыкой")
+                Subhead("Музыка и состояние")
                 Hint("Описательные ассоциации по календарным дням и задержкам. Эти результаты не доказывают причинность.")
             }
             item {
