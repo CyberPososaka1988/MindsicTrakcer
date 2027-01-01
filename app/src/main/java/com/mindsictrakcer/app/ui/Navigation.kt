@@ -55,7 +55,7 @@ internal enum class Page(val title: String, val icon: ImageVector) {
     DAY("День", Icons.Outlined.Today),
     MARKER("Метка", Icons.Outlined.BookmarkBorder),
     ERAS("Музыкальные эпохи", Icons.Outlined.Album),
-    LINKS("Связи с музыкой", Icons.Outlined.Timeline),
+    LINKS("Музыка и состояние", Icons.Outlined.Timeline),
     BASELINE("Личный уровень", Icons.Outlined.Insights),
     REPORTS("Отчёты", Icons.Outlined.Description),
     RULES("Правила", Icons.Outlined.Tune),

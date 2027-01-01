@@ -2028,7 +2028,7 @@ private fun AnalyticsScreen(
             Panel {
                 Jump(Page.BASELINE, "Личный базовый уровень", "Сравнить с собственной историей", blue = true)
                 HorizontalDivider()
-                Jump(Page.LINKS, "Связи с музыкой", "Исследовательские сопоставления")
+                Jump(Page.LINKS, "Исследовательские сопоставления", "Музыка и состояние")
             }
         }
         if (periodEntries.isEmpty()) {
