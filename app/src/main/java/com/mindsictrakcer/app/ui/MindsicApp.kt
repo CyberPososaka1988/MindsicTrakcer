@@ -2111,6 +2111,9 @@ private fun CrossDomainInsightsCard(analysis: CrossDomainAnalysis) {
                             sampleSize = association.sampleSize,
                             metric = metric.lowercase(Locale.forLanguageTag("ru")),
                         )
+                        var technicalDetailsExpanded by remember(association.metric, association.lagDays) {
+                            mutableStateOf(false)
+                        }
                         Column(
                             Modifier.fillMaxWidth().padding(vertical = 4.dp),
                             verticalArrangement = Arrangement.spacedBy(4.dp)
@@ -2124,18 +2127,27 @@ private fun CrossDomainInsightsCard(analysis: CrossDomainAnalysis) {
                                 fontSize = 10.sp,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
-                            if (presentation.coefficientsVisible) {
-                                Text(
-                                    "Технические детали: Pearson r = ${association.pearson?.let(::formatNumber) ?: "—"} · Spearman ρ = ${association.spearman?.let(::formatNumber) ?: "—"}",
-                                    fontSize = 11.sp,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
+                            TextButton(onClick = { technicalDetailsExpanded = !technicalDetailsExpanded }) {
+                                Text(if (technicalDetailsExpanded) "Скрыть технические детали" else "Технические детали")
                             }
-                            Text(
-                                presentation.evidenceLabel,
-                                fontSize = 10.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                            if (technicalDetailsExpanded) {
+                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    if (presentation.coefficientsVisible) {
+                                        Text(
+                                            "Pearson r = ${association.pearson?.let(::formatNumber) ?: "—"} · Spearman ρ = ${association.spearman?.let(::formatNumber) ?: "—"}",
+                                            fontSize = 11.sp,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    } else {
+                                        Text(
+                                            "Численные коэффициенты скрыты до накопления 8 совпавших календарных дней.",
+                                            fontSize = 11.sp,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                    Text("Уровень данных: ${presentation.evidenceLabel}", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            }
                         }
                     }
                 }

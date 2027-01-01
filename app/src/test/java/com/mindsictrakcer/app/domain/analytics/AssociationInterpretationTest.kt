@@ -52,14 +52,13 @@ class AssociationInterpretationTest {
 
 
     @Test
-    fun hidesNumericCoefficientsUntilEightMatchedCalendarDays() {
-        val result = presentDailyAssociation(0.9, 3, "стресс")
-        assertEquals("Недостаточно наблюдений", result.headline)
-        assertEquals(false, result.coefficientsVisible)
-        assertEquals(
-            "Сейчас есть 3 совпавших календарных дней. Для показа коэффициентов нужно не менее 8. События прослушивания не считаются отдельными независимыми днями.",
-            result.explanation
-        )
+    fun hidesNumericCoefficientsForEverySampleBelowEightDays() {
+        (2..7).forEach { sampleSize ->
+            val result = presentDailyAssociation(0.9, sampleSize, "стресс")
+            assertEquals("Недостаточно наблюдений", result.headline)
+            assertEquals(false, result.coefficientsVisible)
+            assertEquals(true, result.explanation.contains("$sampleSize совпавших календарных дней"))
+        }
     }
 
     @Test
@@ -157,6 +156,42 @@ class AssociationInterpretationTest {
         }
     }
 
+
+    @Test
+    fun labelsTheEightNineteenTwentyAndThirtyDayEvidenceBoundaries() {
+        assertEquals(
+            "Предварительное наблюдение · 8 совпавших дней",
+            presentDailyAssociation(0.2, 8, "стресс").evidenceLabel
+        )
+        assertEquals(
+            "Предварительное наблюдение · 19 совпавших дней",
+            presentDailyAssociation(0.2, 19, "стресс").evidenceLabel
+        )
+        assertEquals(
+            "Исследовательское наблюдение · 20 совпавших дней",
+            presentDailyAssociation(0.2, 20, "стресс").evidenceLabel
+        )
+        assertEquals(
+            "Нужна отдельная проверка устойчивости · 30 совпавших дней",
+            presentDailyAssociation(0.2, 30, "стресс").evidenceLabel
+        )
+    }
+
+    @Test
+    fun reportsSignedRawScaleGroupMeanDifference() {
+        assertEquals(
+            "Разница (с записью − без записи): +1.5",
+            describeGroupMeanDifference(4.0, 2.5)
+        )
+        assertEquals(
+            "Разница (с записью − без записи): -2.1",
+            describeGroupMeanDifference(1.0, 3.1)
+        )
+        assertEquals(
+            "Разница средних не рассчитывается: недостаточно данных.",
+            describeGroupMeanDifference(null, 3.1)
+        )
+    }
 
     @Test
     fun usesMetricSpecificHumanLanguageForInverseAssociation() {

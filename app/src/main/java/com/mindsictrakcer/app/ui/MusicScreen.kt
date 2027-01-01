@@ -413,12 +413,18 @@ internal fun ArtistMoodCorrelationCard(insights: List<ArtistMoodInsight>) {
 @Composable
 private fun ArtistMetricLine(label: String, metric: com.mindsictrakcer.app.domain.analytics.ArtistMoodMetric) {
     val result = metric.association
+    val presentation = presentDailyAssociation(
+        pearson = result.pearson,
+        sampleSize = result.sampleSize,
+        metric = label.lowercase(Locale.forLanguageTag("ru"))
+    )
     val enoughDays = result.sampleSize >= StatisticalAnalysis.MINIMUM_ASSOCIATION_DAYS
+    var technicalDetailsExpanded by remember(label, result.sampleSize) { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
         Text(label, fontWeight = FontWeight.Medium, fontSize = 12.sp)
         if (!enoughDays) {
             Text(
-                "Недостаточно наблюдений: ${result.sampleSize} совпавших дней из 8 необходимых. Численные коэффициенты и сравнение средних пока скрыты.",
+                "Недостаточно наблюдений: ${result.sampleSize} совпавших дней из 8 необходимых. Численные коэффициенты скрыты.",
                 fontSize = 11.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -436,27 +442,9 @@ private fun ArtistMetricLine(label: String, metric: com.mindsictrakcer.app.domai
                 fontSize = 10.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            if (result.pearson != null && result.spearman != null) {
-                Text(
-                    "Технические детали: Pearson r = ${String.format(Locale.US, "%.2f", result.pearson)} · Spearman ρ = ${String.format(Locale.US, "%.2f", result.spearman)} · n = ${result.sampleSize} дней",
-                    fontSize = 10.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            } else {
-                Text(
-                    "Коэффициент не рассчитывается: один из показателей не имеет вариации.",
-                    fontSize = 10.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
             Text(
-                when (result.evidenceLevel) {
-                    com.mindsictrakcer.app.domain.analytics.EvidenceLevel.PRELIMINARY -> "Предварительное наблюдение"
-                    com.mindsictrakcer.app.domain.analytics.EvidenceLevel.EXPLORATORY -> "Исследовательское наблюдение"
-                    com.mindsictrakcer.app.domain.analytics.EvidenceLevel.STABILITY_REVIEW -> "Нужна отдельная проверка устойчивости"
-                    com.mindsictrakcer.app.domain.analytics.EvidenceLevel.INSUFFICIENT -> "Недостаточно наблюдений"
-                },
-                fontSize = 10.sp,
+                describeGroupMeanDifference(metric.averageWhenRecorded, metric.averageWhenNotRecorded),
+                fontSize = 11.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
@@ -465,6 +453,34 @@ private fun ArtistMetricLine(label: String, metric: com.mindsictrakcer.app.domai
             fontSize = 10.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
+        TextButton(onClick = { technicalDetailsExpanded = !technicalDetailsExpanded }) {
+            Text(if (technicalDetailsExpanded) "Скрыть технические детали" else "Технические детали")
+        }
+        if (technicalDetailsExpanded) {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                if (presentation.coefficientsVisible && result.pearson != null && result.spearman != null) {
+                    Text(
+                        "Pearson r = ${String.format(Locale.US, "%.2f", result.pearson)} · Spearman ρ = ${String.format(Locale.US, "%.2f", result.spearman)}",
+                        fontSize = 10.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                } else if (enoughDays) {
+                    Text(
+                        "Коэффициент не рассчитывается: один из показателей не имеет вариации.",
+                        fontSize = 10.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                } else {
+                    Text(
+                        "Численные коэффициенты скрыты до накопления 8 совпавших календарных дней.",
+                        fontSize = 10.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Text("Совпавших календарных дней: ${result.sampleSize}", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("Уровень данных: ${presentation.evidenceLabel}", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
     }
 }
 @Composable

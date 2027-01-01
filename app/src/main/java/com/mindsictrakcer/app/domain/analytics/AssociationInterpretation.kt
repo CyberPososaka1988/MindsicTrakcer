@@ -107,6 +107,18 @@ fun describeGroupComparison(
     }
 }
 
+/** Raw-scale difference between the two observed group means (artist present minus absent). */
+fun describeGroupMeanDifference(
+    meanWhenPresent: Double?,
+    meanWhenAbsent: Double?
+): String {
+    if (meanWhenPresent == null || meanWhenAbsent == null ||
+        !meanWhenPresent.isFinite() || !meanWhenAbsent.isFinite()
+    ) return "Разница средних не рассчитывается: недостаточно данных."
+    val difference = meanWhenPresent - meanWhenAbsent
+    return "Разница (с записью − без записи): ${String.format(java.util.Locale.US, "%+.1f", difference)}"
+}
+
 data class CalendarLagPresentation(
     val label: String,
     val explanation: String
