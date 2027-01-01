@@ -37,7 +37,7 @@ class UiNavigationSmokeTest {
 
             clickText("Назад")
             assertTextVisible("Анализ")
-            clickText("Музыка")
+            clickExactText("Музыка")
             assertTextVisible("Музыка")
 
             clickText("Настройки")
@@ -84,6 +84,65 @@ class UiNavigationSmokeTest {
             assertTextVisible("Музыка и состояние")
             assertTextVisible("Как музыка соотносится с оценками")
         }
+    }
+
+    private fun clickExactText(text: String) {
+        assertNotNull("Не найден точный доступный элемент: $text", awaitExactText(text))
+        val root = instrumentation.uiAutomation.rootInActiveWindow
+        assertNotNull("Нет активного окна приложения при нажатии: $text", root)
+        assertTrue("Не удалось нажать точный элемент с текстом: $text", clickMatchingNodeExact(root!!, text))
+        waitForIdle()
+    }
+
+    private fun clickMatchingNodeExact(
+        node: AccessibilityNodeInfo,
+        expected: String
+    ): Boolean {
+        val matches = node.text?.toString() == expected ||
+            node.contentDescription?.toString() == expected
+        if (matches) {
+            var target: AccessibilityNodeInfo? = node
+            while (target != null) {
+                if (target.performAction(AccessibilityNodeInfo.ACTION_CLICK)) return true
+                target = target.parent
+            }
+        }
+        for (index in 0 until node.childCount) {
+            val child = node.getChild(index) ?: continue
+            if (clickMatchingNodeExact(child, expected)) return true
+        }
+        return false
+    }
+
+    private fun awaitExactText(text: String, timeoutMs: Long = 10_000): AccessibilityNodeInfo? {
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        do {
+            val root = instrumentation.uiAutomation.rootInActiveWindow
+            if (root != null) {
+                root.refresh()
+                findExactTextNode(root, text)?.let { return it }
+                if (scrollForward(root)) {
+                    waitForIdle()
+                    continue
+                }
+            }
+            SystemClock.sleep(200)
+        } while (SystemClock.uptimeMillis() < deadline)
+        return null
+    }
+
+    private fun findExactTextNode(
+        node: AccessibilityNodeInfo,
+        expected: String
+    ): AccessibilityNodeInfo? {
+        if (node.text?.toString() == expected ||
+            node.contentDescription?.toString() == expected
+        ) return node
+        for (index in 0 until node.childCount) {
+            val child = node.getChild(index) ?: continue
+            findExactTextNode(child, expected)?.let { return it }
+        }
+        return null
     }
 
     private fun clickText(text: String) {
