@@ -31,11 +31,6 @@ class UiNavigationSmokeTest {
 
             clickText("Анализ")
             assertTextVisible("Анализ")
-            clickText("Музыка и состояние")
-            assertTextVisible("Музыка и состояние")
-            assertTextVisible("Как музыка соотносится с оценками")
-            clickText("Назад")
-            assertTextVisible("Анализ")
 
             clickText("Отчёты")
             assertTextVisible("Отчёты")
@@ -77,6 +72,17 @@ class UiNavigationSmokeTest {
             assertTextVisible("Расписание")
             assertTextVisible("Проверка правил")
             assertTextVisible("Тихие часы")
+        }
+    }
+
+    @Test
+    fun opensMusicAndStateAnalyticsDestination() {
+        ActivityScenario.launch(MainActivity::class.java).use {
+            clickText("Анализ")
+            assertTextVisible("Анализ")
+            clickText("Музыка и состояние")
+            assertTextVisible("Музыка и состояние")
+            assertTextVisible("Как музыка соотносится с оценками")
         }
     }
 
