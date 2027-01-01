@@ -6,6 +6,7 @@ package com.mindsictrakcer.app.domain.analytics
  * significance, causality, or a clinical meaning for the measured scale.
  */
 fun describeAssociationDirection(pearson: Double?, predictor: String): String {
+    require(predictor.isNotBlank())
     return when {
         pearson == null -> "Направление не оценивается: недостаточно данных или вариации."
         !pearson.isFinite() -> "Направление не оценивается: коэффициент некорректен."

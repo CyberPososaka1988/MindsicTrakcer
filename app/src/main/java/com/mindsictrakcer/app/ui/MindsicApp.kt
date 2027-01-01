@@ -4329,6 +4329,7 @@ private fun AssociationRow(
         sampleSize = result.sampleSize,
         metric = label.lowercase(Locale.forLanguageTag("ru")),
     )
+    var technicalDetailsExpanded by remember(label, result.sampleSize) { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
         Text(label, fontWeight = FontWeight.Medium, fontSize = 12.sp)
         Text(presentation.headline, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
@@ -4338,14 +4339,25 @@ private fun AssociationRow(
             fontSize = 10.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        if (presentation.coefficientsVisible) {
-            Text(
-                "Pearson r = ${result.pearson?.let(::formatNumber) ?: "—"} · Spearman ρ = ${result.spearman?.let(::formatNumber) ?: "—"}",
-                fontSize = 11.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+        TextButton(onClick = { technicalDetailsExpanded = !technicalDetailsExpanded }) {
+            Text(if (technicalDetailsExpanded) "Скрыть технические детали" else "Технические детали")
         }
-        Text(presentation.evidenceLabel, fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (technicalDetailsExpanded) {
+            if (presentation.coefficientsVisible) {
+                Text(
+                    "Pearson r = ${result.pearson?.let(::formatNumber) ?: "—"} · Spearman ρ = ${result.spearman?.let(::formatNumber) ?: "—"}",
+                    fontSize = 11.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            } else {
+                Text(
+                    "Численные коэффициенты скрыты до накопления 8 совпавших календарных дней.",
+                    fontSize = 11.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Text(presentation.evidenceLabel, fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
     }
 }
 private fun shareDiagnosticReport(
@@ -5067,7 +5079,13 @@ private fun AnalyticsDetailScreen(
                 Subhead("Связи с музыкой")
                 Hint("Описательные ассоциации по календарным дням и задержкам. Эти результаты не доказывают причинность.")
             }
-            item { CrossDomainInsightsCard(crossDomainAnalysis) }
+            item {
+                CrossDomainInsightsCard(
+                    analysis = crossDomainAnalysis,
+                    loading = crossDomainLoading,
+                    error = crossDomainError
+                )
+            }
             item { ArtistMoodCorrelationCard(artistMoodInsights) }
         }
         else -> Unit

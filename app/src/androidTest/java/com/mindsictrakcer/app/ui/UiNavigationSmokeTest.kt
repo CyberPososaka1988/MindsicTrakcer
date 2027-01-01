@@ -31,6 +31,11 @@ class UiNavigationSmokeTest {
 
             clickText("Анализ")
             assertTextVisible("Анализ")
+            clickText("Связи с музыкой")
+            assertTextVisible("Связи с музыкой")
+            assertTextVisible("Как музыка соотносится с оценками")
+            clickText("Назад")
+            assertTextVisible("Анализ")
 
             clickText("Отчёты")
             assertTextVisible("Отчёты")

@@ -395,9 +395,9 @@ internal fun ArtistMoodCorrelationCard(insights: List<ArtistMoodInsight>) {
                             fontSize = 11.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                        ArtistMetricLine("Настроение", insight.mood)
-                        ArtistMetricLine("Энергия", insight.energy)
-                        ArtistMetricLine("Стресс", insight.stress)
+                        ArtistMetricLine(insight.artist, "Настроение", insight.mood)
+                        ArtistMetricLine(insight.artist, "Энергия", insight.energy)
+                        ArtistMetricLine(insight.artist, "Стресс", insight.stress)
                     }
                 }
             }
@@ -411,7 +411,11 @@ internal fun ArtistMoodCorrelationCard(insights: List<ArtistMoodInsight>) {
 }
 
 @Composable
-private fun ArtistMetricLine(label: String, metric: com.mindsictrakcer.app.domain.analytics.ArtistMoodMetric) {
+private fun ArtistMetricLine(
+    artistName: String,
+    label: String,
+    metric: com.mindsictrakcer.app.domain.analytics.ArtistMoodMetric
+) {
     val result = metric.association
     val presentation = presentDailyAssociation(
         pearson = result.pearson,
@@ -419,10 +423,16 @@ private fun ArtistMetricLine(label: String, metric: com.mindsictrakcer.app.domai
         metric = label.lowercase(Locale.forLanguageTag("ru"))
     )
     val enoughDays = result.sampleSize >= StatisticalAnalysis.MINIMUM_ASSOCIATION_DAYS
-    var technicalDetailsExpanded by remember(label, result.sampleSize) { mutableStateOf(false) }
+    var technicalDetailsExpanded by remember(artistName, label, result.sampleSize) { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
         Text(label, fontWeight = FontWeight.Medium, fontSize = 12.sp)
-        if (!enoughDays) {
+        if (result.sampleSize <= 0) {
+            Text(
+                presentation.explanation,
+                fontSize = 11.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        } else if (!enoughDays) {
             Text(
                 "Недостаточно наблюдений: ${result.sampleSize} совпавших дней из 8 необходимых. Численные коэффициенты скрыты.",
                 fontSize = 11.sp,
