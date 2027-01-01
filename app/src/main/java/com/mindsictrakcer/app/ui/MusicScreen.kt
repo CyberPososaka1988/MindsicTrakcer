@@ -21,6 +21,7 @@ import com.mindsictrakcer.app.domain.analytics.StatisticalAnalysis
 import com.mindsictrakcer.app.domain.analytics.ArtistMoodInsight
 import com.mindsictrakcer.app.domain.analytics.presentDailyAssociation
 import com.mindsictrakcer.app.domain.analytics.describeGroupComparison
+import com.mindsictrakcer.app.domain.analytics.describeGroupMeanDifference
 import com.mindsictrakcer.app.domain.music.MusicEraAnalysis
 import com.mindsictrakcer.app.domain.music.MusicEraReadiness
 import com.mindsictrakcer.app.domain.music.MusicEraTransitionStatus
